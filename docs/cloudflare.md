@@ -1,0 +1,96 @@
+# Đăng nhập Google và đưa Tu Tiên lên Cloudflare
+
+## 1. Thử trên máy trước
+
+Nếu đã chạy bản trước, dừng Wrangler, mở terminal trong repo và chạy các lệnh sau.
+
+```sh
+git pull --ff-only origin main
+npm run db:migrate:local
+npm run dev
+```
+
+Nếu Wrangler hỏi xác nhận, kiểm tra `Resource location: local` rồi nhập Y. Migration `0005_hearts_and_trash.sql` bổ sung lượt tim và thùng rác. Không cần nhập lại dữ liệu cũ. Với máy mới, dùng Node.js 24, chạy `npm ci` và `npm run setup:local` trước `npm run dev`. Wrangler đi kèm dự án.
+
+Mở [thư viện](http://localhost:8787/tu-tien/). Để thử khi chưa có Google, mở terminal thứ hai, chạy `npm run admin:local`, bấm tim rồi dùng mã editor. Thử bỏ tim trên trang truyện. Dùng mã admin trong cửa sổ riêng để thử **Biên tập → Truyện → Xóa truyện**, sau đó **Thùng rác → Khôi phục**. Mã chỉ dùng một lần trên localhost và hết hạn sau 10 phút.
+
+## 2. Bật đăng nhập Google
+
+1. Trong [Google Cloud Console](https://console.cloud.google.com/), tạo hoặc chọn dự án. Trong Google Auth Platform, thiết lập Branding và Audience. Nếu cho phép người dùng bên ngoài tổ chức, chọn External. Khi ở chế độ Testing, thêm tài khoản cần thử vào Test users nếu Google yêu cầu.
+2. Mở Clients, tạo OAuth client loại **Web application**. Thêm từng origin vào **Authorized JavaScript origins**. Không thêm đường dẫn `/tu-tien` hoặc dấu gạch chéo ở cuối. Nếu Wrangler dùng cổng khác, thêm đúng origin đó.
+
+   - `http://localhost`
+   - `http://localhost:8787`
+   - `https://iqviet.net`
+
+3. Sao chép Client ID có đuôi `.apps.googleusercontent.com`. Luồng này dùng Google Identity Services với callback JavaScript. Không cần Client Secret hoặc redirect URI.
+4. Tạo tệp `.dev.vars` cạnh `wrangler.jsonc` với hai giá trị thật của bạn. Tệp này đã được Git bỏ qua. Không đưa khóa hoặc email admin lên GitHub.
+
+```dotenv
+GOOGLE_CLIENT_ID="THAY_BANG_CLIENT_ID.apps.googleusercontent.com"
+ADMIN_EMAIL="THAY_BANG_EMAIL_QUAN_TRI"
+```
+
+5. Khởi động lại `npm run dev` và truy cập bằng đúng origin đã đăng ký. Bấm tim và đăng nhập Google. Kiểm tra bấm lại để bỏ tim, tải lại trang và thử cùng tài khoản trên trình duyệt khác. Tài khoản admin phải có email Gmail hoặc Google Workspace do Google xác minh, trùng với ADMIN_EMAIL. Tài khoản đọc thông thường có thể thả tim mà không cần xin quyền biên tập.
+6. Khi mở cho công chúng, kiểm tra trạng thái phát hành, thông tin ứng dụng và các yêu cầu xác minh của Google. Nếu Google báo `origin_mismatch`, so sánh chính xác giao thức, tên miền và cổng với thanh địa chỉ.
+
+## 3. Chuẩn bị Cloudflare
+
+Các lệnh ở phần này dành cho tài khoản Cloudflare quản lý iqviet.net. Lệnh tạo tài nguyên, migration từ xa và deploy có tác động thật. Kiểm tra đúng tài khoản và tài nguyên trước khi chạy.
+
+- Cần quyền Workers, D1, R2 và Worker Routes cho zone iqviet.net. Bật R2 trong Cloudflare nếu chưa có. DNS của iqviet.net cần đi qua proxy Cloudflare để Worker Route hoạt động. Nếu trang đang phục vụ bằng cấu hình khác, kiểm tra trước khi thay đổi.
+- Đăng nhập Wrangler rồi kiểm tra tài khoản và tài nguyên đã có.
+
+```sh
+npx wrangler login
+npx wrangler whoami
+npx wrangler d1 list
+npx wrangler r2 bucket list
+```
+
+Chỉ chạy từng lệnh tạo khi tài nguyên tương ứng chưa tồn tại. Dùng database và bucket dành riêng cho Tu Tiên. Không dùng chung DB với website khác.
+
+```sh
+npx wrangler d1 create tu-tien
+npx wrangler r2 bucket create tu-tien-images
+```
+
+Trong `wrangler.jsonc`, thay `local-only` của binding `DB` bằng UUID thật của D1. Nếu Wrangler đề xuất tự sửa cấu hình, kiểm tra để chỉ còn một binding `DB` và một binding `IMAGES`. Để giữ cấu hình local riêng, có thể sao chép `wrangler.jsonc` thành `wrangler.production.jsonc` ở thư mục gốc, thay UUID trên bản sao và thêm `--config wrangler.production.jsonc` vào các lệnh D1 từ xa, deploy và secret bên dưới.
+
+Kiểm tra route `iqviet.net/tu-tien*` trong Workers & Pages, kể cả các đường dẫn cùng tiền tố. Không gán Worker này cho `iqviet.net/*` hoặc thay Custom Domain của website chính. Cấu hình giữ `workers_dev = false`.
+
+## 4. Kiểm tra, tạo bảng và triển khai
+
+```sh
+npm run build
+npm test
+npx wrangler d1 migrations list DB --remote
+npx wrangler d1 migrations apply DB --remote
+```
+
+`npm run build` chỉ đóng gói thử. Nếu có dữ liệu thật, sao lưu D1 trước khi áp dụng migration. Dùng `CHROMIUM_PATH` trỏ đến Chrome/Chromium khi muốn chạy kiểm thử giao diện trên máy thiếu `/usr/bin/chromium`.
+
+Để triển khai lần đầu, tạo `.env.production` ở thư mục gốc, chỉ gồm GOOGLE_CLIENT_ID và ADMIN_EMAIL của môi trường thật, cùng định dạng như mục 2. Tệp này cũng được Git bỏ qua. Kiểm tra cấu hình và route trước khi chạy lệnh sau.
+
+```sh
+npx wrangler deploy --secrets-file .env.production
+```
+
+Khi cần thay từng giá trị sau này, nhập giá trị lúc Wrangler hỏi.
+
+```sh
+npx wrangler secret put GOOGLE_CLIENT_ID
+npx wrangler secret put ADMIN_EMAIL
+```
+
+## 5. Dữ liệu và kiểm tra sau triển khai
+
+- D1 và R2 local không tự đồng bộ. Trang chủ sẽ là thư viện trống nếu D1 mới chỉ có bảng. Đăng nhập admin, thêm truyện và tải ảnh. Để lấy mẫu Phàm Nhân Tu Tiên có sẵn trong repo, chạy lệnh sau trên máy tại thư mục dự án. Lệnh chỉ tạo tệp JSON nội dung trong thư mục dist sau build.
+
+```sh
+node --input-type=module -e "import {guide} from './data/pham-nhan-tu-tien.mjs'; import {writeFileSync} from 'node:fs'; writeFileSync('dist/pham-nhan.json', JSON.stringify(guide,null,2))"
+```
+
+- Dán nội dung tệp vào **Biên tập → + Thêm truyện mới → Nhập từ AI**. Kiểm tra các tab, đặt ảnh bìa và bấm **Lưu và xuất bản**. Mẫu này lấy dữ liệu repo, chưa gồm các chỉnh sửa riêng của bạn trong D1 local. Trình nhập chỉ lấy nội dung biên tập, bỏ qua ảnh, nguồn nội bộ, số chương và metadata. Không sao chép phiên đăng nhập hay mã thử local lên production.
+- Kiểm tra trang chính iqviet.net, thư viện `/tu-tien/`, trang truyện, đăng nhập ở hai tài khoản khác nhau, một tim mỗi tài khoản và phân quyền admin. Không được thấy ô nhập mã local trên host thật.
+- Đo CPU và theo dõi lỗi tại Workers & Pages sau triển khai. Kiểm thử local và build thử không xác nhận mức CPU 10 ms khi chạy trên Cloudflare.

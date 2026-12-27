@@ -18,9 +18,12 @@ if (byId("chart")) {
     dot.style.animationDelay = -(i / count) * duration + "s," + -Math.random() * 5 + "s";
     lights.append(dot);
   }
-  new IntersectionObserver(([entry]) => {
-    lights.classList.toggle("paused", !entry.isIntersecting);
-  }).observe(lights);
+  new IntersectionObserver(
+    ([entry]) => {
+      lights.classList.toggle("paused", !entry.isIntersecting);
+    },
+    { rootMargin: "-1px 0px" },
+  ).observe(lights);
   const nodes = [...byId("realmTabs").querySelectorAll(".node")];
   const panels = document.querySelectorAll(".sky");
   const tabs = byId("realmTabs");

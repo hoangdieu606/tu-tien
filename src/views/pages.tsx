@@ -4,6 +4,7 @@ import { raw } from "hono/html";
 import { type Story, type Realm, type getStories, mediaKey } from "../db/catalog";
 const base = "/tu-tien/";
 const paths = {
+  heart: "M12 21 3.8 13C-2 7 5.6-1 12 5.8 18.4-1 26 7 20.2 13Z",
   search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6",
   book: "M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21",
   person: "M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0",
@@ -63,6 +64,7 @@ export function Layout({
           {admin && <link rel="stylesheet" href={base + "assets/admin.css"} />}
           {slug && <link rel="stylesheet" href={base + "assets/timeline.css"} />}
           <script defer src={base + "assets/site.js"}></script>
+          {!admin && <script type="module" src={base + "assets/hearts.js"}></script>}
           {admin && <script type="module" src={base + "assets/admin.js"}></script>}
         </head>
         <body class={slug ? "jade" : undefined}>
@@ -88,10 +90,42 @@ export function Layout({
                   <Icon i="controls" />
                   <span>Biên tập</span>
                 </a>
+                {!admin && (
+                  <button id="account" aria-label="Đăng nhập" aria-haspopup="dialog">
+                    <Icon i="person" />
+                    <span>Đăng nhập</span>
+                  </button>
+                )}
               </nav>
             </div>
           </header>
           <main>{children}</main>
+          {!admin && (
+            <>
+              <dialog id="accountDialog" aria-labelledby="accountTitle">
+                <form method="dialog">
+                  <button class="close" aria-label="Đóng">
+                    <Icon i="close" />
+                  </button>
+                </form>
+                <h2 id="accountTitle">Đăng nhập</h2>
+                <p id="accountInfo"></p>
+                <div id="readerGoogle"></div>
+                <form id="readerLocal" hidden>
+                  <label>
+                    Mã thử từ npm run admin:local
+                    <input type="password" name="ticket" required autocomplete="off" />
+                  </label>
+                  <button class="primary">Đăng nhập local</button>
+                </form>
+                <button hidden id="readerLogout" class="primary">
+                  Đăng xuất
+                </button>
+                <p role="alert" id="accountError"></p>
+              </dialog>
+              <div role="status" id="heartMessage"></div>
+            </>
+          )}
           <dialog id="searchBox">
             <form method="dialog">
               <button class="close" aria-label="Đóng">
@@ -124,6 +158,22 @@ function Search({ q }: { q: string }) {
 function media(key: string) {
   return base + (mediaKey.test(key) ? "media/" : "assets/") + key;
 }
+function Heart({ slug, hearts, title }: { slug: string; hearts: number; title: string }) {
+  return (
+    <button
+      class="heart"
+      type="button"
+      data-slug={slug}
+      data-title={title}
+      aria-pressed="false"
+      aria-label={"Thả tim cho " + title}
+      disabled
+    >
+      <Icon i="heart" />
+      <span>{hearts}</span>
+    </button>
+  );
+}
 export function Library({
   q,
   after,
@@ -147,19 +197,26 @@ export function Library({
             <h2>{q ? "Kết quả tìm kiếm" : "Danh sách truyện"}</h2>
             {(q || after) && <a href={base}>Xem tất cả</a>}
           </div>
-          {items.map((s) => (
-            <a class="book" href={base + s.slug}>
-              <img src={media(s.cover)} loading="lazy" alt="" />
-              <div>
-                <h3>{s.title}</h3>
-                <p>{s.author}</p>
-                <small>
-                  {s.hero} · {s.count} đại cảnh giới
-                </small>
-              </div>
-              <Icon i="next" />
-            </a>
-          ))}
+          <div id="ranking" data-paged={next || after ? "yes" : "no"}>
+            {items.map((s) => (
+              <article class="rankRow" data-rank={s.rank}>
+                <a class="book" href={base + s.slug}>
+                  <span class="rank" aria-label={"Hạng " + s.rank}>
+                    {s.rank}
+                  </span>
+                  <img src={media(s.cover)} loading="lazy" alt="" />
+                  <div>
+                    <h3>{s.title}</h3>
+                    <p>{s.author}</p>
+                    <small>
+                      {s.hero} · {s.count} đại cảnh giới
+                    </small>
+                  </div>
+                </a>
+                <Heart {...s} />
+              </article>
+            ))}
+          </div>
           {!items.length && <p>{q ? "Không tìm thấy truyện phù hợp." : "Chưa có truyện nào."}</p>}
           {next && <a href={base + "?" + new URLSearchParams({ q, after: next })}>Xem thêm</a>}
         </div>
@@ -209,12 +266,10 @@ export function Overview({ g }: { g: Story }) {
         <div id="fireflies" aria-hidden="true"></div>
         <div class="era-header">
           <div class="heading">
-            <div class="kicker">
-              <i /> Tiến độ đại cảnh giới
-            </div>
             <h1>
               {g.hero} · {g.title}
             </h1>
+            <Heart {...g} />
           </div>
           <div class="era-controls">
             <button id="prev" aria-label="Cảnh giới trước" disabled={initial === 0}>

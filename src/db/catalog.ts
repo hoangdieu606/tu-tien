@@ -32,7 +32,6 @@ export type Guide = {
   slug: string;
   author: string;
   intro: string;
-  note: string;
   cover: string;
   realms: Realm[];
   revision: number;
@@ -46,12 +45,15 @@ export const normalize = (s: string) =>
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 export async function getStories(db: D1Database, q: string, after: string) {
+  const offset = /^\d{1,8}$/.test(after) ? Number(after) : 0;
+  const search = normalize(q);
   const { results } = await db
     .prepare(
-      `SELECT slug,title,hero,author,cover,revision,json_array_length(realms) count FROM guides
- WHERE slug>? AND instr(search_key,?)>0 ORDER BY slug LIMIT 21`,
+      `SELECT slug,title,hero,author,cover,revision,hearts,json_array_length(realms) count
+       FROM guides WHERE deleted_at IS NULL ${search ? "AND instr(search_key,?)>0" : ""}
+       ORDER BY hearts DESC,slug LIMIT 21 OFFSET ?`,
     )
-    .bind(after, normalize(q))
+    .bind(...(search ? [search, offset] : [offset]))
     .all<{
       slug: string;
       title: string;
@@ -60,8 +62,12 @@ export async function getStories(db: D1Database, q: string, after: string) {
       cover: string;
       count: number;
       revision: number;
+      hearts: number;
     }>();
-  return { items: results.slice(0, 20), next: results.length > 20 ? results[19].slug : null };
+  return {
+    items: results.slice(0, 20).map((s, i) => ({ ...s, rank: offset + i + 1 })),
+    next: results.length > 20 ? String(offset + 20) : null,
+  };
 }
 // Only expose the current profile fields, including for guides saved by older editors.
 function projectCharacters(realms: Realm[]) {
@@ -79,10 +85,10 @@ function projectCharacters(realms: Realm[]) {
 export async function getGuide(db: D1Database, slug: string) {
   const row = await db
     .prepare(
-      "SELECT slug,title,hero,author,cover,intro,note,revision,realms FROM guides WHERE slug=?",
+      "SELECT slug,title,hero,author,cover,intro,hearts,revision,realms FROM guides WHERE slug=? AND deleted_at IS NULL",
     )
     .bind(slug)
-    .first<Omit<Guide, "realms"> & { realms: string }>();
+    .first<Omit<Guide, "realms"> & { realms: string; hearts: number }>();
   if (!row) return null;
   const realms = projectCharacters(JSON.parse(row.realms));
   return {
@@ -104,13 +110,7 @@ export function validGuide(g: Guide) {
     ["admin", "api", "assets", "media"].includes(g.slug)
   )
     return false;
-  if (
-    !field(g.title, 120) ||
-    !field(g.author, 80) ||
-    !field(g.hero, 80) ||
-    !field(g.intro, 400) ||
-    !field(g.note, 1200, true)
-  )
+  if (!field(g.title, 120) || !field(g.author, 80) || !field(g.hero, 80) || !field(g.intro, 400))
     return false;
   if (
     !field(g.cover, 80) ||
@@ -193,7 +193,6 @@ export async function saveGuide(db: D1Database, g: Guide, id: number) {
     g.hero,
     g.intro,
     g.cover,
-    g.note,
     JSON.stringify(projectCharacters(g.realms)),
     id,
     g.slug,
@@ -202,12 +201,12 @@ export async function saveGuide(db: D1Database, g: Guide, id: number) {
     g.revision === 0
       ? db
           .prepare(
-            `INSERT INTO guides(search_key,title,author,hero,intro,cover,note,realms,updated_by,slug) VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(slug) DO NOTHING`,
+            `INSERT INTO guides(search_key,title,author,hero,intro,cover,note,realms,updated_by,slug) VALUES (?,?,?,?,?,?,'',?,?,?) ON CONFLICT(slug) DO NOTHING`,
           )
           .bind(...values)
       : db
           .prepare(
-            `UPDATE guides SET search_key=?,title=?,author=?,hero=?,intro=?,cover=?,note=?,realms=?,updated_by=?,revision=revision+1 WHERE slug=? AND revision=?`,
+            `UPDATE guides SET search_key=?,title=?,author=?,hero=?,intro=?,cover=?,realms=?,updated_by=?,revision=revision+1 WHERE slug=? AND revision=? AND deleted_at IS NULL`,
           )
           .bind(...values, g.revision);
   return (await query.run()).meta.changes === 1;

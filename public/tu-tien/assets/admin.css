@@ -25,6 +25,7 @@ header {
 .castLinks,
 .picture,
 .dangerZone,
+#deletedBooks > div,
 #people > div {
   display: flex;
   gap: 12px;
@@ -33,6 +34,7 @@ header {
 .editorHead,
 .bookPicker,
 .save,
+#deletedBooks > div,
 #people > div {
   justify-content: space-between;
 }
@@ -280,7 +282,7 @@ header {
 }
 .flags,
 .appearance,
-#fields details {
+#fields .dangerZone {
   border-top: 1px solid var(--edge);
   padding-top: 20px;
 }
@@ -303,9 +305,7 @@ header {
   color: #c5dcd0;
   cursor: pointer;
 }
-#fields details[open] summary {
-  margin-bottom: 14px;
-}
+#trash,
 #accounts {
   margin: 20px auto;
   border: 1px solid var(--edge);
@@ -318,10 +318,12 @@ header {
   float: right;
   font-size: 13px;
 }
+#deletedBooks,
 #people {
   font-size: 14px;
   margin-top: 10px;
 }
+#deletedBooks > div,
 #people > div {
   overflow-wrap: anywhere;
   border-top: 1px solid var(--edge);

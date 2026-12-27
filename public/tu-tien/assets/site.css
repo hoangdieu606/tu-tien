@@ -130,7 +130,7 @@ nav svg {
   color: var(--gold);
   width: 18px;
 }
-nav a:last-child {
+nav a:last-of-type {
   border: 1px solid #e7c58a54;
   color: var(--gold);
   padding: 0 16px;
@@ -325,9 +325,6 @@ dialog,
   object-position: 73%;
   border-radius: 9px;
 }
-.book svg {
-  margin-left: auto;
-}
 dialog {
   margin: auto;
   width: min(92%, 520px);
@@ -403,7 +400,7 @@ textarea {
   nav svg {
     width: 19px;
   }
-  nav a:last-child {
+  nav a:last-of-type {
     padding: 0;
     border: 0;
   }
@@ -440,5 +437,187 @@ textarea {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+  }
+}
+
+.rankRow {
+  position: relative;
+}
+.rankRow .book {
+  padding-right: 94px;
+  margin: 16px 0;
+}
+.rankRow .book div {
+  min-width: 0;
+}
+.rank {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  min-width: 30px;
+  height: 32px;
+  padding: 0 6px 3px;
+  font: 700 16px var(--serif);
+  color: #daf2e9;
+  background: #244d43;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%);
+  border-radius: 5px 5px 0 0;
+}
+.rankRow[data-rank="1"] {
+  --medal: #ffcf62;
+  --light: #fff2ac;
+  --shade: #3b3016;
+}
+.rankRow[data-rank="2"] {
+  --medal: #aec6df;
+  --light: #f5ffff;
+  --shade: #23313c;
+}
+.rankRow[data-rank="3"] {
+  --medal: #e79862;
+  --light: #ffddac;
+  --shade: #39291e;
+}
+.rankRow:is([data-rank="1"], [data-rank="2"], [data-rank="3"]) .rank {
+  background: linear-gradient(130deg, var(--light), var(--medal) 68%);
+  color: var(--shade);
+}
+.rankRow .book {
+  border-left: 3px solid var(--medal, #214036);
+  background: linear-gradient(105deg, var(--shade, #102a23), #0c221d 66%, #091a17);
+}
+.heart {
+  display: inline-flex;
+  gap: 7px;
+  justify-content: center;
+  align-items: center;
+  border: 1px solid #ffd1c642;
+  background: #0b1a18de;
+  color: #ffd3c4;
+  font-size: 14px;
+  min-height: 44px;
+  min-width: 58px;
+  padding: 6px 10px;
+  border-radius: 24px;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.rankRow .heart {
+  position: absolute;
+  top: 50%;
+  right: 18px;
+  transform: translateY(-50%);
+}
+.heart svg {
+  color: #ff918b;
+  width: 21px;
+  height: 21px;
+}
+.heart[aria-pressed="true"] {
+  border-color: #ff8b8477;
+  background: #3a191b;
+  color: #ffb5ab;
+}
+.heart[aria-pressed="true"] svg {
+  fill: currentColor;
+  color: #ff786f;
+}
+.heart[disabled] {
+  opacity: 0.7;
+}
+#accountDialog {
+  max-width: 420px;
+  background: #0c211c;
+  overflow-wrap: anywhere;
+}
+#accountDialog p:not(:empty),
+#readerLocal button {
+  margin-top: 14px;
+}
+#readerGoogle:not(:empty),
+#readerLogout,
+#readerLocal {
+  margin-top: 18px;
+}
+#readerLocal input {
+  margin-top: 5px;
+}
+#accountError {
+  color: #ffad9a;
+}
+#heartMessage:not(:empty) {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 16px;
+  background: #153d32;
+  border: 1px solid #6fd6ac66;
+  border-radius: 10px;
+  width: max-content;
+  max-width: 90vw;
+  z-index: 5;
+}
+@media (max-width: 760px) {
+  .rankRow .heart {
+    right: 10px;
+  }
+  .rankRow .book {
+    padding-right: 75px;
+    gap: 10px;
+    padding-left: 10px;
+  }
+  .rankRow img {
+    width: 64px;
+    flex: none;
+  }
+  .rank {
+    top: 6px;
+    left: 6px;
+    font-size: 14px;
+    min-width: 25px;
+    height: 29px;
+  }
+  .heart {
+    min-width: 54px;
+    padding: 6px 8px;
+    font-size: 13px;
+    gap: 5px;
+  }
+  .heart svg {
+    width: 19px;
+  }
+  #account {
+    min-width: 35px;
+  }
+  #account span {
+    display: none;
+  }
+  nav {
+    gap: clamp(3px, 2vw, 12px);
+  }
+}
+@media (max-width: 370px) {
+  .brand {
+    font-size: 17px;
+    gap: 3px;
+  }
+  .brand svg {
+    width: 26px;
+  }
+  nav {
+    gap: 4px;
+  }
+  .rankRow .book {
+    padding-right: 67px;
+  }
+  .rankRow .heart {
+    right: 6px;
+  }
+  .rankRow img {
+    width: 51px;
+    aspect-ratio: 0.68;
   }
 }

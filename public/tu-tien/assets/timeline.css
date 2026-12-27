@@ -192,7 +192,6 @@
 .era-header,
 .era-controls,
 #realmTabs,
-.kicker,
 .dialog-head {
   display: flex;
   align-items: center;
@@ -206,29 +205,12 @@
   padding: 20px 24px 8px;
 }
 .heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   flex: none;
   max-width: 48%;
   overflow-wrap: anywhere;
-}
-.kicker {
-  display: inline-flex;
-  gap: 8px;
-  padding: 2px 10px;
-  border: 1px solid #34d35959;
-  background: #022c2299;
-  border-radius: 20px;
-  font-size: 10px;
-  letter-spacing: 0.16em;
-  color: #6ee7b7;
-  text-transform: uppercase;
-  margin-bottom: 4px;
-}
-.kicker i {
-  width: 6px;
-  height: 6px;
-  border-radius: 100%;
-  background: #fde047;
-  animation: blink 2s ease-in-out infinite alternate;
 }
 .heading h1 {
   font: 700 30px/36px var(--display);
@@ -677,11 +659,6 @@
   to {
     translate: 5% -8px;
     opacity: 0.7;
-  }
-}
-@keyframes blink {
-  to {
-    opacity: 0.5;
   }
 }
 @keyframes turn {

@@ -29,7 +29,6 @@ Khi đủ dữ liệu, chỉ trả về MỘT đối tượng JSON hợp lệ, k
   "author": "Tác giả",
   "hero": "Tên đầy đủ của nhân vật chính",
   "intro": "Giới thiệu ngắn về hành trình tu luyện",
-  "note": "Quy ước đếm hoặc điểm cần người biên tập kiểm chứng",
   "realms": [
     {
       "name": "Đại cảnh giới",
@@ -50,7 +49,7 @@ Khi đủ dữ liệu, chỉ trả về MỘT đối tượng JSON hợp lệ, k
 }
 
 Quy tắc nhập
-- title tối đa 120 ký tự, author và hero tối đa 80 mỗi mục. intro tối đa 400 ký tự. note tối đa 1200 ký tự. Ghi ngắn gọn nguồn thật đã đối chiếu và điểm chưa chắc chắn vào note để tôi kiểm tra, không tạo nguồn giả.
+- title tối đa 120 ký tự, author và hero tối đa 80 mỗi mục. intro tối đa 400 ký tự.
 - realms gồm đầy đủ các đại cảnh giới theo thứ tự thấp đến cao, tối đa 30, không trùng tên. Tên đại cảnh giới và tên cờ tối đa 55 ký tự. Mỗi summary viết 2–3 câu, tối đa 1200 ký tự.
 - levels liệt kê riêng từng tiểu cảnh hoặc tầng, thấp đến cao, không trùng, tối đa 50 mục, mỗi mục tối đa 50 ký tự. Nếu không phân chia thì dùng [].
 - Mỗi đại cảnh giới là một tab biểu đồ. Chọn thời điểm nhân vật chính vừa đạt bậc đó. Nếu chính truyện còn có bậc nhân vật chính chưa đạt, chỉ đưa các mốc có căn cứ, không tự đặt nhân vật chính vào bậc ấy. stages gồm 1–10 cờ xếp theo tu vi từ thấp đến cao ở cùng thời điểm. Cờ cuối là mốc cao nhất trong nhóm. Không dùng tu vi tương lai. hanzi là tối đa 2 chữ Hán nếu chắc chắn, nếu không dùng "". info là một câu ngắn hoặc "".
@@ -91,7 +90,6 @@ export function parseStory(raw) {
   const author = text(data.author, "Tác giả", 80);
   const hero = text(data.hero, "Nhân vật chính", 80);
   const intro = text(data.intro, "Giới thiệu", 400);
-  const note = text(data.note, "Ghi chú", 1200, true);
   const realms = list(data.realms, "Đại cảnh giới", 1, 30).map((r, i) => {
     const name = text(r?.name, "Đại cảnh giới thứ " + (i + 1), 55);
     const key = slugify(name);
@@ -139,5 +137,5 @@ export function parseStory(raw) {
       image: "orb-" + (i % 9),
     };
   });
-  return { title, author, hero, intro, note, realms };
+  return { title, author, hero, intro, realms };
 }

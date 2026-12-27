@@ -1,23 +1,14 @@
-import { Hono, type Context } from "hono";
+import { Hono } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import { bodyLimit } from "hono/body-limit";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { type Guide, type Bindings, validGuide, saveGuide } from "./db/catalog";
 import { Layout, Icon } from "./views/pages";
 
-type Account = { id: number; email: string; subject: string; approved: number };
+import { type Account, account, local, cookie, path, digest } from "./session";
 type Env = { Bindings: Bindings; Variables: { account: Account; isAdmin: boolean } };
 export const admin = new Hono<Env>();
-const cookie = "tt_editor",
-  path = "/tu-tien/admin";
 const googleKeys = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
-function local(c: Context<Env>) {
-  return ["127.0.0.1", "localhost", "[::1]"].includes(new URL(c.req.url).hostname);
-}
-async function digest(value: string) {
-  const raw = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
-  return Array.from(new Uint8Array(raw), (b) => b.toString(16).padStart(2, "0")).join("");
-}
 admin.use("*", async (c, next) => {
   c.header("Cache-Control", "private, no-store");
   if (c.req.method !== "GET" && c.req.header("Origin") !== new URL(c.req.url).origin)
@@ -40,6 +31,9 @@ admin.get("/", (c) =>
           </div>
         </div>
         <p id="status" role="status"></p>
+        <button id="requestAccess" hidden>
+          Yêu cầu quyền biên tập
+        </button>
         <section class="panel" id="signIn" hidden>
           <h2>Đăng nhập</h2>
           <p>Quản trị viên phê duyệt tài khoản trước khi bạn có thể sửa truyện và ảnh.</p>
@@ -169,6 +163,10 @@ admin.get("/", (c) =>
             </form>
           </dialog>
         </section>
+        <details id="trash" hidden>
+          <summary>Thùng rác</summary>
+          <div id="deletedBooks"></div>
+        </details>
         <details id="accounts" hidden>
           <summary>
             Quyền biên tập <span id="pending"></span>
@@ -181,7 +179,9 @@ admin.get("/", (c) =>
 );
 admin.post("/login", bodyLimit({ maxSize: 8192 }), async (c) => {
   const db = c.env.DB;
-  const data = await c.req.json<{ ticket?: string; credential?: string }>().catch(() => null);
+  const data = await c.req
+    .json<{ ticket?: string; credential?: string; reader?: boolean }>()
+    .catch(() => null);
   let id: number | undefined;
 
   if (local(c) && typeof data?.ticket === "string") {
@@ -203,14 +203,15 @@ admin.post("/login", bodyLimit({ maxSize: 8192 }), async (c) => {
     if (p?.email_verified === true && typeof p.email === "string" && p.sub) {
       const email = p.email.toLowerCase();
       // Google is authoritative for Gmail or a verified Workspace domain.
-      if (!email.endsWith("@gmail.com") && !p.hd)
-        return c.json({ error: "Cần tài khoản Gmail hoặc Google Workspace." }, 403);
+      const trusted = email.endsWith("@gmail.com") || !!p.hd;
       id =
         (await db
           .prepare(
-            "INSERT INTO editors(subject,email) VALUES(?,?) ON CONFLICT(subject) DO UPDATE SET email=excluded.email RETURNING id",
+            `INSERT INTO editors(subject,email,trusted_email,requested) VALUES(?,?,?,?)
+             ON CONFLICT(subject) DO UPDATE SET email=excluded.email,trusted_email=excluded.trusted_email,
+             requested=MAX(editors.requested,excluded.requested) RETURNING id`,
           )
-          .bind("google:" + p.sub, email)
+          .bind("google:" + p.sub, email, +trusted, data.reader === true ? 0 : 1)
           .first<number>("id")) ?? undefined;
     }
   }
@@ -242,20 +243,15 @@ admin.post("/logout", async (c) => {
   return c.json({ ok: true });
 });
 admin.use("*", async (c, next) => {
-  const token = getCookie(c, cookie);
-  const user =
-    token &&
-    (await c.env.DB.prepare(
-      "SELECT e.id,e.subject,e.email,e.approved FROM editors e JOIN editor_sessions s ON e.id=s.editor_id WHERE s.digest=? AND s.expires>unixepoch()",
-    )
-      .bind(await digest(token))
-      .first<Account>());
-  if (!user || (user.subject.startsWith("local:") && !local(c))) {
+  const user = await account(c);
+  if (!user) {
     return c.json({ error: "Cần đăng nhập." }, 401);
   }
   const isAdmin =
     user.subject === "local:admin" ||
-    (user.subject.startsWith("google:") && user.email === c.env.ADMIN_EMAIL?.trim().toLowerCase());
+    (user.subject.startsWith("google:") &&
+      !!user.trusted_email &&
+      user.email === c.env.ADMIN_EMAIL?.trim().toLowerCase());
   c.set("account", user);
   c.set("isAdmin", isAdmin);
   await next();
@@ -266,13 +262,59 @@ admin.get("/me", async (c) => {
   const people = isAdmin
     ? (
         await c.env.DB.prepare(
-          "SELECT id,email,approved FROM editors WHERE id<>? AND subject<>'local:admin' ORDER BY approved,id DESC LIMIT 200",
+          "SELECT id,email,approved FROM editors WHERE requested=1 AND id<>? AND subject<>'local:admin' ORDER BY approved,id DESC LIMIT 200",
         )
           .bind(u.id)
           .all()
       ).results
     : [];
-  return c.json({ email: u.email, isAdmin, canEdit: isAdmin || !!u.approved, people });
+  return c.json({
+    email: u.email,
+    isAdmin,
+    canEdit: isAdmin || !!u.approved,
+    requested: !!u.requested,
+    people,
+  });
+});
+admin.post("/request", async (c) => {
+  await c.env.DB.prepare("UPDATE editors SET requested=1 WHERE id=?")
+    .bind(c.get("account").id)
+    .run();
+  return c.json({ ok: true });
+});
+admin.get("/trash", async (c) => {
+  if (!c.get("isAdmin")) return c.json({ error: "Chỉ quản trị viên được xem thùng rác." }, 403);
+  const { results } = await c.env.DB.prepare(
+    "SELECT slug,title,revision FROM guides WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC",
+  ).all();
+  return c.json({ items: results });
+});
+admin.post("/trash", bodyLimit({ maxSize: 1024 }), async (c) => {
+  if (!c.get("isAdmin"))
+    return c.json({ error: "Chỉ quản trị viên được xóa hoặc khôi phục truyện." }, 403);
+  const data = await c.req
+    .json<{ slug: string; revision: number; remove: boolean }>()
+    .catch(() => null);
+  if (
+    !data ||
+    typeof data.slug !== "string" ||
+    !Number.isSafeInteger(data.revision) ||
+    typeof data.remove !== "boolean"
+  )
+    return c.json({ error: "Thông tin truyện không hợp lệ." }, 400);
+  const change = await c.env.DB.prepare(
+    `UPDATE guides SET deleted_at=?,revision=revision+1,updated_by=? WHERE slug=? AND revision=? AND deleted_at IS ${data.remove ? "NULL" : "NOT NULL"}`,
+  )
+    .bind(
+      data.remove ? Math.floor(Date.now() / 1000) : null,
+      c.get("account").id,
+      data.slug,
+      data.revision,
+    )
+    .run();
+  return change.meta.changes
+    ? c.json({ ok: true })
+    : c.json({ error: "Truyện đã thay đổi. Tải lại trước khi thực hiện." }, 409);
 });
 admin.post("/approve", bodyLimit({ maxSize: 1024 }), async (c) => {
   if (!c.get("isAdmin")) return c.json({ error: "Chỉ quản trị viên được cấp quyền." }, 403);
@@ -307,7 +349,13 @@ admin.post("/guide", bodyLimit({ maxSize: 200000 }), async (c) => {
       400,
     );
   if (!(await saveGuide(c.env.DB, data, c.get("account").id)))
-    return c.json({ error: "Truyện đã tồn tại hoặc vừa thay đổi. Mở lại để tránh ghi đè." }, 409);
+    return c.json(
+      {
+        error:
+          "Đường dẫn đã có trong thư viện hoặc thùng rác, hoặc truyện vừa thay đổi. Hãy kiểm tra lại.",
+      },
+      409,
+    );
   return c.json({ revision: data.revision + 1 });
 });
 admin.post(

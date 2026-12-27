@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { getGuide, getStories, mediaKey, type Bindings } from "./db/catalog";
 import { Overview, Missing, Library } from "./views/pages";
+import { hearts } from "./hearts";
 import { admin } from "./admin";
 const base = "/tu-tien";
 const app = new Hono<{ Bindings: Bindings }>();
@@ -16,6 +17,7 @@ app.use("*", async (c, next) => {
   await next();
 });
 app.route(base + "/admin", admin);
+app.route(base + "/api", hearts);
 const site = app.basePath(base);
 site.get("/api/stories", async (c) =>
   c.json(
@@ -60,14 +62,14 @@ app.on("GET", ["/tu-tien/", "/tu-tien/:slug"], async (c) => {
     if (q || after) return render();
     // A new story, a changed cover or a new next page invalidates the library.
     key.search =
-      "?library=1&items=" +
-      page.items.map((s) => s.slug + "." + s.revision).join(",") +
+      "?library=2&items=" +
+      page.items.map((s) => s.slug + "." + s.revision + "." + s.hearts).join(",") +
       "&next=" +
       !!page.next;
   } else {
     const guide = await getGuide(c.env.DB, slug);
     if (!guide) return c.notFound();
-    key.search = "?timeline=6&guideVersion=" + guide.revision;
+    key.search = "?timeline=7&guideVersion=" + guide.revision + "&hearts=" + guide.hearts;
     render = () => c.html(<Overview g={guide} />);
   }
   const cache = caches.default;

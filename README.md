@@ -2,6 +2,14 @@
 
 Tra cứu hệ thống cảnh giới và hành trình đột phá của nhân vật chính theo **từng bộ truyện**. Trang chủ hiển thị thư viện. Tìm theo tên có hoặc không dấu rồi chọn truyện để xem biểu đồ và hệ thống cảnh giới.
 
+[Hướng dẫn đăng nhập Google và cấu hình Cloudflare](docs/cloudflare.md)
+
+## Tim và xếp hạng
+
+- Bấm biểu tượng trái tim trên thẻ truyện hoặc cạnh tiêu đề biểu đồ. Mỗi tài khoản Google có thể thả một tim cho mỗi truyện, bấm lại để bỏ. Thư viện sắp theo số tim giảm dần, cùng điểm thì xếp theo đường dẫn. Ba vị trí đầu có màu vàng, bạc và đồng. Tìm kiếm đánh số trong tập kết quả.
+- Admin có thể đưa truyện vào thùng rác ở cuối tab **Truyện** rồi khôi phục từ **Thùng rác**. Truyện trong thùng rác không xuất hiện trong thư viện và API công khai. Đường dẫn được giữ chỗ, ảnh và lượt tim được giữ lại.
+- Khi cập nhật lên bản này, chạy `npm run db:migrate:local` và đăng nhập lại. Khi chưa có Google, dùng mã do `npm run admin:local` cấp trên localhost.
+
 ## Nâng cấp hoặc chạy lần đầu
 
 Dùng Node.js 22.19 trở lên, khuyến nghị Node 24. Trong thư mục repo trên nhánh main:
@@ -69,5 +77,5 @@ Giao diện dùng CSS và JavaScript thuần, phông chữ được phục vụ 
 
 - Hono + TypeScript, HTML bằng hono/jsx, JS/CSS thuần, Workers Static Assets. API công khai tại `/tu-tien/api/stories?q=...&after=...` và `/tu-tien/api/stories/:slug`. D1 lưu một bản tổng quan trong guides cho mỗi slug. Mảng realms có thứ tự, kèm các tầng và mốc. Một truy vấn lấy bản hướng dẫn, Cache API theo URL và phiên bản, TTL 5 phút. HTML công khai không chứa thông tin tài khoản.
 - Chưa triển khai trên iqviet.net. Trước khi triển khai phải cấu hình đúng D1 (thay local-only), R2 IMAGES, chạy migration trên môi trường đích sau khi được phép, kiểm tra xung đột route và đo CPU. Dữ liệu local không tự đồng bộ lên Cloudflare.
-- Đăng nhập thật dùng Google Identity Services. Tạo OAuth Web Client với JavaScript origin https://iqviet.net. Đặt GOOGLE_CLIENT_ID là client ID công khai và dùng `wrangler secret put ADMIN_EMAIL` cho email quản trị đã xác minh. Worker xác thực chữ ký Google, audience, issuer, thời hạn, sub và email Gmail hoặc Workspace. Phiên 8 giờ bằng cookie HttpOnly. Chỉ admin có quyền duyệt biên tập viên. Mã local chỉ nhận trên máy loopback, không dùng cho production.
+- Đăng nhập thật dùng Google Identity Services. Tạo OAuth Web Client với JavaScript origin https://iqviet.net. Đặt GOOGLE_CLIENT_ID là client ID công khai và dùng `wrangler secret put ADMIN_EMAIL` cho email quản trị đã xác minh. Worker xác thực chữ ký Google, audience, issuer, thời hạn, sub và email đã xác minh. Quyền admin theo email chỉ cấp cho Gmail hoặc Workspace. Phiên 8 giờ bằng cookie HttpOnly. Chỉ admin có quyền duyệt biên tập viên. Mã local chỉ nhận trên máy loopback, không dùng cho production.
 - Xem [AGENTS.md](AGENTS.md) trước khi thay đổi phạm vi. Kế hoạch Tu vi đang tạm hoãn.

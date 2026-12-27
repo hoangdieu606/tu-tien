@@ -7,24 +7,21 @@ import { seed } from "../scripts/seed.mjs";
 import { parseStory, slugify, storyPrompt } from "../public/tu-tien/assets/story-import.js";
 import draft from "../docs/truyen-mau.json" with { type: "json" };
 import { guide } from "../data/pham-nhan-tu-tien.mjs";
+import { generateKeyPair, exportJWK, SignJWT } from "jose";
+import { Response as WorkerResponse } from "miniflare";
 import { createHash, randomBytes } from "node:crypto";
 
-const app = new Miniflare({
-  workers: [
-    {
-      config: {
-        name: "test",
-        compatibilityDate: "2026-06-01",
-        manifest: {
-          mainModule: "index.js",
-          modules: { "index.js": { type: "esm", contents: readFileSync("dist/index.js", "utf8") } },
-        },
-        env: { IMAGES: { type: "r2", name: "images" }, DB: { type: "d1", id: "test-db" } },
-        assets: { directory: "public", hasUserWorker: true },
-      },
-    },
-  ],
-});
+const config = {
+  name: "test",
+  compatibilityDate: "2026-06-01",
+  manifest: {
+    mainModule: "index.js",
+    modules: { "index.js": { type: "esm", contents: readFileSync("dist/index.js", "utf8") } },
+  },
+  env: { IMAGES: { type: "r2", name: "images" }, DB: { type: "d1", id: "test-db" } },
+  assets: { directory: "public", hasUserWorker: true },
+};
+const app = new Miniflare({ workers: [{ config }] });
 let db, base;
 const api = "api/stories/" + guide.slug;
 const page = guide.slug + "/chuong/";
@@ -37,19 +34,22 @@ const read = async (path) => {
 before(async () => {
   base = (await app.ready).origin + "/tu-tien/";
   db = await app.getD1Database("DB");
+  await migrate(db);
+  await seed(db, guide);
+  await seed(db, guide);
+});
+async function migrate(db) {
   for (const file of readdirSync("migrations").sort()) {
     const migration = readFileSync("migrations/" + file, "utf8");
     await db.batch(
       migration
-        .split(";")
+        .split(/;(?!\s*END;)/i)
         .map((s) => s.trim())
         .filter(Boolean)
         .map((s) => db.prepare(s)),
     );
   }
-  await seed(db, guide);
-  await seed(db, guide);
-});
+}
 after(async () => app.dispose());
 const post = (route, data, cookie = "", origin = new URL(base).origin) =>
   get("admin/" + route, {
@@ -229,6 +229,77 @@ test("R2 phục vụ đúng ảnh và từ chối định dạng không hợp l�
   });
   assert.equal(tooLarge.status, 413);
 });
+const setHeart = (slug, cookie, liked, origin = new URL(base).origin) =>
+  get("api/stories/" + slug + "/heart", {
+    method: "POST",
+    headers: { cookie, origin, "content-type": "application/json" },
+    body: JSON.stringify({ liked }),
+  });
+test("Mỗi tài khoản một tim, tính cả khi gửi trùng và tách khỏi bản sửa truyện", async () => {
+  const first = await login("alice"),
+    again = await login("alice"),
+    other = await login("bob");
+  const before = await read(api);
+  assert.equal(before.hearts, 0);
+  assert.equal((await setHeart(guide.slug, "", true)).status, 401);
+  assert.equal((await setHeart(guide.slug, first.cookie, true, "https://example.org")).status, 403);
+  assert.equal((await setHeart(guide.slug, first.cookie, 2)).status, 400);
+  assert.equal((await setHeart("no-story", first.cookie, true)).status, 404);
+  for (const cookie of [first.cookie, again.cookie]) {
+    const r = await setHeart(guide.slug, cookie, true);
+    assert.deepEqual(await r.json(), { liked: true, hearts: 1 });
+  }
+  const mine = await get("api/me?stories=" + guide.slug, { headers: { cookie: first.cookie } });
+  assert.match(mine.headers.get("cache-control"), /no-store/);
+  assert.deepEqual((await mine.json()).liked, [guide.slug]);
+  assert.deepEqual((await read("api/me?stories=" + guide.slug)).liked, []);
+  assert.equal((await (await setHeart(guide.slug, other.cookie, true)).json()).hearts, 2);
+  const liked = await read(api);
+  assert.equal(liked.hearts, 2);
+  assert.equal(liked.revision, before.revision);
+  const list = await read("api/stories");
+  assert.equal(list.items[0].slug, guide.slug);
+  assert.equal(list.items[0].rank, 1);
+  assert.match(await (await get(guide.slug)).text(), /<span>2<\/span>/);
+  assert.equal((await (await setHeart(guide.slug, first.cookie, false)).json()).hearts, 1);
+  assert.equal((await (await setHeart(guide.slug, again.cookie, false)).json()).hearts, 1);
+  assert.equal((await (await setHeart(guide.slug, other.cookie, false)).json()).hearts, 0);
+});
+test("Xóa, khôi phục chỉ dành cho admin và kiểm tra đúng phiên bản", async () => {
+  const slug = "ban-cu";
+  const reader = await login("trash-editor"),
+    admin = await login("admin");
+  await post("approve", { id: reader.id, approved: true }, admin.cookie);
+  await setHeart(slug, reader.cookie, true);
+  const old = await read("api/stories/" + slug);
+  const data = { slug, revision: old.revision, remove: true };
+  await get(slug);
+  assert.equal((await post("trash", data, reader.cookie)).status, 403);
+  assert.equal((await get("admin/trash", { headers: { cookie: reader.cookie } })).status, 403);
+  assert.equal((await post("trash", data, admin.cookie)).status, 200);
+  assert.equal((await get(slug)).status, 404);
+  assert.equal((await get("api/stories/" + slug)).status, 404);
+  assert.equal((await setHeart(slug, reader.cookie, false)).status, 404);
+  assert.ok(!(await read("api/stories")).items.some((s) => s.slug === slug));
+  assert.equal((await post("guide", old, reader.cookie)).status, 409);
+  assert.equal((await post("trash", { ...data, remove: false }, admin.cookie)).status, 409);
+  const trash = await (await get("admin/trash", { headers: { cookie: admin.cookie } })).json();
+  assert.equal(trash.items[0].slug, slug);
+  assert.equal(
+    (
+      await post(
+        "trash",
+        { ...data, remove: false, revision: trash.items[0].revision },
+        admin.cookie,
+      )
+    ).status,
+    200,
+  );
+  assert.equal((await read("api/stories/" + slug)).hearts, 1);
+  assert.equal((await post("trash", data, admin.cookie)).status, 409);
+  await setHeart(slug, reader.cookie, false);
+});
+
 const executablePath = process.env.CHROMIUM_PATH || "/usr/bin/chromium";
 test(
   "Trình duyệt",
@@ -254,9 +325,9 @@ test(
           assert.ok(header.height <= (await p.locator(".shelf").boundingBox()).y);
           assert.ok((await p.locator(".book").count()) >= 1);
           assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width);
-          assert.equal(await p.locator("header nav span:visible").count(), 3);
+          assert.equal(await p.locator("header nav span:visible").count(), width <= 760 ? 3 : 4);
           await p.click("#lookup");
-          await p.fill("dialog input", "pham nhan");
+          await p.fill("#searchBox input", "pham nhan");
           await p.click("#searchBox .primary");
           await p.click(".book");
           await p.waitForURL("**/" + guide.slug);
@@ -476,6 +547,71 @@ test(
           await p.close();
         },
       );
+      await t.test(
+        "Truyện mới chưa chỉnh không cảnh báo, admin có thể xóa và khôi phục",
+        async () => {
+          const p = await browser.newPage({ viewport: { width: 390, height: 844 } });
+          p.setDefaultTimeout(5000);
+          const { ticket } = await issue("admin");
+          await p.goto(base + "admin");
+          await p.fill("input[name=ticket]", ticket);
+          await p.click("#local button");
+          await p.locator("#deleteStory").waitFor();
+          const alerts = [];
+          p.on("dialog", async (d) => {
+            alerts.push(d.message());
+            if (d.message().includes("thùng rác") || d.message().includes("Khôi phục"))
+              await d.accept();
+            else await d.dismiss();
+          });
+          await p.selectOption("#choose", "");
+          assert.equal(await p.isVisible("#deleteStory"), false);
+          assert.equal(await p.isDisabled("#save"), true);
+          await p.selectOption("#choose", "ban-cu");
+          await p.locator("#deleteStory").waitFor();
+          assert.deepEqual(alerts, []);
+          assert.doesNotMatch(await p.innerText("#fields"), /Quy ước thống kê/);
+          await Promise.all([p.waitForEvent("load"), p.click("#deleteStory")]);
+          await p.locator("#view").waitFor();
+          assert.equal((await get("ban-cu")).status, 404);
+          await p.click("#trash summary");
+          await Promise.all([p.waitForEvent("load"), p.click("#deletedBooks button")]);
+          await p.locator("#view").waitFor();
+          assert.equal((await get("ban-cu")).status, 200);
+          await p.selectOption("#choose", "");
+          await p.fill("#fields input[name=title]", "Bản thử");
+          await p.selectOption("#choose", guide.slug);
+          assert.equal(alerts.at(-1), "Bỏ thay đổi chưa lưu?");
+          assert.equal(await p.inputValue("#choose"), "");
+          await p.close();
+        },
+      );
+      await t.test("Thả tim từ thư viện, bỏ tim ở biểu đồ và đăng xuất", async () => {
+        const p = await browser.newPage({ viewport: { width: 390, height: 844 } });
+        p.setDefaultTimeout(5000);
+        await p.goto(base);
+        const vote = p.locator('.heart[data-slug="truyen-thu"]');
+        await vote.click();
+        assert.equal(await p.innerText("#accountTitle"), "Đăng nhập để thả tim");
+        const { ticket } = await issue("reader");
+        await p.fill("#readerLocal input", ticket);
+        await p.click("#readerLocal button");
+        await p.locator('.rankRow[data-rank="1"] .heart[aria-pressed=true]').waitFor();
+        assert.equal(await vote.innerText(), "1");
+        await p.reload();
+        await p.locator('.rankRow[data-rank="1"] .heart[aria-pressed=true]').waitFor();
+        await p.locator(".book").first().click();
+        await p.waitForURL(base + "truyen-thu");
+        await p.locator(".heading .heart[aria-pressed=true]").waitFor();
+        assert.doesNotMatch(await p.innerText(".heading"), /Tiến độ đại cảnh giới/);
+        await vote.click();
+        await p.locator(".heart[aria-pressed=false]:enabled").waitFor();
+        assert.equal(await vote.innerText(), "0");
+        await p.click("#account");
+        await p.click("#readerLogout");
+        await p.locator('#account[aria-label="Đăng nhập"]').waitFor();
+        await p.close();
+      });
       await t.test("Tạo truyện từ prompt, duyệt bản nháp và cập nhật thư viện", async () => {
         const p = await browser.newPage({ viewport: { width: 360, height: 800 } });
         p.setDefaultTimeout(5000);
@@ -602,3 +738,94 @@ test(
     }
   },
 );
+
+// Isolated Worker, disposable signing key and a simulated Google public-key endpoint.
+test("Google mô phỏng xác minh token và tách người đọc khỏi danh sách biên tập", async () => {
+  const { publicKey, privateKey } = await generateKeyPair("RS256");
+  const jwk = { ...(await exportJWK(publicKey)), kid: "test-key", alg: "RS256" };
+  const client = "test-client.invalid";
+  const googleApp = new Miniflare({
+    workers: [
+      {
+        config: {
+          ...config,
+          env: {
+            ...config.env,
+            GOOGLE_CLIENT_ID: { type: "text", value: client },
+            ADMIN_EMAIL: { type: "text", value: "admin@example.invalid" },
+          },
+        },
+        dev: {
+          outboundService: {
+            type: "fetcher",
+            handler: async (req) => {
+              assert.equal(req.url, "https://www.googleapis.com/oauth2/v3/certs");
+              return WorkerResponse.json({ keys: [jwk] });
+            },
+          },
+        },
+      },
+    ],
+  });
+  try {
+    const origin = (await googleApp.ready).origin;
+    await migrate(await googleApp.getD1Database("DB"));
+    async function signin(extra = {}) {
+      const credential = await new SignJWT({
+        email: "admin@example.invalid",
+        email_verified: true,
+        sub: "reader",
+        aud: client,
+        ...extra,
+      })
+        .setIssuer("https://accounts.google.com")
+        .setProtectedHeader({ alg: "RS256", kid: "test-key" })
+        .setIssuedAt()
+        .setExpirationTime("5m")
+        .sign(privateKey);
+      return fetch(origin + "/tu-tien/admin/login", {
+        method: "POST",
+        headers: { origin, "Content-Type": "application/json" },
+        body: JSON.stringify({ credential, reader: true }),
+      });
+    }
+    assert.equal((await signin({ aud: "wrong.invalid" })).status, 401);
+    assert.equal((await signin({ email_verified: false })).status, 401);
+    const profile = async (resp) => {
+      assert.equal(resp.status, 200);
+      const cookie = resp.headers.get("set-cookie").split(";")[0];
+      return (await fetch(origin + "/tu-tien/admin/me", { headers: { cookie } })).json();
+    };
+    const reader = await profile(await signin());
+    assert.equal(reader.isAdmin, false);
+    assert.equal(reader.requested, false);
+    assert.equal(reader.canEdit, false);
+    const admin = await profile(await signin({ sub: "workspace-admin", hd: "example.invalid" }));
+    assert.equal(admin.isAdmin, true);
+    assert.deepEqual(admin.people, []);
+  } finally {
+    await googleApp.dispose();
+  }
+});
+
+test("Xếp hạng giảm theo tim, số thứ tự liên tục qua nhiều trang", async () => {
+  const stories = Array.from({ length: 23 }, (_, i) => "thu-hang-" + (i + 1));
+  await db.batch(
+    stories.map((slug) =>
+      db
+        .prepare(
+          "INSERT INTO guides(slug,search_key,title,author,hero,intro,cover,note,realms) VALUES(?, 'thu hang', ?, 'Mẫu','An','Mẫu','van-hai.webp','','[{}]')",
+        )
+        .bind(slug, slug),
+    ),
+  );
+  const user = await login("ranker");
+  await setHeart("thu-hang-9", user.cookie, true);
+  const first = await read("api/stories?q=thu+hang");
+  const second = await read("api/stories?q=thu+hang&after=" + first.next);
+  assert.equal(first.items[0].slug, "thu-hang-9");
+  assert.equal(first.items[0].rank, 1);
+  assert.equal(second.items[0].rank, 21);
+  assert.equal(second.next, null);
+  assert.equal(new Set([...first.items, ...second.items].map((s) => s.slug)).size, 23);
+});

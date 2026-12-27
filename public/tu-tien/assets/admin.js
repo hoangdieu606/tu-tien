@@ -1,3 +1,4 @@
+import { googleButton } from "./google.js";
 import { request, uploadImage } from "./editor-api.js";
 import { parseStory, slugify, storyPrompt } from "./story-import.js";
 const el = (id) => document.getElementById(id);
@@ -17,23 +18,7 @@ function signIn() {
       e.preventDefault();
       login({ ticket: form.elements.ticket.value.trim() }).catch(fail);
     };
-  if (config.client) {
-    const script = document.createElement("script");
-    script.src = "https://accounts.google.com/gsi/client";
-    script.onerror = () => message("Không tải được đăng nhập Google.");
-    script.onload = () => {
-      google.accounts.id.initialize({
-        client_id: config.client,
-        callback: ({ credential }) => login({ credential }).catch(fail),
-      });
-      google.accounts.id.renderButton(el("google"), {
-        theme: "outline",
-        size: "large",
-        locale: "vi",
-      });
-    };
-    document.head.append(script);
-  }
+  if (config.client) googleButton(config.client, el("google"), login, fail);
 }
 el("logout").onclick = () =>
   request("logout", {})
@@ -67,6 +52,7 @@ let current,
   realmIndex = 0,
   flagIndex = 0,
   person,
+  isAdmin = false,
   dirty = false;
 const tabs = [...document.querySelectorAll(".editorTabs button")];
 const guideForm = el("guideForm");
@@ -76,7 +62,11 @@ function changed() {
   updateState();
 }
 function updateState() {
-  el("state").textContent = dirty ? "Có thay đổi chưa lưu" : "Đã lưu";
+  el("state").textContent = dirty
+    ? "Có thay đổi chưa lưu"
+    : current.revision
+      ? "Đã lưu"
+      : "Truyện mới";
   el("save").disabled = !dirty;
 }
 function busy(value) {
@@ -225,9 +215,10 @@ function renderStory() {
   }
   field(box, current, "intro", "Giới thiệu", 400);
   picture(box, [current], "cover");
-  const extra = element(box, "details");
-  element(extra, "summary", "", "Quy ước thống kê");
-  field(extra, current, "note", "Ghi chú", 1200, true);
+  if (isAdmin && current.revision) {
+    const tools = element(box, "div", "dangerZone");
+    action(tools, "Xóa truyện", () => moveStory(current, true), "remove").id = "deleteStory";
+  }
 }
 function blank() {
   return {
@@ -551,7 +542,7 @@ el("aiForm").onsubmit = (event) => {
   if (current.revision || apply.disabled) return;
   const draft = readDraft();
   if (
-    (["title", "author", "hero", "intro", "note"].some(
+    (["title", "author", "hero", "intro"].some(
       (key) => current[key].trim() && current[key].trim() !== draft[key],
     ) ||
       current.realms.some(
@@ -644,13 +635,12 @@ async function load() {
         author: "",
         hero: "",
         cover: "van-hai.webp",
-        note: "",
         realms: [blank()],
       };
     customSlug = false;
     aiData.value = "";
     aiData.oninput();
-    dirty = !current.revision;
+    dirty = false;
     realmIndex = flagIndex = 0;
     person = null;
     message("");
@@ -666,13 +656,64 @@ async function load() {
 window.addEventListener("beforeunload", (e) => {
   if (dirty) e.preventDefault();
 });
+async function moveStory(story, remove) {
+  const title = remove ? el("choose").selectedOptions[0].textContent : story.title;
+  const question = remove
+    ? "Chuyển “" + title + "” vào thùng rác? Bạn có thể khôi phục sau."
+    : "Khôi phục “" + title + "” vào thư viện?";
+  if (!confirm(question + (dirty ? " Thay đổi chưa lưu sẽ bị bỏ." : ""))) return;
+  busy(true);
+  el("trash").inert = true;
+  try {
+    await request("trash", { slug: story.slug, revision: story.revision, remove });
+    dirty = false;
+    location.reload();
+  } catch (e) {
+    busy(false);
+    el("trash").inert = false;
+    fail(e);
+  }
+}
+function enableTrash() {
+  const trash = el("trash");
+  trash.hidden = false;
+  trash.ontoggle = async () => {
+    if (!trash.open) return;
+    const box = el("deletedBooks");
+    box.textContent = "Đang tải…";
+    try {
+      const { items } = await request("trash");
+      box.textContent = items.length ? "" : "Thùng rác trống.";
+      for (const story of items) {
+        const row = element(box, "div", "", story.title);
+        action(row, "Khôi phục", () => moveStory(story, false));
+      }
+    } catch (e) {
+      box.textContent = e.message;
+    }
+  };
+}
 async function start() {
   const resp = await fetch(root + "admin/me");
   if (resp.status === 401) return signIn();
   const profile = await resp.json();
   el("profile").hidden = false;
   el("email").textContent = profile.email;
-  if (profile.isAdmin) accounts(profile.people);
+  isAdmin = profile.isAdmin;
+  if (isAdmin) {
+    accounts(profile.people);
+    enableTrash();
+  }
+  if (!profile.canEdit && !profile.requested) {
+    el("requestAccess").hidden = false;
+    el("requestAccess").onclick = () =>
+      request("request", {})
+        .then(() => location.reload())
+        .catch(fail);
+    return message(
+      "Tài khoản của bạn có thể thả tim. Bạn có thể xin quyền nếu muốn biên tập truyện.",
+    );
+  }
   if (!profile.canEdit) return message("Tài khoản chưa được phê duyệt.");
   const select = el("choose");
   let after = "";
