@@ -49,9 +49,32 @@ const reasons = {
   reverse: "Hoàn điểm",
 };
 const card = el("cultivation");
+el("pointsBack").onclick = () => {
+  card.close();
+  el("account").click();
+};
+document.addEventListener("account-open", async () => {
+  const realm = el("accountRealm"),
+    points = el("accountPoints");
+  realm.textContent = points.textContent = "";
+  try {
+    const info = await community("profile", { slug, preview: true });
+    if (!el("accountDialog").open) return;
+    realm.textContent = info.name;
+    points.textContent = info.total + " điểm";
+  } catch (e) {
+    el("accountError").textContent = e.message;
+  }
+});
 function historyItems(box, data) {
   for (const event of data.events) {
     const line = node(box, "div", "", "point-event");
+    node(
+      line,
+      "span",
+      { login: "☼", comment: "✎", like: "♡", approval: "✓", reverse: "↶" }[event.kind],
+      "event-icon " + event.kind,
+    );
     const amount = event.delta;
     const left = node(line, "div", reasons[event.kind]);
     node(left, "small", date(event.created));
@@ -77,27 +100,42 @@ async function showProfile() {
     if (summary.breakthrough) node(box, "div", "✦ Đột phá · " + summary.name, "breakthrough");
     const panel = node(box, "div", "", "point-panel");
     const who = node(panel, "div", "", "reader-id");
-    who.append(portrait(summary));
-    node(who, "small", summary.author);
+    who.append(portrait({ ...summary, name: summary.author }));
+    const identity = node(who, "strong", summary.author);
+    node(identity, "small", summary.floor <= 20 ? "Đạo hữu mới nhập môn" : "Đạo hữu");
     node(panel, "h3", summary.name);
-    node(panel, "strong", summary.total + " điểm Tu vi");
+    const meter = node(panel, "div", "", "meter");
+    node(
+      meter,
+      "strong",
+      summary.total + (summary.next ? " / " + summary.next : "") + " điểm Tu vi",
+    );
     const progress = node(panel, "progress", "");
     progress.setAttribute("aria-label", "Tiến độ cảnh giới");
     progress.max = summary.next === null ? 1 : summary.next - summary.floor;
     progress.value = summary.next === null ? 1 : summary.total - summary.floor;
-    node(
-      panel,
-      "p",
-      summary.next === null
-        ? "Đã đạt cảnh giới cao nhất"
-        : "Còn " + (summary.next - summary.total) + " điểm để đột phá",
-    );
+    node(meter, "b", Math.floor(progress.position * 100) + "%");
+    const note = node(panel, "p", summary.next ? "Còn " : "Đã đạt cảnh giới cao nhất");
+    if (summary.next) {
+      node(note, "strong", summary.next - summary.total + " điểm");
+      note.append(" để đột phá lên ");
+      node(note, "b", summary.nextName);
+    }
     const rules = node(box, "details", "");
     node(rules, "summary", "Cách nhận điểm");
+    for (const [label, value] of [
+      ["Đăng nhập hằng ngày", 10],
+      ["Bình luận (tối đa 5 lần/ngày)", 5],
+      ["Được thích (tối đa 20 điểm/ngày)", 2],
+      ["Đề xuất sửa được duyệt", 50],
+    ]) {
+      const row = node(rules, "div", "• " + label, "meter");
+      node(row, "b", "+" + value);
+    }
     node(
       rules,
       "p",
-      "Đăng nhập +10 mỗi ngày. Bình luận +5, tối đa 5 lần mỗi ngày. Được thích +2, tối đa 20 điểm mỗi ngày. Đề xuất được duyệt +50. Xóa bình luận hoặc bỏ thích sẽ thu hồi điểm tương ứng. Ngày mới bắt đầu lúc 0 giờ Việt Nam.",
+      "Xóa bình luận hoặc bỏ thích sẽ thu hồi điểm tương ứng. Ngày mới bắt đầu lúc 0 giờ Việt Nam.",
     );
     const board = node(box, "details", "");
     node(board, "summary", "Top 10 Tu vi · Toàn thư viện");
@@ -109,11 +147,9 @@ async function showProfile() {
         const { items } = await community("leaders");
         leaders.replaceChildren();
         items.forEach((reader, i) => {
-          const row = node(leaders, "div", "", "point-event");
-          const who = node(row, "div", "", "reader-id");
-          who.append(portrait(reader));
-          const name = node(who, "div", i + 1 + ". " + reader.name);
-          node(name, "small", reader.realm);
+          const row = node(leaders, "div", "", "leader" + (reader.mine ? " mine" : ""));
+          node(row, "b", i + 1);
+          node(row, "span", reader.name + (reader.mine ? " (Bạn)" : ""));
           node(row, "strong", reader.total + " điểm");
         });
       } catch (e) {

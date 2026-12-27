@@ -600,7 +600,10 @@ test(
             await p.locator(".breakthrough").evaluate((b) => b.getAnimations().length),
             0,
           );
-          assert.match(await p.innerText("#pointsBody"), /15 điểm Tu vi/);
+          assert.match(await p.innerText("#pointsBody"), /15 \/ 50 điểm Tu vi/);
+          await p.getByText("0%", { exact: true }).waitFor();
+          await p.click("#pointsBack");
+          await p.getByText("15 điểm", { exact: true }).waitFor();
           await p.keyboard.press("Escape");
           await p.getByRole("button", { name: "Trả lời", exact: true }).click();
           await p.fill("#commentText", "Thảo luận thêm");
@@ -643,7 +646,7 @@ test(
           await p.locator("#account img").waitFor();
           await p.click("#account");
           await p.click("#myPoints");
-          await p.getByText("70 điểm Tu vi").waitFor();
+          await p.getByText("70 / 120 điểm Tu vi").waitFor();
           await p.goto(base);
           await p.locator("#account img").waitFor();
           await p.click("#account");
@@ -776,6 +779,10 @@ test(
         await p.keyboard.press("Escape");
         await p.click("#account");
         await p.click('#accountMenu a[href="/tu-tien/admin"]');
+        await p.locator("#choose").waitFor();
+        await p.click("#account");
+        await p.locator("#accountMenu").waitFor();
+        await p.keyboard.press("Escape");
         await p.selectOption("#choose", "truyen-thu");
         await p.waitForFunction(
           () => document.querySelector("input[name=slug]")?.value === "truyen-thu",

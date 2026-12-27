@@ -7,6 +7,7 @@ const root = "/tu-tien/";
 const config = document.querySelector(".editing").dataset;
 const message = (text) => (el("status").textContent = text);
 const fail = (e) => message(e.message);
+document.addEventListener("account-change", () => location.reload());
 async function login(data) {
   await request("login", data);
   location.reload();

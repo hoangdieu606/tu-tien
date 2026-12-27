@@ -201,9 +201,15 @@ function showAccount(wanted) {
   el("readerLocal").hidden = signedIn || !profile.local;
   el("readerGoogle").hidden = signedIn;
   dialog.showModal();
+  if (signedIn) document.dispatchEvent(new Event("account-open"));
   if (!signedIn && profile.client && !googleStarted) {
     googleStarted = true;
-    googleButton(profile.client, el("readerGoogle"), login, fail);
+    const existing = el("google");
+    if (existing) {
+      el("readerGoogle").append(existing);
+      dialog.onclose = () => el("signIn").append(existing);
+      googleStarted = false;
+    } else googleButton(profile.client, el("readerGoogle"), login, fail);
   }
 }
 async function vote(button) {

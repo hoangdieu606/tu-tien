@@ -8,10 +8,6 @@ body {
   background: radial-gradient(ellipse 80% 460px at 34% 0, #10382d, transparent), var(--bg);
   min-height: 100vh;
 }
-header {
-  background: #061410;
-  border-color: var(--edge);
-}
 .editing {
   max-width: 860px;
   padding: 32px 0 64px;

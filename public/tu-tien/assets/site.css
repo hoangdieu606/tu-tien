@@ -87,8 +87,11 @@ a {
   margin: auto;
 }
 header {
-  background: #081416;
-  border-bottom: 1px solid #f0cc8d24;
+  background: #030807;
+  --gold: #ffdf91;
+  font-size: 15px;
+  line-height: 1.5;
+  border-bottom: 1px solid #a4e3c324;
   position: relative;
   z-index: 1;
 }
@@ -107,7 +110,7 @@ nav > *,
   justify-content: space-between;
 }
 .bar {
-  height: 68px;
+  height: 60px;
 }
 .brand {
   color: var(--gold);
@@ -365,7 +368,7 @@ textarea {
     font-size: 14px;
   }
   .bar {
-    height: 58px;
+    height: 60px;
   }
   .brand {
     font-size: 21px;
@@ -606,4 +609,22 @@ textarea {
     width: 51px;
     aspect-ratio: 0.68;
   }
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+:where(button, a, summary):active {
+  opacity: 0.84;
+}
+:where(button, a, summary):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+:is(.editing, #compose, #submitText) select:not([multiple]) {
+  appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%2383d6b5' stroke-width='1.6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
 }

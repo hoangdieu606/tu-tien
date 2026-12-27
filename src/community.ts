@@ -94,6 +94,7 @@ community.get("/leaders", async (c) => {
   const levels = await ladder(c.env.DB, "");
   return c.json({
     items: top.results.map(({ id, total_points, display_name, avatar }) => ({
+      mine: id === c.get("viewer")?.id,
       name: display_name || "Đạo hữu #" + id,
       avatar,
       realm: rank(levels!, total_points).name,
@@ -110,6 +111,13 @@ community.post("/profile", async (c) => {
   const levels = await ladder(c.env.DB, data.slug);
   if (!levels) return c.json({ error: closed }, 404);
   const viewer = c.get("viewer")!;
+  if (data.preview === true) {
+    const total =
+      (await c.env.DB.prepare("SELECT total_points FROM editors WHERE id=?")
+        .bind(viewer.id)
+        .first<number>("total_points")) ?? 0;
+    return c.json({ total, ...rank(levels, total) });
+  }
   return c.json({
     ...(await profile(c.env.DB, viewer.id, levels, before)),
     author: viewer.display_name || "Đạo hữu #" + viewer.id,

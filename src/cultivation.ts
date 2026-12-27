@@ -90,6 +90,7 @@ export async function profile(db: D1Database, id: number, levels: Ladder, before
   return {
     total,
     ...current,
+    nextName: levels.names[levels.names.indexOf(current.name) + 1],
     breakthrough: first && from !== null && current.floor > from,
     events: events.results.slice(0, 15),
     nextPage: events.results.length > 15 ? events.results[14].id : null,

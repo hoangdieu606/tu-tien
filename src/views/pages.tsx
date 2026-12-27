@@ -67,11 +67,11 @@ export function Layout({
           <link rel="stylesheet" href={base + "assets/fonts/fonts.css"} />
           <link rel="stylesheet" href={base + "assets/site.css"} />
           <link rel="stylesheet" href={base + "assets/community.css"} />
-          {!admin && <script type="module" src={base + "assets/community.js"}></script>}
+          <script type="module" src={base + "assets/community.js"}></script>
           {admin && <link rel="stylesheet" href={base + "assets/admin.css"} />}
           {slug && <link rel="stylesheet" href={base + "assets/timeline.css"} />}
           <script defer src={base + "assets/site.js"}></script>
-          {!admin && <script type="module" src={base + "assets/hearts.js"}></script>}
+          <script type="module" src={base + "assets/hearts.js"}></script>
           {admin && <script type="module" src={base + "assets/admin.js"}></script>}
         </head>
         <body class={slug ? "jade" : undefined}>
@@ -93,105 +93,107 @@ export function Layout({
                   <Icon i="search" />
                   <span>Tìm truyện</span>
                 </button>
-                {!admin && (
-                  <button id="account" aria-label="Đăng nhập" aria-haspopup="dialog">
-                    <Icon i="person" />
-                    <span id="accountLabel">Đăng nhập</span>
-                  </button>
-                )}
+
+                <button id="account" aria-label="Đăng nhập" aria-haspopup="dialog">
+                  <Icon i="person" />
+                  <span id="accountLabel">Đăng nhập</span>
+                </button>
               </nav>
             </div>
           </header>
           <main>{children}</main>
-          {!admin && (
-            <>
-              <dialog
-                id="accountDialog"
-                data-client={settings.client}
-                data-local={settings.local ? "yes" : "no"}
-                aria-labelledby="accountTitle"
-              >
-                <form method="dialog">
-                  <button class="close" aria-label="Đóng">
-                    <Icon i="close" />
-                  </button>
-                </form>
-                <h2 id="accountTitle">Đăng nhập</h2>
-                <div id="accountIdentity">
-                  <div>
-                    <strong id="accountName"></strong>
-                    <p id="accountInfo"></p>
-                  </div>
-                </div>
-                <div id="readerGoogle"></div>
-                <form id="readerLocal" hidden>
-                  <label>
-                    Mã thử từ npm run admin:local
-                    <input type="password" name="ticket" required autocomplete="off" />
-                  </label>
-                  <button class="primary">Đăng nhập local</button>
-                </form>
-                <div id="accountMenu" hidden>
-                  <button id="myPoints">
-                    <Icon i="star" />
-                    Tu vi
-                    <Icon i="next" />
-                  </button>
-                  <button id="suggest">
-                    <Icon i="edit" />
-                    Đề xuất sửa
-                    <Icon i="next" />
-                  </button>
-                  <a href={base + "admin"}>
-                    <Icon i="controls" />
-                    Biên tập
-                    <Icon i="next" />
-                  </a>
-                </div>
-                <button hidden id="readerLogout" class="primary">
-                  Đăng xuất
+
+          <>
+            <dialog
+              id="accountDialog"
+              data-client={settings.client}
+              data-local={settings.local ? "yes" : "no"}
+              aria-labelledby="accountTitle"
+            >
+              <form method="dialog">
+                <button class="close" aria-label="Đóng">
+                  <Icon i="close" />
                 </button>
-                <p role="alert" id="accountError"></p>
-              </dialog>
-              <dialog
-                id="compose"
-                class="community-modal"
-                aria-labelledby="composeTitle"
-                data-key={settings.turnstile}
-              >
-                <form method="dialog">
-                  <button class="close" aria-label="Đóng">
-                    <Icon i="close" />
-                  </button>
-                </form>
-                <h2 id="composeTitle">Đề xuất sửa</h2>
-                <form id="submitText">
-                  <label id="storyField">
-                    Chọn bài<select id="proposalStory" required></select>
-                  </label>
-                  <label>
-                    <span id="textLabel">Mô tả</span>
-                    <textarea id="messageText" required rows={5} maxlength={1200}></textarea>
-                  </label>
-                  <div id="challenge"></div>
-                  <p id="sendError" role="alert"></p>
-                  <button class="primary" id="submitMessage">
-                    Gửi đề xuất
-                  </button>
-                </form>
-              </dialog>
-              <dialog id="cultivation" aria-labelledby="cultivationTitle" class="community-modal">
-                <form method="dialog">
-                  <button class="close" aria-label="Đóng">
-                    <Icon i="close" />
-                  </button>
-                </form>
-                <h2 id="cultivationTitle">Tu vi của tôi</h2>
-                <div id="pointsBody" aria-live="polite"></div>
-              </dialog>
-              <div role="status" id="heartMessage"></div>
-            </>
-          )}
+              </form>
+              <h2 id="accountTitle">Đăng nhập</h2>
+              <div id="accountIdentity">
+                <div>
+                  <strong id="accountName"></strong>
+                  <span class="badge" id="accountRealm"></span>
+                  <p id="accountInfo"></p>
+                </div>
+              </div>
+              <div id="readerGoogle"></div>
+              <form id="readerLocal" hidden>
+                <label>
+                  Mã thử từ npm run admin:local
+                  <input type="password" name="ticket" required autocomplete="off" />
+                </label>
+                <button class="primary">Đăng nhập local</button>
+              </form>
+              <div id="accountMenu" hidden>
+                <button id="myPoints">
+                  <Icon i="star" />
+                  Tu vi<span id="accountPoints"></span>
+                  <Icon i="next" />
+                </button>
+                <button id="suggest">
+                  <Icon i="edit" />
+                  Đề xuất sửa
+                  <Icon i="next" />
+                </button>
+                <a href={base + "admin"}>
+                  <Icon i="controls" />
+                  Biên tập
+                  <Icon i="next" />
+                </a>
+              </div>
+              <button hidden id="readerLogout" class="primary">
+                Đăng xuất
+              </button>
+              <p role="alert" id="accountError"></p>
+            </dialog>
+            <dialog
+              id="compose"
+              class="community-modal"
+              aria-labelledby="composeTitle"
+              data-key={settings.turnstile}
+            >
+              <form method="dialog">
+                <button class="close" aria-label="Đóng">
+                  <Icon i="close" />
+                </button>
+              </form>
+              <h2 id="composeTitle">Đề xuất sửa</h2>
+              <form id="submitText">
+                <label id="storyField">
+                  Chọn bài<select id="proposalStory" required></select>
+                </label>
+                <label>
+                  <span id="textLabel">Mô tả</span>
+                  <textarea id="messageText" required rows={5} maxlength={1200}></textarea>
+                </label>
+                <div id="challenge"></div>
+                <p id="sendError" role="alert"></p>
+                <button class="primary" id="submitMessage">
+                  Gửi đề xuất
+                </button>
+              </form>
+            </dialog>
+            <dialog id="cultivation" aria-labelledby="cultivationTitle" class="community-modal">
+              <form method="dialog">
+                <button class="close" aria-label="Đóng">
+                  <Icon i="close" />
+                </button>
+              </form>
+              <button id="pointsBack" aria-label="Quay lại tài khoản">
+                <Icon i="next" />
+              </button>
+              <h2 id="cultivationTitle">Tu vi của tôi</h2>
+              <div id="pointsBody" aria-live="polite"></div>
+            </dialog>
+            <div role="status" id="heartMessage"></div>
+          </>
           <dialog id="searchBox">
             <form method="dialog">
               <button class="close" aria-label="Đóng">

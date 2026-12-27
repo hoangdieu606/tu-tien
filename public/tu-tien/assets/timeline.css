@@ -118,13 +118,6 @@
     400 15px/1.5 "Be Vietnam Pro",
     sans-serif;
 }
-.jade header {
-  background: var(--bg);
-  border-bottom: 1px solid var(--edge);
-}
-.jade .bar {
-  height: 60px;
-}
 .progression {
   display: flex;
   flex-direction: column;

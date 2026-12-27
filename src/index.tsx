@@ -101,7 +101,7 @@ app.on("GET", ["/tu-tien/", "/tu-tien/:slug"], async (c) => {
     if (q || after) return render();
     // A new story, a changed cover or a new next page invalidates the library.
     key.search =
-      "?library=4&items=" +
+      "?library=5&items=" +
       page.items.map((s) => s.slug + "." + s.revision + "." + s.hearts).join(",") +
       "&next=" +
       !!page.next;
@@ -109,7 +109,7 @@ app.on("GET", ["/tu-tien/", "/tu-tien/:slug"], async (c) => {
     const guide = await getGuideRow(c.env.DB, slug);
     if (!guide) return oldLink(c, slug, "/");
     key.search =
-      "?timeline=9&guideVersion=" +
+      "?timeline=10&guideVersion=" +
       guide.revision +
       "&hearts=" +
       guide.hearts +
