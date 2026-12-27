@@ -1,0 +1,686 @@
+:root {
+  color-scheme: dark;
+  --ink: #0c1424;
+  --card: #152238;
+  --line: #2a3c57;
+  --text: #f4f5fa;
+  --mute: #b0bfd5;
+  --gold: #f1c581;
+  --jade: #78d7bb;
+  --serif: "Noto Serif", Georgia, serif;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  background: radial-gradient(ellipse at 50% 0, #182c4a, transparent 65%) var(--ink);
+  color: var(--text);
+  font:
+    400 15px/1.65 "Be Vietnam Pro",
+    sans-serif;
+  min-height: 100vh;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1,
+h2,
+h3,
+.brand {
+  font: 700 24px/1.35 var(--serif);
+}
+p {
+  color: var(--mute);
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+button,
+a,
+select {
+  touch-action: manipulation;
+  cursor: pointer;
+}
+button,
+input,
+select {
+  border: none;
+  color: inherit;
+  background: none;
+  font: inherit;
+  padding: 0;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.wrap {
+  width: min(1040px, 92%);
+  margin: auto;
+}
+header {
+  border-bottom: 1px solid #ffffff12;
+  background: #0c1525de;
+}
+.bar,
+.brand,
+.links,
+.links > *,
+.heading,
+h2,
+.meta,
+.meta span,
+.primary,
+.actions,
+.overline,
+nav,
+nav > *,
+#reveal,
+.more,
+.group h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.bar,
+.heading,
+nav {
+  justify-content: space-between;
+}
+.bar {
+  height: 76px;
+}
+.brand {
+  font-size: 26px;
+  color: var(--gold);
+}
+.brand svg {
+  width: 46px;
+  height: 42px;
+}
+.links {
+  gap: 36px;
+  color: var(--mute);
+  font-weight: 600;
+  font-size: 14px;
+}
+.links > * {
+  height: 44px;
+}
+.links .active,
+.links > *:hover,
+h2 svg,
+#reveal,
+.overline,
+.details a:hover,
+.heading a,
+dialog strong {
+  color: var(--gold);
+}
+main.wrap {
+  padding: 34px 0 70px;
+}
+.hero {
+  border-radius: 22px;
+  background:
+    linear-gradient(90deg, #081224ed 0%, #0c1931be 33%, transparent 68%),
+    url(van-hai.webp) center 35% / cover;
+  box-shadow: inset 0 0 0 1px #ffffff24;
+  padding: 52px 5%;
+}
+.overline {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 2.4px;
+  width: max-content;
+}
+.hero:not(.compact) .overline:before {
+  content: "";
+  width: 34px;
+  height: 1px;
+  background: var(--gold);
+}
+h1 {
+  font-size: clamp(32px, 4.3vw, 52px);
+  letter-spacing: -1px;
+  margin: 10px 0;
+  color: #fff9ec;
+}
+.hero p {
+  color: #d5e0f1;
+  max-width: 445px;
+  text-wrap: balance;
+}
+[role="search"] {
+  margin-top: 28px;
+  width: min(100%, 470px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid #8398b98f;
+  background: #0b1526f0;
+  padding: 6px 6px 6px 18px;
+  border-radius: 14px;
+  color: var(--mute);
+}
+[role="search"]:focus-within {
+  border-color: var(--gold);
+}
+input {
+  flex: 1;
+  min-width: 0;
+  color: white;
+  outline: none !important;
+  font-size: 16px;
+}
+input::placeholder {
+  color: var(--mute);
+  font-size: 14px;
+}
+.primary {
+  background: linear-gradient(115deg, #ffdf9d, #edb66b);
+  color: #221a12;
+  border-radius: 9px;
+  min-height: 44px;
+  padding: 0 22px;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 14px;
+}
+.primary:hover {
+  filter: brightness(1.1);
+}
+.heading {
+  margin: 34px 0 18px;
+}
+.heading a,
+#reveal,
+.badge {
+  font-size: 14px;
+}
+h2 {
+  font-size: 23px;
+  gap: 12px;
+}
+h2 svg {
+  width: 24px;
+  height: 24px;
+}
+.story,
+.group,
+dialog,
+.empty {
+  background: linear-gradient(115deg, #192a44, #131f34);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 24px;
+  margin: 0 0 16px;
+}
+.story {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  grid-template-rows: 1fr auto;
+  gap: 16px 28px;
+}
+.cover {
+  grid-row: span 2;
+}
+.cover img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 10px;
+  box-shadow: 0 6px 14px #0004;
+}
+.details {
+  padding-top: 6px;
+}
+.details h3 {
+  font-size: 26px;
+}
+.meta {
+  margin: 10px 0 16px;
+  gap: 18px;
+  flex-wrap: wrap;
+  color: var(--mute);
+  font-size: 14px;
+}
+.meta span + span {
+  color: var(--jade);
+}
+.meta svg {
+  width: 17px;
+  height: 17px;
+}
+.details p {
+  max-width: 660px;
+}
+.actions {
+  gap: 22px;
+  padding-bottom: 4px;
+}
+.muted {
+  color: var(--mute);
+  font-size: 14px;
+}
+#reader {
+  max-width: 860px;
+  margin: auto;
+}
+.compact {
+  padding: 28px 4%;
+  border-radius: 16px;
+}
+.compact h1 {
+  font-size: clamp(26px, 4vw, 38px);
+}
+.compact .overline {
+  letter-spacing: 1.2px;
+  gap: 3px;
+}
+nav {
+  margin: 16px 0 0;
+}
+nav > * {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  justify-content: center;
+  background: var(--card);
+  height: 48px;
+  min-width: 24%;
+}
+nav label {
+  flex: 1;
+  position: relative;
+}
+select {
+  width: 100%;
+  height: 100%;
+  text-align: center;
+  appearance: none;
+  font-weight: 600;
+  padding-right: 18px;
+}
+option {
+  background: var(--card);
+}
+nav label svg {
+  pointer-events: none;
+  position: absolute;
+  margin-left: 132px;
+}
+nav a:hover,
+.more:hover {
+  border-color: var(--gold);
+}
+#path {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  margin: 0;
+  padding: 0 0 10px;
+}
+#path li,
+.badge {
+  flex: none;
+  border-radius: 24px;
+  padding: 7px 16px;
+  color: var(--mute);
+  background: var(--card);
+  border: 1px solid var(--line);
+  font-size: 14px;
+}
+#path .now {
+  background: var(--gold);
+  color: #161d2d;
+  font-weight: 600;
+}
+#path .done {
+  color: var(--jade);
+  border-color: #498e84;
+}
+#reader .heading {
+  margin: 23px 0 14px;
+}
+#reveal {
+  min-height: 42px;
+}
+.badge {
+  font-size: 13px;
+  padding: 4px 12px;
+}
+.group {
+  padding: 20px 24px;
+}
+.group h3 {
+  font-size: 19px;
+  justify-content: space-between;
+}
+.group small {
+  font:
+    400 13px "Be Vietnam Pro",
+    sans-serif;
+  color: var(--mute);
+}
+.top {
+  border-color: #b18e58;
+  background: linear-gradient(120deg, #302d2d, #1c2636 70%);
+}
+.top h3 {
+  color: var(--gold);
+}
+.blank {
+  background: none;
+  border-style: dashed;
+  padding-block: 8px;
+}
+.blank h3 {
+  font:
+    400 14px "Be Vietnam Pro",
+    sans-serif;
+  color: var(--mute);
+}
+.people {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 16px 4px;
+  margin: 20px -10px 0;
+  align-items: start;
+}
+.person,
+.plus {
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.avatar,
+.plus {
+  border-radius: 50%;
+  width: 60px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 9px;
+  border: 1px solid #ffffff40;
+  font: 700 18px var(--serif);
+}
+.tone0 {
+  background: #3e557d;
+}
+.tone1 {
+  background: #246368;
+}
+.tone2 {
+  background: #875551;
+}
+.tone3 {
+  background: #4c4c80;
+}
+.tone4 {
+  background: #3f6355;
+}
+.top .avatar {
+  border-color: var(--gold);
+}
+.person:hover .avatar {
+  box-shadow: 0 0 14px #77efd257;
+}
+.person small {
+  display: block;
+  font-size: 11px;
+  color: var(--gold);
+  margin-top: 4px;
+}
+.person .up {
+  color: var(--jade);
+}
+.plus {
+  background: #273850;
+  color: var(--gold);
+}
+.more {
+  min-height: 44px;
+  margin: 8px auto 18px;
+  color: var(--jade);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0 18px;
+  justify-content: center;
+}
+.note {
+  font-size: 13px;
+}
+dialog {
+  margin: auto;
+  width: min(92%, 440px);
+  box-shadow: 0 16px 80px #0007;
+}
+dialog::backdrop {
+  background: #050a16ce;
+}
+dialog form {
+  float: right;
+}
+dialog button {
+  width: 36px;
+  height: 36px;
+}
+dialog h2 {
+  margin: 2px 0 12px;
+}
+dialog p,
+#recentList a {
+  margin-top: 14px;
+}
+#recentList a {
+  display: block;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+#recentList a:hover {
+  color: var(--gold);
+}
+@media (max-width: 760px) {
+  .bar {
+    height: 62px;
+  }
+  .brand {
+    font-size: 21px;
+    gap: 5px;
+  }
+  .brand svg {
+    width: 35px;
+  }
+  .links {
+    gap: 16px;
+    font-size: 13px;
+  }
+  .links > * {
+    gap: 5px;
+  }
+  .links svg {
+    width: 17px;
+  }
+  main.wrap {
+    padding: 18px 0 42px;
+  }
+  .hero {
+    padding: 42px 5% 24px;
+    background-position: 68% center;
+    border-radius: 16px;
+  }
+  .hero:not(.compact) {
+    padding-top: 114px;
+    background-image: linear-gradient(0deg, #0a1426 8%, #0a1426dd 48%, #0b142400 88%), url(van-hai.webp);
+    background-position: 78% top;
+  }
+  .hero p {
+    font-size: 14px;
+  }
+  h1 {
+    font-size: 30px;
+    margin: 6px 0;
+  }
+  .compact {
+    padding: 20px 14px;
+    background-image: linear-gradient(90deg, #081224ed, #0a142695 63%, #0a142622), url(van-hai.webp);
+  }
+  .compact h1 {
+    font-size: 24px;
+  }
+  .overline {
+    font-size: 11px;
+  }
+  [role="search"] {
+    margin-top: 19px;
+    gap: 8px;
+    padding: 4px 4px 4px 10px;
+  }
+  .primary {
+    padding: 0 14px;
+    font-size: 13px;
+  }
+  .heading {
+    margin: 24px 0 14px;
+  }
+  h2 {
+    font-size: 18px;
+    gap: 8px;
+  }
+  h2 svg {
+    width: 21px;
+  }
+  .story {
+    grid-template-columns: 94px auto;
+    gap: 14px 16px;
+    padding: 16px;
+  }
+  .cover {
+    grid-row: 1;
+  }
+  .details {
+    padding: 0;
+  }
+  .details h3 {
+    font-size: 19px;
+  }
+  .meta {
+    margin: 7px 0 9px;
+    font-size: 12px;
+    gap: 5px 12px;
+  }
+  .meta span {
+    gap: 4px;
+  }
+  .meta svg {
+    width: 14px;
+  }
+  .details p {
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .actions {
+    grid-column: 1/-1;
+    padding: 0;
+  }
+  .actions .primary {
+    flex: 1;
+  }
+  nav {
+    font-size: 14px;
+    gap: 6px;
+  }
+  nav > * {
+    gap: 2px;
+  }
+  nav label svg {
+    margin-left: 0;
+    right: 7px;
+    width: 16px;
+  }
+  #reader .heading {
+    margin: 18px 0 10px;
+  }
+  .group {
+    padding: 14px;
+  }
+  .group h3 {
+    font-size: 16px;
+  }
+  .blank {
+    padding-block: 8px;
+  }
+  .blank h3 {
+    font-size: 13px;
+  }
+  .person {
+    font-size: 13px;
+  }
+  .avatar,
+  .plus {
+    width: min(54px, 13vw);
+    font-size: 16px;
+  }
+  #reveal {
+    gap: 5px;
+    font-size: 13px;
+  }
+  .badge {
+    font-size: 12px;
+    padding: 4px 9px;
+  }
+}
+@media (max-width: 480px) {
+  .people {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .person:only-child {
+    grid-column: span 2;
+  }
+  .links {
+    gap: 12px;
+  }
+}
+@media (max-width: 380px) {
+  .story {
+    grid-template-columns: 78px auto;
+    gap: 12px;
+  }
+  .links svg {
+    display: none;
+  }
+  h2 {
+    font-size: 16px;
+  }
+  nav {
+    font-size: 13px;
+  }
+  .details h3 {
+    font-size: 17px;
+  }
+}
+.cover img {
+  object-fit: cover;
+  aspect-ratio: 2/3;
+}

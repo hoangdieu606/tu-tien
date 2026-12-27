@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "iqviet-tu-tien",
+  "main": "src/index.tsx",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": false,
+  "routes": [{ "pattern": "iqviet.net/tu-tien*", "zone_name": "iqviet.net" }],
+  "assets": { "directory": "./public" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tu-tien",
+      "database_id": "local-only",
+      "migrations_dir": "migrations",
+    },
+  ],
+}
