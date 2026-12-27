@@ -277,12 +277,6 @@
             </div>
         </div>
 
-        <!-- Badge Đỉnh cao lúc này -->
-        <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full border border-amber-400/40 bg-[#061411]/90 text-xs sm:text-sm text-amber-100 shadow-md">
-            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-            <span class="text-emerald-200/90">Đỉnh cao lúc này:</span>
-            <strong id="ceilingText" class="text-yellow-300 font-semibold">Nguyên Anh Hậu Kỳ</strong>
-        </div>
     </header>
 
     <!-- Khu vực chính: Biểu đồ Tiến Độ động với padding 0 7% -->
@@ -1239,7 +1233,6 @@
             let activeEraId = 'nguyen-anh';
 
             const realmTabsEl = document.getElementById('realmTabs');
-            const ceilingTextEl = document.getElementById('ceilingText');
             const prevEraBtn = document.getElementById('prevEraBtn');
             const nextEraBtn = document.getElementById('nextEraBtn');
             const pathBg = document.getElementById('pathBg');
@@ -1319,8 +1312,6 @@
             function renderChart() {
                 const era = eras.find(e => e.id === activeEraId);
                 if (!era) return;
-
-                ceilingTextEl.textContent = era.peak;
 
                 const heroIdx = era.nodes.findIndex(n => n.isHeroNode);
                 const heroNode = era.nodes[heroIdx] || era.nodes[0];
@@ -1414,6 +1405,7 @@
                                 </div>
                             </div>
                         `;
+                        showPortrait(charDiv.querySelector('.font-calligraphy'), char);
                         wrap.appendChild(charDiv);
                     });
 
@@ -1445,18 +1437,42 @@
                     label.className = `mt-1 text-center text-[11px] font-semibold whitespace-nowrap ${
                         isActive ? 'text-yellow-300' : isPeak ? 'text-amber-300' : 'text-emerald-100/90'
                     }`;
-                    label.innerHTML = `${node.subLabel}${isPeak ? '<div class="text-[10px] font-normal text-amber-200/85 mt-0.5">★ Đỉnh cao</div>' : isActive ? '<div class="text-[10px] font-normal text-yellow-200/85 mt-0.5">● Hiện tại</div>' : ''}`;
+                    label.textContent = isPeak ? node.name.replace(/ Kỳ$/, '') : node.subLabel;
+                    if (isPeak || isActive) {
+                        const hint = document.createElement('div');
+                        hint.className = 'text-[10px] font-normal text-amber-200/85 mt-0.5';
+                        hint.textContent = isPeak ? '★ Đỉnh cao lúc này' : '● Hiện tại';
+                        label.appendChild(hint);
+                    }
                     wrap.appendChild(label);
 
                     timelineNodes.appendChild(wrap);
                 });
             }
 
+            // Thêm thuộc tính image vào nhân vật nếu có ảnh. Ảnh lỗi sẽ giữ nguyên chữ.
+            function showPortrait(mark, char) {
+                mark.textContent = char.monogram;
+                if (!char.image) return;
+                const img = new Image();
+                img.alt = char.name;
+                img.className = 'w-full h-full object-cover rounded-full';
+                img.onload = () => {
+                    if (mark.contains(img)) img.hidden = false;
+                };
+                img.hidden = true;
+                img.onerror = () => img.remove();
+                mark.parentElement.classList.add('relative');
+                img.style.cssText = 'position:absolute;inset:0;';
+                mark.appendChild(img);
+                img.src = char.image;
+            }
+
             function openCharacterModal(char, node, era) {
                 document.getElementById('modalBadge').textContent = `${era.tabName} • ${node.name}`;
                 document.getElementById('modalTitle').textContent = char.name;
                 document.getElementById('modalSub').textContent = char.faction;
-                document.getElementById('modalMonogram').textContent = char.monogram;
+                showPortrait(document.getElementById('modalMonogram'), char);
                 document.getElementById('modalFaction').textContent = `${node.name} • ${char.faction}`;
                 document.getElementById('modalRole').textContent = char.role;
                 document.getElementById('modalDesc').textContent = char.desc;

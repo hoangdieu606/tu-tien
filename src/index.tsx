@@ -56,7 +56,7 @@ app.on("GET", ["/tu-tien/", "/tu-tien/:slug"], async (c) => {
   if (!guide) return c.notFound();
   // Use the current revision to prevent stale HTML in every cache location after edits.
   const key = new URL(c.req.url);
-  key.search = "?guideVersion=" + guide.revision;
+  key.search = "?timeline=1&guideVersion=" + guide.revision;
   const cache = caches.default;
   const hit = await cache.match(key.href);
   if (hit) return hit;

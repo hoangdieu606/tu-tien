@@ -63,7 +63,22 @@ admin.get("/", (c) =>
           </label>
           <form id="guideForm">
             <div id="fields" class="panel"></div>
+            <section class="panel" id="portraits" hidden>
+              <h2>Ảnh nhân vật</h2>
+              <p>
+                Ảnh áp dụng cho nhân vật cùng tên ở mọi mốc trong truyện này. Khi chưa có ảnh, vòng
+                tròn hiển thị chữ.
+              </p>
+              <label>
+                Nhân vật<select id="who"></select>
+              </label>
+              <div id="portraitField"></div>
+            </section>
             <h2>Cảnh giới và mốc đột phá</h2>
+            <p>
+              Mỗi cảnh giới có một biểu đồ. Thêm cờ theo thứ tự từ thấp đến cao, cờ cuối là đỉnh cao
+              lúc này.
+            </p>
             <div id="realms"></div>
             <button type="button" id="add">
               + Thêm cảnh giới

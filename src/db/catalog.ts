@@ -4,7 +4,22 @@ export type Bindings = {
   GOOGLE_CLIENT_ID?: string;
   ADMIN_EMAIL?: string;
 };
+export type Character = {
+  name: string;
+  monogram: string;
+  faction: string;
+  role: string;
+  desc: string;
+  image?: string;
+};
+export type Stage = {
+  name: string;
+  hanzi: string;
+  info: string;
+  characters: Character[];
+};
 export type Realm = {
+  stages?: Stage[];
   name: string;
   levels: string[];
   summary: string;
@@ -113,6 +128,34 @@ export function validGuide(g: Guide) {
     )
       return false;
     if (!field(r.image, 80) || (!/^orb-[0-8]$/.test(r.image) && !mediaKey.test(r.image))) return false;
+    if (r.stages !== undefined) {
+      if (!Array.isArray(r.stages) || r.stages.length > 10) return false;
+      for (const stage of r.stages) {
+        if (
+          !stage ||
+          !field(stage.name, 55) ||
+          !field(stage.hanzi, 2, true) ||
+          !field(stage.info, 1200, true) ||
+          !Array.isArray(stage.characters) ||
+          stage.characters.length > 4
+        )
+          return false;
+        for (const person of stage.characters) {
+          if (
+            !person ||
+            !field(person.name, 80) ||
+            !field(person.monogram, 12, true) ||
+            !field(person.faction, 140, true) ||
+            !field(person.role, 200, true) ||
+            !field(person.desc, 1200, true) ||
+            (person.image !== undefined &&
+              (!field(person.image, 80, true) ||
+                (person.image !== "" && !mediaKey.test(person.image))))
+          )
+            return false;
+        }
+      }
+    }
     last = r.chapter;
     names.add(normalize(r.name));
   }

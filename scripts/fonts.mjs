@@ -4,6 +4,7 @@ mkdirSync(dir, { recursive: true });
 for (const [family, weights] of [
   ["be-vietnam-pro", [400, 600]],
   ["noto-serif", [700]],
+  ["playfair-display", [700]],
 ]) {
   const pkg = "node_modules/@fontsource/" + family;
   copyFileSync(pkg + "/LICENSE", dir + "/" + family + ".txt");
@@ -14,7 +15,7 @@ for (const [family, weights] of [
     }
 }
 import { readFileSync, writeFileSync } from "node:fs";
-const css = ["be-vietnam-pro/400", "be-vietnam-pro/600", "noto-serif/700"]
+const css = ["be-vietnam-pro/400", "be-vietnam-pro/600", "noto-serif/700", "playfair-display/700"]
   .map((file) =>
     readFileSync("node_modules/@fontsource/" + file + ".css", "utf8")
       .match(/@font-face\s*\{[^}]+\}/g)

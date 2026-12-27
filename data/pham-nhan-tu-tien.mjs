@@ -1,3 +1,5 @@
+// Nhóm nhân vật theo mẫu theme1.html, chỉ biểu thị mối liên hệ ở từng giai đoạn.
+import stages from "./han-lap.json" with { type: "json" };
 // Chương in ở tiêu đề khác với thứ tự tệp. Chỉ dùng thứ tự tệp cho đường dẫn đối chiếu.
 const source =
   "https://github.com/BreakFree003/fanrenxiuxianzhuan/blob/498ba35104d09bd423c94054a2567e9e63f134b7/data/chapters/";
@@ -85,6 +87,7 @@ export const guide = {
     event,
     levels,
     image: "orb-" + index,
+    stages: stages[name],
     source: source + String(file).padStart(4, "0") + ".json",
   })),
 };

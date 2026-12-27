@@ -112,6 +112,24 @@ test("Cả chín mốc và 31 tiểu cảnh giới hiển thị công khai", asy
   assert.ok(!html.includes("???"));
   assert.equal((await get(g.slug)).headers.get("cf-cache-status"), "HIT");
 });
+test("Nâng cấp bổ sung cờ còn thiếu và giữ dữ liệu đã sửa", async () => {
+  const old = structuredClone(guide);
+  old.slug = "ban-cu";
+  delete old.realms[3].stages;
+  old.realms[3].summary = "Lời bình đã sửa";
+  old.realms[0].stages[0].characters[0].monogram = "M";
+  old.realms[1].stages = [];
+  await seed(db, old);
+  const update = { ...guide, slug: old.slug };
+  await seed(db, update);
+  const upgraded = await read("api/stories/" + old.slug);
+  assert.equal(upgraded.realms[3].summary, "Lời bình đã sửa");
+  assert.equal(upgraded.realms[0].stages[0].characters[0].monogram, "M");
+  assert.deepEqual(upgraded.realms[1].stages, []);
+  assert.deepEqual(upgraded.realms[3].stages, guide.realms[3].stages);
+  await seed(db, update);
+  assert.deepEqual(await read("api/stories/" + old.slug), upgraded);
+});
 test("Người lạ, tài khoản chờ duyệt, CSRF và giả danh bị từ chối", async () => {
   assert.equal((await post("guide", guide)).status, 401);
   assert.equal((await post("login", { email: "admin", credential: "invalid" })).status, 401);
@@ -141,6 +159,13 @@ test("Cấp quyền, tạo, sửa, xung đột phiên bản, làm mới cache v�
     400,
   );
   assert.equal((await post("guide", { ...data, realms: [] }, editor.cookie)).status, 400);
+  const invalid = structuredClone(data);
+  const stage = invalid.realms[0].stages[0];
+  stage.characters[0].image = "https://example.com/file.webp";
+  assert.equal((await post("guide", invalid, editor.cookie)).status, 400);
+  delete stage.characters[0].image;
+  stage.characters = Array(5).fill(stage.characters[0]);
+  assert.equal((await post("guide", invalid, editor.cookie)).status, 400);
   assert.equal((await approve(false)).status, 200);
   assert.equal((await post("guide", data, editor.cookie)).status, 403);
   assert.equal((await post("logout", {}, admin.cookie)).status, 200);
@@ -156,7 +181,20 @@ test("R2 phục vụ đúng ảnh và từ chối định dạng không hợp l�
   assert.equal(media.headers.get("content-type"), "image/webp");
   assert.deepEqual(Buffer.from(await media.arrayBuffer()), image);
   assert.equal((await post("image", Buffer.from("<svg></svg>"), cookie)).status, 415);
-  assert.equal((await post("image", Buffer.alloc(2097153), cookie)).status, 413);
+  // Stream the oversized file so the server tests the actual byte limit.
+  // A fixed length allows early rejection while Node is still sending data.
+  const tooLarge = await get("admin/image", {
+    method: "POST",
+    headers: { origin: new URL(base).origin, cookie, "content-type": "image/webp" },
+    body: new ReadableStream({
+      start(controller) {
+        controller.enqueue(Buffer.alloc(2097153));
+        controller.close();
+      },
+    }),
+    duplex: "half",
+  });
+  assert.equal(tooLarge.status, 413);
 });
 const executablePath = process.env.CHROMIUM_PATH || "/usr/bin/chromium";
 test(
@@ -165,9 +203,12 @@ test(
   async (t) => {
     const browser = await chromium.launch({ executablePath });
     try {
-      for (const width of [360, 390, 1280])
+      for (const width of [320, 360, 390, 768, 1280, 1440])
         await t.test(width + "px", async () => {
-          const p = await browser.newPage({ viewport: { width, height: 820 }, reducedMotion: "reduce" });
+          const p = await browser.newPage({
+            viewport: { width, height: 820 },
+            reducedMotion: "reduce",
+          });
           const errors = [];
           p.on("pageerror", (e) => errors.push(e.message));
           p.on("response", (r) => {
@@ -177,10 +218,49 @@ test(
           await p.goto(base);
           await p.click("#lookup");
           await p.fill("dialog input", "pham nhan");
-          await p.click("dialog .primary");
+          await p.click("#searchBox .primary");
           await p.click(".book");
           await p.waitForURL("**/" + guide.slug);
           assert.equal(await p.locator(".node").count(), 9);
+          await p.evaluate(() => document.fonts.ready);
+          assert.equal(
+            await p.evaluate(() =>
+              performance.getEntriesByType("resource").some((r) => r.name.endsWith("van-hai.webp")),
+            ),
+            false,
+          );
+          assert.equal(await p.innerText(".node[aria-selected=true]"), "Nguyên Anh");
+          assert.equal(await p.locator(".detail:visible li").count(), 3);
+          const sky = p.locator(".sky:visible");
+          assert.equal(await sky.locator(".stage").count(), 6);
+          assert.equal(await sky.locator(".peak .stage-name").innerText(), "Nguyên Anh Hậu");
+          assert.equal(await sky.locator(".peak-text").innerText(), "★ Đỉnh cao lúc này");
+          assert.equal(await p.locator(".peak-text:visible").count(), 1);
+          assert.equal(await p.locator("#ceilingText").count(), 0);
+          assert.ok(!(await p.innerText(".era-header")).includes("Đỉnh cao"));
+          const flag = await sky.locator(".peak .stage-name").boundingBox();
+          const hint = await sky.locator(".peak-text").boundingBox();
+          assert.ok(flag.y + flag.height <= hint.y && hint.x >= 0 && hint.x + hint.width <= width);
+          const chartTop = (await p.locator("#scroll").boundingBox()).y;
+          for (const avatar of await sky.locator(".peak .portrait,.protagonist .portrait").all()) {
+            const box = await avatar.boundingBox();
+            assert.ok(box.y >= chartTop && box.x >= 0 && box.x + box.width <= width);
+          }
+          assert.equal(await sky.locator(".protagonist .portrait").innerText(), "Hàn");
+          await sky.locator(".protagonist").click();
+          assert.equal(await p.innerText("#modalTitle"), "Hàn Lập");
+          assert.ok((await p.innerText("#modalDesc")).length > 10);
+          await p.keyboard.press("Escape");
+          await sky.locator(".peak .flag").click();
+          assert.equal(await p.innerText("#modalTitle"), "Nguyên Anh Hậu");
+          await p.click("#infoModal .primary");
+          if (width < 500) {
+            await p.click("#panLeft");
+            await p.locator("#panRight:enabled").waitFor();
+            await p.click("#panRight");
+            await p.locator("#panRight:disabled").waitFor();
+          }
+          await p.locator(".node[aria-selected=true]").press("Home");
           assert.equal(await p.locator(".detail:visible li").count(), 13);
           if (width < 500) {
             await p.click("#next");
@@ -206,14 +286,57 @@ test(
         await p.fill("input[name=ticket]", ticket);
         await p.click("#local button");
         await p.locator("#choose").selectOption("truyen-thu");
+        await p.waitForFunction(
+          () => document.querySelector("input[name=slug]")?.value === "truyen-thu",
+        );
         await p.locator("input[name=title]").fill("Đã biên tập");
         await p.setInputFiles("#fields input[type=file]", "public/tu-tien/assets/han-lap.webp");
         await p.getByText("Đã tải ảnh.", { exact: false }).waitFor();
+        assert.equal(await p.inputValue("#who"), "Hàn Lập");
+        assert.equal(await p.innerText(".portraitPreview"), "Hàn");
+        await p.setInputFiles("#portraits input[type=file]", "public/tu-tien/assets/han-lap.webp");
+        await p.locator(".portraitPreview img.loaded").waitFor();
         await p.click("#save");
         await p.getByText("Đã lưu phiên bản", { exact: false }).waitFor();
         const data = await read("api/stories/truyen-thu");
         assert.equal(data.title, "Đã biên tập");
         assert.equal((await get("media/" + data.cover)).status, 200);
+        const people = data.realms.flatMap((r) => r.stages.flatMap((s) => s.characters));
+        const images = people.filter((c) => c.name === data.hero).map((c) => c.image);
+        assert.equal(images.length, 9);
+        assert.equal(new Set(images).size, 1);
+        assert.ok(people.every((c) => c.name === data.hero || !c.image));
+        const path = base + "media/" + images[0];
+        const reader = await browser.newPage({ viewport: { width: 390, height: 850 } });
+        reader.setDefaultTimeout(4000);
+        await reader.goto(base + data.slug);
+        const mark = reader.locator(".sky:visible .protagonist .portrait");
+        await mark.locator("img.loaded").waitFor();
+        assert.equal(await mark.locator("span").isVisible(), false);
+        await mark.click();
+        await reader.locator("#modalMark img.loaded").waitFor();
+        await reader.route(path, (route) => route.abort());
+        await reader.reload();
+        await reader.waitForFunction(
+          () => document.querySelector(".sky:not([hidden]) .protagonist img")?.complete,
+        );
+        assert.equal(await mark.locator("span").innerText(), "Hàn");
+        assert.equal(await mark.locator("span").isVisible(), true);
+        await p.getByRole("button", { name: "Dùng chữ" }).click();
+        const realm = p.locator("#realms > details").nth(3);
+        await realm.locator(":scope > summary").click();
+        const flags = realm.locator(":scope > details");
+        await flags.locator(":scope > summary").click();
+        const peak = flags.locator(":scope > div > details").last();
+        await peak.locator(":scope > summary").click();
+        await peak.locator('input[name="name"]').first().fill("Nguyên Anh Hậu Kỳ");
+        await p.click("#save");
+        await p.getByText("Đã lưu phiên bản " + (data.revision + 1), { exact: false }).waitFor();
+        await reader.reload();
+        assert.equal(await reader.locator(".protagonist img").count(), 0);
+        assert.equal(await mark.innerText(), "Hàn");
+        assert.equal(await reader.innerText(".sky:visible .peak .stage-name"), "Nguyên Anh Hậu Kỳ");
+        await reader.close();
         await p.close();
       });
     } finally {

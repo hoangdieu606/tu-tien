@@ -1,3 +1,4 @@
+import { Timeline } from "./timeline";
 import type { Child } from "hono/jsx";
 import { raw } from "hono/html";
 import { type Story, type Realm, type getStories, mediaKey } from "../db/catalog";
@@ -6,9 +7,6 @@ const paths = {
   search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6",
   book: "M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21",
   edit: "M3 21l4-1 13-13a2.8 2.8 0 0 0-4-4L3 16zM14 5l4 4M12 21h9",
-  mountain: "M1 20 10 4l6 10 2-4 5 10H1M7 10l3 2 2-3M12 20l4-6",
-  layers: "M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5",
-  user: "M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0Z",
   list: "M3 6h1m4 0h13M3 12h1m4 0h13M3 18h1m4 0h13",
   chart: "M2 4v16h20M5 15l5-6 4 3 7-8m-5 0h5v5",
   next: "M9 5l7 7-7 7",
@@ -61,10 +59,11 @@ export function Layout({
           <link rel="icon" href={base + "assets/mark.svg"} />
           <link rel="stylesheet" href={base + "assets/fonts/fonts.css"} />
           <link rel="stylesheet" href={base + "assets/site.css"} />
+          {slug && <link rel="stylesheet" href={base + "assets/timeline.css"} />}
           <script defer src={base + "assets/site.js"}></script>
           {admin && <script defer src={base + "assets/admin.js"}></script>}
         </head>
-        <body>
+        <body class={slug ? "jade" : undefined}>
           <header>
             <div class="wrap bar">
               <a href={base} class="brand">
@@ -123,7 +122,11 @@ function Search({ q }: { q: string }) {
 function media(key: string) {
   return base + (mediaKey.test(key) ? "media/" : "assets/") + key;
 }
-export function Library({ q, items, next }: { q: string } & Awaited<ReturnType<typeof getStories>>) {
+export function Library({
+  q,
+  items,
+  next,
+}: { q: string } & Awaited<ReturnType<typeof getStories>>) {
   return (
     <Layout title="Thư viện">
       <div class="wrap library">
@@ -151,18 +154,16 @@ export function Library({ q, items, next }: { q: string } & Awaited<ReturnType<t
     </Layout>
   );
 }
-function Orb({ image }: { image: string }) {
-  return image.startsWith("orb-") ? (
-    <span class={"orb " + image} />
-  ) : (
-    <img alt="" class="orb" src={media(image)} />
-  );
-}
 function Info({ r, i, hero }: { r: Realm; i: number; hero: string }) {
   return (
     <article class="detail">
       <div class="text">
         <h3>
+          {r.image.startsWith("orb-") ? (
+            <i aria-hidden="true" class={"orb " + r.image} />
+          ) : (
+            <img class="orb" loading="lazy" src={media(r.image)} alt="" />
+          )}
           <span>{String(i + 1).padStart(2, "0")}</span>
           {r.name}
         </h3>
@@ -192,114 +193,64 @@ function Info({ r, i, hero }: { r: Realm; i: number; hero: string }) {
     </article>
   );
 }
-function Chart({ g }: { g: Story }) {
-  const n = g.majorCount;
-  const width = 116 * n;
-  // Vertical order represents the realm, horizontal spacing keeps every label legible.
-  const points = g.realms.map((_, i) => ({
-    x: 58 + 116 * i,
-    y: n === 1 ? 125 : 196 - 134 * (i / (n - 1)),
-  }));
-  const curve =
-    points.reduce((d, { x, y }, i) => {
-      const prev = points[i - 1];
-      return prev
-        ? d +
-            " C" +
-            (prev.x + 54) +
-            " " +
-            (prev.y + 4) +
-            " " +
-            (x - 48) +
-            " " +
-            (y - 8) +
-            " " +
-            x +
-            " " +
-            y
-        : "M0 " + (y + 6) + " L" + x + " " + y;
-    }, "") + " l58 -8";
-  return (
-    <div id="scroll">
-      <div class="sky" style={"min-width:" + width + "px"}>
-        <div class="caption">
-          <span>Hành trình đột phá</span>
-          <strong>{g.hero}</strong>
-          <small>Vuốt để xem các mốc →</small>
-        </div>
-        <svg
-          class="trail"
-          aria-hidden="true"
-          viewBox={"0 0 " + width + " 320"}
-          preserveAspectRatio="none"
-        >
-          <defs>
-            <linearGradient id="mist" x2="0" y2="1">
-              <stop stop-color="#ffc55e" stop-opacity=".25" />
-              <stop offset="1" stop-color="#ffc55e" stop-opacity="0" />
-            </linearGradient>
-          </defs>
-          <path fill="url(#mist)" d={curve + " V320 H0Z"} />
-          <path class="glow" d={curve} />
-          <path class="thread" d={curve} />
-          {points.slice(1).map(({ x, y }) => (
-            <path fill="#fff7bf" d={"M" + (x - 58) + " " + (y + 6) + "l3 7 9 2-9 2-3 7-3-7-9-2 9-2Z"} />
-          ))}
-        </svg>
-        {g.realms.map((r, i) => (
-          <button
-            type="button"
-            class="node"
-            aria-controls="details"
-            aria-pressed={i === 0 ? "true" : "false"}
-            style={"left:" + (points[i].x / width) * 100 + "%;top:" + (points[i].y - 38) + "px"}
-          >
-            <Orb image={r.image} />
-            <b>{r.name}</b>
-            <span>Ch. {r.chapter}</span>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
 export function Overview({ g }: { g: Story }) {
+  const initial = Math.max(
+    0,
+    g.realms.findIndex((r) => r.name === "Nguyên Anh"),
+  );
   return (
     <Layout
       title={g.title + " – Cảnh giới và hành trình của " + g.hero}
       description={g.intro}
       slug={g.slug}
     >
-      <section class="hero">
-        <img class="scene" fetchpriority="high" alt="" src={media(g.cover)} />
-        <div class="wrap heroBody">
-          <div class="eyebrow">
-            <i />
-            {g.author}
+      <section class="progression">
+        <div class="era-header">
+          <div class="heading">
+            <div class="kicker">
+              <i /> Tiến độ đại cảnh giới
+            </div>
+            <h1>
+              {g.hero} · {g.title}
+            </h1>
           </div>
-          <h1>{g.title}</h1>
-          <p>{g.intro}</p>
-          <div class="stats">
-            <div>
-              <Icon i="mountain" />
-              <strong>{g.majorCount}</strong>Đại cảnh giới
+          <div class="era-controls">
+            <button id="prev" aria-label="Cảnh giới trước" disabled={initial === 0}>
+              <Icon i="prev" />
+            </button>
+            <div id="realmTabs" role="tablist" aria-label="Đại cảnh giới">
+              {g.realms.map((r, i) => (
+                <button
+                  class="node"
+                  type="button"
+                  role="tab"
+                  id={"tab-" + i}
+                  aria-selected={initial === i ? "true" : "false"}
+                  aria-controls={"era-" + i}
+                  tabindex={initial === i ? 0 : -1}
+                >
+                  {r.name}
+                </button>
+              ))}
             </div>
-            <div>
-              <Icon i="layers" />
-              <strong>{g.minorCount}</strong>Tiểu cảnh giới
-            </div>
-            <div>
-              <Icon i="user" />
-              <strong>{g.hero}</strong>Nhân vật chính
-            </div>
+            <button
+              id="next"
+              aria-label="Cảnh giới tiếp theo"
+              disabled={initial === g.realms.length - 1}
+            >
+              <Icon i="next" />
+            </button>
           </div>
         </div>
-      </section>
-      <div class="wrap content">
-        <div class="sectionTitle">
-          <h2>
-            <span class="diamond"></span>Hệ thống cảnh giới
-          </h2>
+        <div class="overview-bar">
+          <div class="counts">
+            <span>
+              <b>{g.majorCount}</b> đại cảnh giới
+            </span>
+            <span>
+              <b>{g.minorCount}</b> tiểu cảnh giới
+            </span>
+          </div>
           <div class="switch">
             <button id="graph" aria-pressed="true" aria-label="Biểu đồ">
               <Icon i="chart" />
@@ -311,24 +262,21 @@ export function Overview({ g }: { g: Story }) {
             </button>
           </div>
         </div>
-        <div id="chart">
-          <Chart g={g} />
-        </div>
-        <div class="pager">
-          <button id="prev" aria-label="Cảnh giới trước">
-            <Icon i="prev" />
-          </button>
-          <span id="counter" aria-live="polite"></span>
-          <button id="next" aria-label="Cảnh giới sau">
-            <Icon i="next" />
-          </button>
-        </div>
+        <Timeline g={g} initial={initial} />
+      </section>
+      <div class="wrap content">
         <div id="details">
           {g.realms.map((r, i) => (
-            <Info i={i} r={r} hero={g.hero} />
+            <Info r={r} i={i} hero={g.hero} />
           ))}
         </div>
-        {g.note && <aside>{g.note}</aside>}
+        <aside>
+          <strong>
+            {g.title} · {g.author}
+          </strong>
+          <p>{g.intro}</p>
+          {g.note}
+        </aside>
       </div>
     </Layout>
   );

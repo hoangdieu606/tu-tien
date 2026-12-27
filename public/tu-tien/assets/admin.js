@@ -39,7 +39,11 @@ function signIn() {
         client_id: config.client,
         callback: ({ credential }) => login({ credential }).catch(fail),
       });
-      google.accounts.id.renderButton(el("google"), { theme: "outline", size: "large", locale: "vi" });
+      google.accounts.id.renderButton(el("google"), {
+        theme: "outline",
+        size: "large",
+        locale: "vi",
+      });
     };
     document.head.append(script);
   }
@@ -105,52 +109,174 @@ function field(parent, item, key, text, max, optional = false) {
   };
   label.append(input);
   parent.append(label);
+  return input;
 }
-function picture(parent, item, key, labelText) {
+function button(parent, text, action) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.textContent = text;
+  btn.onclick = action;
+  parent.append(btn);
+  return btn;
+}
+function picture(parent, item, key, labelText, people) {
   const box = document.createElement("label"),
     preview = document.createElement("span"),
     input = document.createElement("input");
   box.textContent = labelText + " · JPEG, PNG, WebP, tối đa 2 MB";
+  input.type = "file";
+  input.accept = "image/png,image/jpeg,image/webp";
+  box.append(preview, input);
+  parent.append(box);
+  const reset =
+    people &&
+    button(parent, "Dùng chữ", () => {
+      input.value = "";
+      change("");
+      message("Đã chuyển sang chữ. Bấm Lưu và xuất bản để áp dụng.");
+    });
+  function change(keyValue) {
+    for (const target of people || [item]) target[key] = keyValue;
+    dirty = true;
+    show();
+  }
   function show() {
-    preview.className = key === "cover" ? "coverPreview" : "orb";
     const image = item[key];
+    if (people) {
+      preview.className = "portraitPreview";
+      preview.textContent = item.monogram || item.name[0];
+      if (image) {
+        const img = new Image();
+        img.alt = "";
+        img.onload = () => img.classList.add("loaded");
+        img.onerror = () => img.remove();
+        img.src = root + "media/" + image;
+        preview.append(img);
+      }
+      reset.hidden = !people.some((p) => p.image);
+      return;
+    }
+    preview.className = key === "cover" ? "coverPreview" : "orb";
     if (image.startsWith("orb-")) preview.classList.add(image);
     else
       preview.style.backgroundImage =
-        'url("' +
-        root +
-        (image.includes("-") && image.length > 36 ? "media/" : "assets/") +
-        image +
-        '")';
+        'url("' + root + (image.length > 36 ? "media/" : "assets/") + image + '")';
   }
   show();
-  input.type = "file";
-  input.accept = "image/png,image/jpeg,image/webp";
   input.onchange = async () => {
     const file = input.files[0];
     if (!file) return;
     uploads++;
-    el("save").disabled = true;
+    el("choose").disabled = el("save").disabled = true;
     input.disabled = true;
+    if (people) reset.disabled = el("who").disabled = true;
     try {
       if (file.size > 2097152) throw Error("Ảnh quá 2 MB.");
       const decoded = await createImageBitmap(file);
       decoded.close();
-      item[key] = (await request("image", file)).key;
-      dirty = true;
-      show();
+      change((await request("image", file)).key);
       message("Đã tải ảnh. Bấm Lưu và xuất bản để áp dụng.");
     } catch (e) {
       input.value = "";
       fail(e);
     } finally {
       input.disabled = false;
+      if (people) reset.disabled = el("who").disabled = false;
       uploads--;
-      el("save").disabled = uploads > 0;
+      el("choose").disabled = el("save").disabled = uploads > 0;
+      if (!uploads) portraits();
     }
   };
-  box.append(preview, input);
-  parent.append(box);
+}
+function peopleInStory() {
+  return current.realms.flatMap((r) => (r.stages || []).flatMap((s) => s.characters));
+}
+function portraits(preferred = el("who").value) {
+  if (uploads) return;
+  const groups = new Map();
+  for (const person of peopleInStory()) {
+    if (!person.name.trim()) continue;
+    if (!groups.has(person.name)) groups.set(person.name, []);
+    groups.get(person.name).push(person);
+  }
+  const who = el("who");
+  el("portraits").hidden = !groups.size;
+  who.replaceChildren();
+  for (const name of [...groups.keys()].sort((a, b) => a.localeCompare(b, "vi")))
+    who.add(new Option(name, name));
+  if (groups.has(preferred)) who.value = preferred;
+  else if (groups.has(current.hero)) who.value = current.hero;
+  who.onchange = () => {
+    const box = el("portraitField");
+    const people = groups.get(who.value);
+    box.replaceChildren();
+    if (people) picture(box, people[0], "image", "Chân dung", people);
+  };
+  who.onchange();
+}
+function collection(parent, items, title, max, newItem, edit) {
+  const list = document.createElement("div");
+  parent.append(list);
+  const add = button(parent, "+ Thêm " + title, () => {
+    const item = newItem();
+    items.push(item);
+    dirty = true;
+    const panel = append(item);
+    panel.open = true;
+    panel.querySelector("input").focus();
+    add.disabled = items.length >= max;
+    portraits();
+  });
+  function append(item) {
+    const panel = document.createElement("details");
+    const heading = document.createElement("summary");
+    heading.textContent = item.name || title;
+    panel.append(heading);
+    const name = edit(panel, item);
+    name.addEventListener("change", () => {
+      heading.textContent = item.name || title;
+      portraits();
+    });
+    button(panel, "Bỏ " + title, () => {
+      if (!confirm("Bỏ " + title + " khỏi bản đang sửa?")) return;
+      items.splice(items.indexOf(item), 1);
+      panel.remove();
+      add.disabled = false;
+      dirty = true;
+      portraits();
+    });
+    list.append(panel);
+    return panel;
+  }
+  items.forEach(append);
+  add.disabled = items.length >= max;
+}
+function editPerson(panel, p) {
+  const name = field(panel, p, "name", "Tên nhân vật", 80);
+  name.addEventListener("change", () => {
+    p.name = p.name.trim();
+    name.value = p.name;
+    p.image = peopleInStory().find((other) => other !== p && other.name === p.name)?.image || "";
+  });
+  field(panel, p, "monogram", "Chữ trong vòng tròn", 12, true).onchange = () => portraits();
+  field(panel, p, "faction", "Thế lực", 140, true);
+  field(panel, p, "role", "Vai trò và công pháp", 200, true);
+  field(panel, p, "desc", "Giới thiệu nhân vật", 1200, true);
+  return name;
+}
+function editFlag(panel, s) {
+  const name = field(panel, s, "name", "Tên cảnh giới dưới cờ", 55);
+  field(panel, s, "hanzi", "Chữ trên cờ (tối đa 2 ký tự)", 2, true);
+  field(panel, s, "info", "Mô tả", 1200, true);
+  collection(
+    panel,
+    s.characters,
+    "nhân vật",
+    4,
+    () => ({ name: "", monogram: "", role: "", faction: "", desc: "" }),
+    editPerson,
+  );
+  return name;
 }
 function blank() {
   return { name: "", chapter: 1, event: "", summary: "", image: "orb-0", levels: [], source: "" };
@@ -170,6 +296,19 @@ function stages() {
     field(panel, r, "event", "Diễn biến đột phá", 1200);
     field(panel, r, "source", "Nguồn HTTPS", 500, true);
     picture(panel, r, "image", "Minh họa mốc");
+    const flags = document.createElement("details");
+    const title = document.createElement("summary");
+    title.textContent = "Cờ và nhân vật trên biểu đồ";
+    flags.append(title);
+    panel.append(flags);
+    collection(
+      flags,
+      (r.stages ??= []),
+      "cờ",
+      10,
+      () => ({ name: "", hanzi: "", info: "", characters: [] }),
+      editFlag,
+    );
     const remove = document.createElement("button");
     remove.type = "button";
     remove.textContent = "Bỏ mốc này";
@@ -184,6 +323,7 @@ function stages() {
     panel.append(remove);
     el("realms").append(panel);
   });
+  portraits();
 }
 function render() {
   const box = el("fields");
@@ -194,7 +334,7 @@ function render() {
   field(box, current, "hero", "Nhân vật chính", 80);
   field(box, current, "intro", "Giới thiệu", 400);
   field(box, current, "note", "Quy ước thống kê", 1200, true);
-  picture(box, current, "cover", "Ảnh nền ngang");
+  picture(box, current, "cover", "Ảnh bìa trong Thư viện");
   el("view").hidden = !current.revision;
   el("view").href = root + current.slug;
   stages();
@@ -209,8 +349,11 @@ el("add").onclick = () => {
 el("guideForm").addEventListener(
   "invalid",
   (e) => {
-    const panel = e.target.closest("details");
-    if (panel) panel.open = true;
+    let panel = e.target.closest("details");
+    while (panel) {
+      panel.open = true;
+      panel = panel.parentElement.closest("details");
+    }
   },
   true,
 );
@@ -256,6 +399,7 @@ async function load() {
         realms: [blank()],
       };
   dirty = false;
+  el("who").replaceChildren();
   message("");
   render();
 }

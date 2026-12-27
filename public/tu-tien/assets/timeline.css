@@ -1,0 +1,800 @@
+@font-face {
+  font-family: "Ma Shan Zheng";
+  src: url(thu-phap/flags.woff2) format("woff2");
+  font-display: swap;
+}
+.jade {
+  --bg: #030807;
+  --gold: #ffdf91;
+  --mute: #b1c6bd;
+  --edge: #a4e3c324;
+  --display: "Playfair Display", var(--serif);
+}
+.jade header {
+  background: #040f0d;
+  border-color: var(--edge);
+}
+.jade .bar,
+.era-header,
+.overview-bar {
+  width: 94%;
+  max-width: 1530px;
+  margin: auto;
+}
+.jade .bar {
+  height: 60px;
+}
+.jade .brand {
+  font-family: var(--display);
+}
+.progression {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  padding-top: 26px;
+  background:
+    radial-gradient(ellipse 70% 50% at 18% 22%, #10b98136, transparent 65%),
+    radial-gradient(ellipse 65% 45% at 84% 26%, #f59e0b29, transparent 62%),
+    radial-gradient(ellipse 55% 42% at 50% 62%, #34d39920, transparent 68%),
+    linear-gradient(#020605, #061512 45%, #091d17 72%, #030807);
+}
+.progression:after {
+  position: absolute;
+  inset: -40px;
+  content: "";
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(1.5px 1.5px at 10% 72%, #ffea8e, transparent) 0 0/303px 229px,
+    radial-gradient(2px 2px at 53% 29%, #f7d474b8, transparent) 0 0/214px 145px,
+    radial-gradient(1px 1px at 65% 85%, #fff2c6, transparent) 0 0/185px 161px,
+    radial-gradient(1.5px 1.5px at 72% 12%, #83efbfba, transparent) 0 0/146px 213px,
+    radial-gradient(2px 2px at 33% 41%, #9dfadd80, transparent) 0 0/349px 251px;
+  animation: drift 12s ease-in-out infinite alternate;
+}
+.era-header,
+.overview-bar,
+.era-controls,
+#realmTabs,
+.counts,
+.kicker,
+.chart-caption,
+.pan,
+.dialog-head {
+  display: flex;
+  align-items: center;
+}
+.era-header,
+.overview-bar {
+  justify-content: space-between;
+  gap: 24px;
+}
+.heading {
+  flex: none;
+  max-width: 48%;
+}
+.kicker {
+  width: fit-content;
+  letter-spacing: 0.05em;
+  gap: 9px;
+  padding: 4px 12px;
+  border: 1px solid #6ef5c133;
+  border-radius: 30px;
+  background: #08533855;
+  color: #a7f6d9;
+  font-size: 12px;
+}
+.kicker i {
+  border-radius: 50%;
+  background: #ffdb60;
+  width: 7px;
+  height: 7px;
+  box-shadow: 0 0 10px #ffbc24;
+}
+.heading h1 {
+  margin: 5px 0 0;
+  font: 700 clamp(26px, 2.35vw, 38px)/1.35 var(--display);
+  background: linear-gradient(100deg, #ffde8d, #fff5d8 42%, #91f6cf);
+  background-clip: text;
+  color: transparent;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.era-controls {
+  gap: 8px;
+  min-width: 0;
+}
+.era-controls > button,
+.pan button {
+  border: 1px solid #86efcc38;
+  background: #061211aa;
+  color: #9df2cc;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+.era-controls > button:hover:not(:disabled),
+.pan button:hover:not(:disabled) {
+  border-color: currentColor;
+  color: #ffe388;
+}
+#realmTabs {
+  overflow-x: auto;
+  scrollbar-width: none;
+  position: relative;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 28px;
+  background: #020e0bbb;
+  border: 1px solid var(--edge);
+}
+.node {
+  font-size: 13px;
+  white-space: nowrap;
+  padding: 9px clamp(7px, 3vw - 31px, 14px);
+  line-height: 1.6;
+  font-weight: 600;
+  color: #c9d8d2;
+  border-radius: 22px;
+}
+.node:hover {
+  background: #8bf3cb16;
+}
+.node[aria-selected="true"] {
+  color: #042c1e;
+  background: linear-gradient(115deg, #55e6ac, #9df5bb 40%, #ffe081 95%);
+  box-shadow: 0 0 16px #3cfdb838;
+}
+.overview-bar {
+  margin-top: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--edge);
+}
+.counts {
+  font-size: 13px;
+  color: #cadcd4;
+  gap: 14px;
+}
+.counts span + span {
+  padding-left: 14px;
+  border-left: 1px solid #ffdf9144;
+}
+.counts b {
+  font-size: 16px;
+  color: var(--gold);
+  margin-right: 3px;
+}
+.switch {
+  border-radius: 24px;
+}
+.switch button {
+  height: 32px;
+  border-radius: 19px;
+}
+.switch button[aria-pressed="true"] {
+  background: #34d39926;
+  color: #a7f3d0;
+  box-shadow: none;
+}
+#chart {
+  max-width: 1690px;
+  margin: auto;
+}
+#scroll {
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+.sky {
+  --column: 210px;
+  --avatar: 49px;
+  height: clamp(540px, 43vw, 635px);
+  min-width: calc(var(--count) * var(--column));
+  position: relative;
+  animation: arrive 0.34s ease-out;
+}
+.energy {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  pointer-events: none;
+}
+.energy path {
+  vector-effect: non-scaling-stroke;
+}
+.radiance {
+  stroke-width: 14px;
+  filter: blur(10px);
+  opacity: 0.8;
+}
+.filament {
+  stroke-width: 5px;
+  filter: blur(1.5px);
+}
+.core {
+  stroke-width: 1.8px;
+  stroke: #ffffdc;
+}
+.stage {
+  position: absolute;
+}
+.cast {
+  position: absolute;
+  inset: auto auto 42px 0;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  justify-items: center;
+  gap: 15px 12px;
+}
+.cast:has(.protagonist) {
+  bottom: 54px;
+  gap: 20px;
+}
+.char-node {
+  position: relative;
+  transition: transform 0.25s;
+  border-radius: 50%;
+}
+.char-node:only-child {
+  grid-column: span 2;
+}
+.char-node:hover {
+  transform: translateY(-3px);
+}
+.tone-0 {
+  --tone: #225442;
+}
+.tone-1 {
+  --tone: #4a374f;
+}
+.tone-2 {
+  --tone: #613929;
+}
+.tone-3 {
+  --tone: #20455a;
+}
+.tone-4 {
+  --tone: #21585b;
+}
+.tone-5 {
+  --tone: #543037;
+}
+.tone-6 {
+  --tone: #403960;
+}
+.portrait {
+  display: grid;
+  place-items: center;
+  width: var(--avatar);
+  aspect-ratio: 1;
+  position: relative;
+  border-radius: 50%;
+  font: 700 14px var(--serif);
+  color: #fffbe5;
+  border: 1.5px solid #96e6c7;
+  box-shadow:
+    0 0 0 3px #031b15a6,
+    0 0 18px #51ecc237,
+    inset 0 0 10px #0006;
+  background: radial-gradient(circle at 40% 25%, var(--tone), #091716);
+  text-shadow: 0 1px 3px #000;
+}
+.portrait img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  visibility: hidden;
+}
+.portrait img.loaded {
+  visibility: visible;
+}
+.portrait:has(img.loaded) span {
+  visibility: hidden;
+}
+.peak .portrait {
+  border-color: #ffda80;
+  box-shadow:
+    0 0 0 3px #100c0499,
+    0 0 18px #fbbf2433;
+}
+.portrait .long-mark {
+  font-size: 10px;
+}
+.portrait > span {
+  max-height: 100%;
+  overflow: hidden;
+  line-height: 1.25;
+}
+.protagonist .portrait {
+  --avatar: 71px;
+  --tone: #856025;
+  border: 2px solid #ffea8e;
+  font-size: 22px;
+  color: #fff6cf;
+  box-shadow:
+    0 0 20px #e9c253a8,
+    0 0 44px #10b9818f,
+    inset 0 0 18px #c9843177;
+}
+.protagonist .portrait:before,
+.protagonist .portrait:after {
+  content: "";
+  border-radius: 50%;
+  position: absolute;
+  inset: -7px;
+  border: 1px dashed #ffdf66e6;
+  animation: turn 24s linear infinite;
+}
+.protagonist .portrait:after {
+  inset: -11px;
+  border: 1px dotted #80f4c9;
+  animation-direction: reverse;
+}
+.vertical-name {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  right: calc(100% + 6px);
+  font:
+    600 11px/1.32 "Be Vietnam Pro",
+    sans-serif;
+  display: flex;
+  flex-direction: column;
+  color: #e3f5ec;
+  text-shadow: 0 1px 4px #000;
+  text-align: right;
+  white-space: nowrap;
+}
+.char-node:nth-child(even) .vertical-name {
+  left: calc(100% + 6px);
+  right: auto;
+  text-align: left;
+}
+.protagonist .vertical-name {
+  right: calc(100% + 14px);
+  font-size: 13px;
+}
+.peak .vertical-name,
+.protagonist .vertical-name {
+  color: var(--gold);
+}
+.flag {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: var(--column);
+  transform: translateX(-50%);
+  padding-top: 34px;
+  text-shadow: 0 2px 5px #000;
+}
+.dao-ring {
+  position: absolute;
+  top: 0;
+  transform: translateY(-50%);
+  width: 33px;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, #fff 8%, #7fffd6 15%, #00855e 32%, #05281f 52%, #0bb583);
+  border: 2px solid #60e3bb;
+  box-shadow: 0 0 14px #32e8ae9c;
+  border-radius: 50%;
+}
+.current ~ .stage:not(.peak) .dao-ring {
+  filter: saturate(0.55);
+  opacity: 0.8;
+}
+.peak .dao-ring,
+.current .dao-ring {
+  width: 39px;
+  background: radial-gradient(circle, #fff 9%, #ffeb95 19%, #9a6521 35%, #332b12 52%, #f4bf46);
+  border-color: #ffcf5d;
+  box-shadow: 0 0 20px #ffba358c;
+}
+.current .dao-ring {
+  width: 50px;
+  border-color: #fff2a6;
+  box-shadow:
+    0 0 18px #facc15,
+    0 0 38px #10b981ee,
+    inset 0 0 12px #fef08ac9;
+  animation: pulse 2.8s ease-in-out infinite alternate;
+}
+.silk-banner {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font:
+    26px/40px "Ma Shan Zheng",
+    var(--serif);
+  height: 92px;
+  padding-bottom: 12px;
+  letter-spacing: 3px;
+  color: #13372d;
+  text-shadow: none;
+  background: linear-gradient(#fffefa, #eff7f0 68%, #dcf0e600);
+  border-top: 2px solid #b49957;
+  clip-path: polygon(0 0, 100% 0, 96% 85%, 82% 96%, 68% 89%, 52% 100%, 35% 88%, 18% 97%, 4% 84%);
+  transition: transform 0.2s;
+}
+.flag:hover .silk-banner {
+  transform: translateY(3px);
+}
+.current .silk-banner,
+.peak .silk-banner {
+  background: linear-gradient(#fffef2, #ffe594 62%, #ffe9b000);
+  color: #593816;
+  border-color: #ffba4a;
+}
+.stage-name {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+  margin: 9px 5px 0;
+  text-wrap: balance;
+}
+.current .stage-name,
+.peak .stage-name {
+  color: #ffe793;
+}
+.peak-text,
+.active-text {
+  display: block;
+  color: #fbd06b;
+  font-size: 12px;
+  font-weight: 600;
+  margin-top: 3px;
+}
+.active-text {
+  color: #86f6c5;
+}
+.chart-caption {
+  color: var(--mute);
+  font-size: 13px;
+  justify-content: center;
+  gap: 18px;
+  padding: 14px 0;
+}
+.chart-caption strong {
+  color: #b6f5d8;
+  font-weight: 600;
+}
+.pan {
+  gap: 10px;
+  color: var(--gold);
+}
+.pan button {
+  font-size: 18px;
+}
+.jade .detail,
+.jade dialog {
+  background: linear-gradient(120deg, #0c231c, #071412);
+  border-color: #d8cb8740;
+}
+.detail h3 .orb {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  margin-right: 5px;
+}
+#infoModal {
+  padding: 26px;
+  overflow-wrap: anywhere;
+}
+#infoModal::backdrop {
+  background: #010a08c9;
+  backdrop-filter: blur(5px);
+}
+.dialog-head {
+  gap: 18px;
+}
+#modalMark {
+  --avatar: 64px;
+  flex: none;
+}
+#modalMark .portrait {
+  border-color: var(--gold);
+  font-size: 17px;
+}
+#modalMark .silk-banner {
+  display: block;
+  font-size: 22px;
+  height: 78px;
+  text-align: center;
+}
+#modalRealm {
+  color: #92dec2;
+}
+#modalTitle {
+  font-family: var(--display);
+  color: var(--gold);
+}
+#modalFacts {
+  margin-top: 18px;
+  padding: 12px 0;
+  border-block: 1px solid var(--edge);
+  font-size: 14px;
+}
+#modalFacts b {
+  display: block;
+  color: #90dab9;
+  font-size: 12px;
+  margin: 5px 0;
+}
+#modalDesc {
+  margin: 18px 0;
+  color: #dde6dd;
+}
+#infoModal .primary {
+  width: 100%;
+}
+@keyframes drift {
+  to {
+    transform: translate(24px, -34px);
+    opacity: 0.6;
+  }
+}
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes pulse {
+  to {
+    filter: brightness(1.25);
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0.4;
+    transform: translateY(6px);
+  }
+}
+@media (min-width: 1081px) and (max-width: 1359px) {
+  .node {
+    font-size: 12px;
+  }
+  #realmTabs {
+    gap: 2px;
+  }
+}
+@media (max-width: 1259px) {
+  .sky {
+    --column: 154px;
+    height: 515px;
+  }
+  .sky:has(.char-node:nth-child(3)) {
+    margin-top: 50px;
+  }
+  .cast {
+    gap: 10px 4px;
+    bottom: 34px;
+    align-items: start;
+  }
+  .cast:has(.protagonist) {
+    gap: 6px;
+    bottom: 38px;
+    align-items: center;
+  }
+  .protagonist .portrait {
+    --avatar: 60px;
+    font-size: 18px;
+  }
+  .char-node {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 70px;
+  }
+  .vertical-name,
+  .char-node:nth-child(even) .vertical-name {
+    position: static;
+    transform: none;
+    display: block;
+    white-space: normal;
+    text-align: center;
+    margin-top: 7px;
+    text-wrap: balance;
+    font-size: 11px;
+  }
+  .vertical-name span + span:before {
+    content: " ";
+  }
+  .protagonist .vertical-name {
+    margin-top: 16px;
+  }
+}
+@media (max-width: 1080px) {
+  .era-header {
+    flex-direction: column;
+    gap: 16px;
+  }
+  .heading {
+    max-width: 100%;
+    text-align: center;
+  }
+  .kicker {
+    margin: auto;
+  }
+  .era-controls {
+    max-width: 100%;
+  }
+  .heading h1 {
+    font-size: 30px;
+  }
+}
+@media (max-width: 760px) {
+  .jade .bar {
+    height: 54px;
+  }
+  .progression {
+    padding-top: 14px;
+  }
+  .heading h1 {
+    font-size: clamp(20px, 5.5vw, 28px);
+  }
+  .kicker {
+    font-size: 10px;
+  }
+  .era-header {
+    gap: 12px;
+  }
+  .era-controls {
+    gap: 4px;
+  }
+  #realmTabs {
+    padding: 3px;
+    gap: 2px;
+  }
+  .node {
+    font-size: 12px;
+    padding: 9px 6px;
+    min-width: calc((100% - 4px) / 3);
+  }
+  #realmTabs {
+    scroll-snap-type: x proximity;
+  }
+  .node {
+    scroll-snap-align: center;
+  }
+  .overview-bar {
+    gap: 6px;
+    margin-top: 7px;
+    padding-bottom: 6px;
+  }
+  .counts {
+    gap: 8px;
+    font-size: clamp(10px, 2.9vw, 13px);
+  }
+  .counts span + span {
+    padding-left: 8px;
+  }
+  .counts b {
+    font-size: 14px;
+    margin-right: 1px;
+  }
+  .switch button {
+    height: 36px;
+  }
+  .sky {
+    --column: clamp(116px, 33.33vw, 148px);
+    --avatar: 40px;
+    height: 475px;
+  }
+  .sky:has(.char-node:nth-child(3)) {
+    margin-top: 62px;
+  }
+  .cast {
+    gap: 8px 1px;
+    bottom: 32px;
+  }
+  .cast:has(.protagonist) {
+    gap: 2px;
+  }
+  .char-node {
+    width: calc(var(--column) * 0.475);
+  }
+  .portrait {
+    font-size: 12px;
+  }
+  .protagonist .portrait {
+    --avatar: 50px;
+    font-size: 16px;
+  }
+  .protagonist .portrait:before {
+    inset: -5px;
+  }
+  .protagonist .portrait:after {
+    inset: -8px;
+  }
+  .vertical-name,
+  .char-node:nth-child(even) .vertical-name {
+    font-size: 10.5px;
+    line-height: 1.24;
+  }
+  .dao-ring {
+    width: 26px;
+  }
+  .peak .dao-ring {
+    width: 32px;
+  }
+  .current .dao-ring {
+    width: 40px;
+  }
+  .flag {
+    padding-top: 27px;
+  }
+  .silk-banner {
+    font-size: 23px;
+    line-height: 34px;
+    height: 79px;
+  }
+  .stage-name {
+    font-size: 12px;
+    margin-inline: 2px;
+  }
+  .peak-text,
+  .active-text {
+    font-size: 10.5px;
+    white-space: nowrap;
+  }
+  .chart-caption {
+    flex-direction: column-reverse;
+    gap: 8px;
+    font-size: 11px;
+    text-align: center;
+    padding: 0 10px 8px;
+  }
+  .pan {
+    gap: 18px;
+    font-size: 12px;
+  }
+  .jade .detail h3 {
+    font-size: 19px;
+  }
+  #infoModal {
+    padding: 20px;
+  }
+}
+@media (max-width: 349px) {
+  .sky {
+    --column: 33.33vw;
+    --avatar: 37px;
+  }
+  .char-node {
+    width: calc(var(--column) * 0.49);
+  }
+  .vertical-name,
+  .char-node:nth-child(even) .vertical-name,
+  .peak-text {
+    font-size: 9.5px;
+  }
+  .switch button {
+    padding: 0 8px;
+  }
+  .portrait .long-mark {
+    font-size: 9px;
+  }
+  .stage-name {
+    font-size: 11.5px;
+  }
+  .node {
+    font-size: 11px;
+    padding-inline: 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progression:after,
+  .progression *,
+  .progression *:before,
+  .progression *:after {
+    animation: none;
+  }
+}
