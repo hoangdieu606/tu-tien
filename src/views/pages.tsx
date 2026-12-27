@@ -7,12 +7,8 @@ const paths = {
   search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6",
   book: "M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21",
   edit: "M3 21l4-1 13-13a2.8 2.8 0 0 0-4-4L3 16zM14 5l4 4M12 21h9",
-  list: "M3 6h1m4 0h13M3 12h1m4 0h13M3 18h1m4 0h13",
-  chart: "M2 4v16h20M5 15l5-6 4 3 7-8m-5 0h5v5",
   next: "M9 5l7 7-7 7",
-  prev: "M15 5l-7 7 7 7",
   close: "M6 6l12 12M6 18L18 6",
-  star: "M12 1Q12 12 23 12Q12 12 12 23Q12 12 1 12Q12 12 12 1Z",
 };
 export function Icon({ i }: { i: keyof typeof paths }) {
   return (
@@ -61,7 +57,8 @@ export function Layout({
           <link rel="stylesheet" href={base + "assets/site.css"} />
           {slug && <link rel="stylesheet" href={base + "assets/timeline.css"} />}
           <script defer src={base + "assets/site.js"}></script>
-          {admin && <script defer src={base + "assets/admin.js"}></script>}
+          {slug && <script type="module" src={base + "assets/inline-edit.js"}></script>}
+          {admin && <script type="module" src={base + "assets/admin.js"}></script>}
         </head>
         <body class={slug ? "jade" : undefined}>
           <header>
@@ -154,7 +151,7 @@ export function Library({
     </Layout>
   );
 }
-function Info({ r, i, hero }: { r: Realm; i: number; hero: string }) {
+function Info({ r, i }: { r: Realm; i: number }) {
   return (
     <article class="detail">
       <div class="text">
@@ -178,18 +175,6 @@ function Info({ r, i, hero }: { r: Realm; i: number; hero: string }) {
           <small>Không chia tiểu cảnh giới</small>
         )}
       </div>
-      <div class="milestone">
-        <h4>
-          <Icon i="star" />
-          {hero} <span>Chương {r.chapter}</span>
-        </h4>
-        <p>{r.event}</p>
-        {r.source && (
-          <a href={r.source} target="_blank" rel="noopener noreferrer nofollow">
-            Nguồn đối chiếu ↗
-          </a>
-        )}
-      </div>
     </article>
   );
 }
@@ -204,7 +189,7 @@ export function Overview({ g }: { g: Story }) {
       description={g.intro}
       slug={g.slug}
     >
-      <section class="progression">
+      <section class="progression" data-slug={g.slug} data-revision={g.revision}>
         <div class="era-header">
           <div class="heading">
             <div class="kicker">
@@ -216,7 +201,7 @@ export function Overview({ g }: { g: Story }) {
           </div>
           <div class="era-controls">
             <button id="prev" aria-label="Cảnh giới trước" disabled={initial === 0}>
-              <Icon i="prev" />
+              ←
             </button>
             <div id="realmTabs" role="tablist" aria-label="Đại cảnh giới">
               {g.realms.map((r, i) => (
@@ -238,45 +223,21 @@ export function Overview({ g }: { g: Story }) {
               aria-label="Cảnh giới tiếp theo"
               disabled={initial === g.realms.length - 1}
             >
-              <Icon i="next" />
-            </button>
-          </div>
-        </div>
-        <div class="overview-bar">
-          <div class="counts">
-            <span>
-              <b>{g.majorCount}</b> đại cảnh giới
-            </span>
-            <span>
-              <b>{g.minorCount}</b> tiểu cảnh giới
-            </span>
-          </div>
-          <div class="switch">
-            <button id="graph" aria-pressed="true" aria-label="Biểu đồ">
-              <Icon i="chart" />
-              <span>Biểu đồ</span>
-            </button>
-            <button id="list" aria-pressed="false" aria-label="Danh sách">
-              <Icon i="list" />
-              <span>Danh sách</span>
+              →
             </button>
           </div>
         </div>
         <Timeline g={g} initial={initial} />
       </section>
       <div class="wrap content">
+        <div class="counts">
+          {g.majorCount} đại cảnh giới · {g.minorCount} tiểu cảnh giới
+        </div>
         <div id="details">
           {g.realms.map((r, i) => (
-            <Info r={r} i={i} hero={g.hero} />
+            <Info r={r} i={i} />
           ))}
         </div>
-        <aside>
-          <strong>
-            {g.title} · {g.author}
-          </strong>
-          <p>{g.intro}</p>
-          {g.note}
-        </aside>
       </div>
     </Layout>
   );

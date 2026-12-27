@@ -16,7 +16,7 @@ npm run dev
 Mở [trang chủ](http://localhost:8787/tu-tien/) hoặc [Phàm Nhân Tu Tiên](http://localhost:8787/tu-tien/pham-nhan-tu-tien). Nếu Wrangler chọn cổng khác, thay cổng theo terminal. Dừng bằng Ctrl+C. Các lần tiếp theo chỉ cần `npm run dev`.
 
 - Trang truyện mở sẵn tab **Nguyên Anh**. Chọn tab hoặc dùng hai mũi tên ở đầu trang để chuyển đại cảnh giới. Trên điện thoại, vuốt biểu đồ để di chuyển giữa các cờ. Chạm vòng tròn để xem nhân vật, chạm cờ để xem thông tin về mốc đó.
-- Cờ cuối hiển thị tên cảnh giới tiếng Việt và dòng **★ Đỉnh cao lúc này**. Cảnh giới của Hàn Lập có vòng sáng vàng. Bên dưới có tóm tắt, các tiểu cảnh giới và chương đột phá. Chọn **Danh sách** để đọc cả chín mốc.
+- Cờ cuối hiển thị tên cảnh giới tiếng Việt và dòng **★ Đỉnh cao lúc này**. Cảnh giới của Hàn Lập có vòng sáng vàng. Cuộn xuống để xem mô tả đại cảnh giới đang chọn và các tiểu cảnh giới. Số chương, sự kiện và nguồn cũ được giữ trong D1 để đối chiếu.
 - `npm run setup:local` áp dụng migration vào D1 local, sau đó thêm truyện mẫu nếu chưa có. Khi nâng cấp, bước này chỉ bổ sung biểu đồ cho những đại cảnh giới trùng tên chưa có trường `stages`. Dữ liệu 64 chương cũ, các mục đã biên tập và danh sách cờ đã chủ động xóa vẫn được giữ. Nếu Wrangler hỏi xác nhận migration, kiểm tra dòng `Resource location: local` và nhấn Y để tiếp tục trên máy. Trang chương cũ chuyển hướng về trang truyện.
 - `npm run build` kiểm tra kiểu và đóng gói dry-run. `npm test` tự chạy build và thử Worker, D1, cache, phân quyền, R2 với dữ liệu cô lập. Kiểm thử giao diện cần Chromium ở /usr/bin/chromium hoặc biến CHROMIUM_PATH trỏ đến Chrome/Chromium. Nếu thiếu, bộ kiểm thử báo bỏ qua phần trình duyệt.
 
@@ -30,14 +30,14 @@ npm run admin:local
 
 1. Lệnh tạo hai mã ngẫu nhiên một lần, hết hạn sau 10 phút. Không chia sẻ mã. Mở [Biên tập](http://localhost:8787/tu-tien/admin) và nhập mã admin. Không cần tài khoản Google khi thử theo cách này.
 2. Dùng mã editor ở cửa sổ ẩn danh để kiểm tra trạng thái chờ. Admin phê duyệt hoặc thu hồi quyền tại mục Quyền biên tập. Tải lại cửa sổ ẩn danh sau khi thay đổi quyền. Server luôn kiểm tra quyền ở mỗi lần ghi. Chạy lại lệnh để cấp mã mới.
-3. Chọn truyện có sẵn hoặc “Thêm truyện mới”. Mở từng mốc để chỉnh nội dung và ảnh. Chọn ảnh JPEG, PNG hoặc WebP tối đa 2 MB. Ảnh được tải vào R2 ngay khi chọn, liên kết vào truyện khi lưu. Chỉ dùng ảnh có quyền sử dụng. Bấm “Lưu và xuất bản” rồi “Xem trang truyện”. Ở local, thao tác này chỉ ghi vào D1 local.
-4. Trong **Ảnh nhân vật**, chọn tên rồi tải ảnh hoặc bấm **Dùng chữ**. Lưu để áp dụng cho tất cả các mốc có nhân vật cùng tên trong truyện. Nếu tải ảnh bị lỗi, người đọc vẫn thấy chữ. Ảnh bìa chỉ dùng trong Thư viện.
-5. Mở **Cảnh giới và mốc đột phá** → một đại cảnh giới → **Cờ và nhân vật trên biểu đồ** để sửa tên dưới cờ, chữ trên cờ, nhân vật và mô tả. Mỗi biểu đồ có tối đa 10 cờ, mỗi cờ có tối đa 4 nhân vật. Nhập đúng tên nhân vật chính để tô sáng vị trí của người đó.
+3. Chọn truyện rồi bấm **Chỉnh trực tiếp trên biểu đồ**. Ở tab Nguyên Anh, vuốt sang trái để tìm vòng tròn **Man**, bấm vào đó, sửa tên, chữ hoặc chọn **Đổi ảnh**. Chọn **Dùng chữ** nếu muốn gỡ ảnh. Bấm **Lưu thay đổi** để cập nhật mọi mốc có nhân vật cùng tên trong truyện. Nút **Hủy** bỏ thay đổi. Dùng ảnh JPEG, PNG hoặc WebP tối đa 2 MB mà bạn có quyền sử dụng.
+4. Chọn cờ để sửa mốc. Bấm biểu tượng bút cạnh tên đại cảnh giới dưới biểu đồ để sửa mô tả và các tiểu cảnh. Sau khi lưu, trang mở lại đúng tab đang sửa.
+5. Ở trang Biên tập, mở **Quản lý truyện, thêm cờ và nhân vật** khi cần thêm truyện, đổi ảnh bìa hoặc sửa cấu trúc biểu đồ. Mỗi biểu đồ có tối đa 10 cờ, mỗi cờ có tối đa 4 nhân vật. Nhập đúng tên nhân vật chính để tô sáng vị trí của người đó. Bấm **Lưu và xuất bản** để ghi dữ liệu. Trên máy cá nhân, các thao tác sử dụng D1 và R2 local.
 6. Nếu hai người sửa cùng phiên bản, người lưu sau sẽ được báo xung đột. Sao chép phần đang chỉnh rồi tải lại truyện trước khi thử lại.
 
 ## Dữ liệu Phàm Nhân Tu Tiên
 
-Theo chính truyện của Vong Ngữ, không gồm Tiên Giới Thiên. [Mục lục bản đối chiếu](https://github.com/BreakFree003/fanrenxiuxianzhuan/blob/498ba35104d09bd423c94054a2567e9e63f134b7/data/chapters.json). Mỗi mốc có liên kết dẫn chiếu và ghi chú tiếng Việt biên soạn riêng. Số chương lấy theo **tiêu đề**, có thể khác tên tệp hoặc bản dịch. Các mốc biểu thị chương ghi nhận sự kiện, không suy đoán tuổi hay ngày cụ thể. Biểu tượng được tạo riêng cho giao diện.
+Theo chính truyện của Vong Ngữ, không gồm Tiên Giới Thiên. [Mục lục bản đối chiếu](https://github.com/BreakFree003/fanrenxiuxianzhuan/blob/498ba35104d09bd423c94054a2567e9e63f134b7/data/chapters.json). Dữ liệu gốc có liên kết dẫn chiếu và ghi chú tiếng Việt biên soạn riêng. Số chương lấy theo **tiêu đề**, có thể khác tên tệp hoặc bản dịch. Các mốc biểu thị chương ghi nhận sự kiện, không suy đoán tuổi hay ngày cụ thể. Biểu tượng được tạo riêng cho giao diện.
 
 Nhóm nhân vật và mô tả trong tám tab đầu được chuyển từ mẫu [theme1.html](theme1.html) vào [data/han-lap.json](data/han-lap.json). Các nhóm này minh họa tương quan ở từng giai đoạn, chưa được đối chiếu độc lập từng nhân vật với nguyên tác. Tab Độ Kiếp giữ mốc phi thăng của bản hướng dẫn cũ. Dữ liệu hiển thị do D1 cung cấp. Chỉnh bản đã nhập qua trang Biên tập.
 

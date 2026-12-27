@@ -5,38 +5,47 @@ byId("lookup").onclick = () => {
   d.querySelector("input").focus();
 };
 if (byId("chart")) {
+  const dust = document.querySelector(".progression");
+  const particles = Array.from({ length: Math.min(72, Math.floor(innerWidth / 20)) }, () => {
+    const gold = Math.random() > 0.55;
+    return (
+      "radial-gradient(circle at " +
+      Math.random() * 100 +
+      "% " +
+      Math.random() * 100 +
+      "%, " +
+      (gold ? "#fde047" : "#34d399") +
+      ", transparent " +
+      (1 + Math.random() * 4) +
+      "px)"
+    );
+  });
+  dust.style.setProperty("--dust", particles.join(","));
   const nodes = [...byId("realmTabs").querySelectorAll(".node")];
   const details = document.querySelectorAll(".detail");
   const panels = document.querySelectorAll(".sky");
-  const scroll = byId("scroll");
   const tabs = byId("realmTabs");
+  const scroll = byId("scroll");
   const chart = byId("chart");
   const modal = byId("infoModal");
-  const pan = document.querySelector(".pan");
-  let active = nodes.findIndex((b) => b.getAttribute("aria-selected") === "true");
-
-  function updatePan() {
-    const max = scroll.scrollWidth - scroll.clientWidth;
-    pan.hidden = max <= 1;
-    byId("panLeft").disabled = scroll.scrollLeft <= 1;
-    byId("panRight").disabled = scroll.scrollLeft >= max - 1;
-  }
+  // Preserve the selected tab and scroll position when an edit reloads the page.
+  const saved = history.state?.chart;
+  if (saved) history.replaceState({ ...history.state, chart: null }, "");
+  let restore = saved;
+  let active = nodes[saved?.index]
+    ? saved.index
+    : nodes.findIndex((b) => b.getAttribute("aria-selected") === "true");
   function align() {
     const tab = nodes[active];
     tabs.scrollLeft = tab.offsetLeft + (tab.offsetWidth - tabs.clientWidth) / 2;
-    if (chart.hidden) return;
     const panel = panels[active];
-    const hero = panel.querySelector(".current");
-    const width = panel.clientWidth / panel.querySelectorAll(".stage").length;
-    // Keep the last flag in view when it fits beside the protagonist.
-    const left = hero ? hero.offsetLeft - width / 2 : 0;
+    const focus = panel.querySelector(".current .protagonist") || panel.querySelector(".stage");
+    const box = focus.getBoundingClientRect();
     scroll.scrollLeft =
-      panel.clientWidth - left <= scroll.clientWidth + 1
-        ? panel.clientWidth - scroll.clientWidth
-        : left - (scroll.clientWidth - width) / 2;
-    updatePan();
+      restore?.left ?? scroll.scrollLeft + box.left + box.width / 2 - scroll.clientWidth / 2;
   }
   function select(i) {
+    if (i !== active) restore = null;
     active = i;
     nodes.forEach((b, j) => {
       b.setAttribute("aria-selected", String(i === j));
@@ -45,9 +54,6 @@ if (byId("chart")) {
     });
     byId("prev").disabled = i === 0;
     byId("next").disabled = i === nodes.length - 1;
-    byId("list").setAttribute("aria-pressed", "false");
-    byId("graph").setAttribute("aria-pressed", "true");
-    chart.hidden = false;
     align();
   }
   nodes.forEach((b, i) => (b.onclick = () => select(i)));
@@ -66,27 +72,22 @@ if (byId("chart")) {
   };
   byId("prev").onclick = () => select(active - 1);
   byId("next").onclick = () => select(active + 1);
-  byId("graph").onclick = () => select(active);
-  byId("list").onclick = () => {
-    byId("list").setAttribute("aria-pressed", "true");
-    byId("graph").setAttribute("aria-pressed", "false");
-    chart.hidden = true;
-    details.forEach((d) => (d.hidden = false));
-  };
-  function move(direction) {
-    const panel = panels[active];
-    const width = panel.clientWidth / panel.querySelectorAll(".stage").length;
-    const step = Math.max(1, Math.round(scroll.clientWidth / width) - 1);
-    scroll.scrollBy({
-      left: direction * step * width,
-      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-    });
-  }
-  byId("panLeft").onclick = () => move(-1);
-  byId("panRight").onclick = () => move(1);
-  scroll.addEventListener("scroll", updatePan);
-  new ResizeObserver(align).observe(scroll);
-  document.fonts.ready.then(align);
+  let lastWidth = scroll.clientWidth;
+  const resize = new ResizeObserver(() => {
+    if (scroll.clientWidth !== lastWidth) {
+      lastWidth = scroll.clientWidth;
+      align();
+    }
+  });
+  resize.observe(scroll);
+  document.fonts.ready.then(() => {
+    align();
+    if (saved && saved.index === active) {
+      scroll.scrollLeft = saved.left;
+      window.scrollTo(0, saved.top);
+      restore = null;
+    }
+  });
   select(active);
 
   // A failed or still-loading image leaves the monogram in place.

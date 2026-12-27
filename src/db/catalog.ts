@@ -55,12 +55,21 @@ export async function getStories(db: D1Database, q: string, after: string) {
  WHERE slug>? AND instr(search_key,?)>0 ORDER BY slug LIMIT 21`,
     )
     .bind(after, normalize(q))
-    .all<{ slug: string; title: string; hero: string; author: string; cover: string; count: number }>();
+    .all<{
+      slug: string;
+      title: string;
+      hero: string;
+      author: string;
+      cover: string;
+      count: number;
+    }>();
   return { items: results.slice(0, 20), next: results.length > 20 ? results[19].slug : null };
 }
 export async function getGuide(db: D1Database, slug: string) {
   const row = await db
-    .prepare("SELECT slug,title,hero,author,cover,intro,note,revision,realms FROM guides WHERE slug=?")
+    .prepare(
+      "SELECT slug,title,hero,author,cover,intro,note,revision,realms FROM guides WHERE slug=?",
+    )
     .bind(slug)
     .first<Omit<Guide, "realms"> & { realms: string }>();
   if (!row) return null;
@@ -113,12 +122,17 @@ export function validGuide(g: Guide) {
       !field(r.name, 55) ||
       names.has(normalize(r.name)) ||
       !field(r.summary, 1200) ||
-      !field(r.event, 1200) ||
+      !field(r.event, 1200, true) ||
       !field(r.source, 500, true)
     )
       return false;
     if (r.source && (!/^https:\/\//i.test(r.source) || !URL.canParse(r.source))) return false;
-    if (!Number.isSafeInteger(r.chapter) || r.chapter < 1 || r.chapter < last || r.chapter > 999999)
+    if (
+      !Number.isSafeInteger(r.chapter) ||
+      r.chapter < 0 ||
+      (r.chapter > 0 && r.chapter < last) ||
+      r.chapter > 999999
+    )
       return false;
     if (
       !Array.isArray(r.levels) ||
@@ -127,7 +141,8 @@ export function validGuide(g: Guide) {
       new Set(r.levels).size !== r.levels.length
     )
       return false;
-    if (!field(r.image, 80) || (!/^orb-[0-8]$/.test(r.image) && !mediaKey.test(r.image))) return false;
+    if (!field(r.image, 80) || (!/^orb-[0-8]$/.test(r.image) && !mediaKey.test(r.image)))
+      return false;
     if (r.stages !== undefined) {
       if (!Array.isArray(r.stages) || r.stages.length > 10) return false;
       for (const stage of r.stages) {
@@ -156,7 +171,7 @@ export function validGuide(g: Guide) {
         }
       }
     }
-    last = r.chapter;
+    if (r.chapter) last = r.chapter;
     names.add(normalize(r.name));
   }
   return true;

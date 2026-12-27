@@ -61,33 +61,36 @@ admin.get("/", (c) =>
           <label>
             Chọn truyện<select id="choose"></select>
           </label>
+          <a class="primary onChart" id="view">
+            Chỉnh trực tiếp trên biểu đồ ↗
+          </a>
           <form id="guideForm">
-            <div id="fields" class="panel"></div>
-            <section class="panel" id="portraits" hidden>
-              <h2>Ảnh nhân vật</h2>
+            <details id="advanced">
+              <summary>Quản lý truyện, thêm cờ và nhân vật</summary>
+              <div id="fields" class="panel"></div>
+              <section class="panel" id="portraits" hidden>
+                <h2>Ảnh nhân vật</h2>
+                <p>
+                  Ảnh áp dụng cho nhân vật cùng tên ở mọi mốc trong truyện này. Khi chưa có ảnh,
+                  vòng tròn hiển thị chữ.
+                </p>
+                <label>
+                  Nhân vật<select id="who"></select>
+                </label>
+                <div id="portraitField"></div>
+              </section>
+              <h2>Cảnh giới</h2>
               <p>
-                Ảnh áp dụng cho nhân vật cùng tên ở mọi mốc trong truyện này. Khi chưa có ảnh, vòng
-                tròn hiển thị chữ.
+                Mỗi cảnh giới có một biểu đồ. Thêm cờ theo thứ tự từ thấp đến cao, cờ cuối là đỉnh
+                cao lúc này.
               </p>
-              <label>
-                Nhân vật<select id="who"></select>
-              </label>
-              <div id="portraitField"></div>
-            </section>
-            <h2>Cảnh giới và mốc đột phá</h2>
-            <p>
-              Mỗi cảnh giới có một biểu đồ. Thêm cờ theo thứ tự từ thấp đến cao, cờ cuối là đỉnh cao
-              lúc này.
-            </p>
-            <div id="realms"></div>
-            <button type="button" id="add">
-              + Thêm cảnh giới
-            </button>
+              <div id="realms"></div>
+              <button type="button" id="add">
+                + Thêm cảnh giới
+              </button>
+            </details>
             <div class="save">
               <button id="save">Lưu và xuất bản</button>
-              <a id="view" target="_blank">
-                Xem trang truyện ↗
-              </a>
             </div>
           </form>
         </section>
@@ -103,7 +106,9 @@ admin.post("/login", bodyLimit({ maxSize: 8192 }), async (c) => {
   if (local(c) && typeof data?.ticket === "string") {
     id =
       (await db
-        .prepare("DELETE FROM local_tickets WHERE digest=? AND expires>unixepoch() RETURNING editor_id")
+        .prepare(
+          "DELETE FROM local_tickets WHERE digest=? AND expires>unixepoch() RETURNING editor_id",
+        )
         .bind(await digest(data.ticket))
         .first<number>("editor_id")) ?? undefined;
   } else if (c.env.GOOGLE_CLIENT_ID && typeof data?.credential === "string") {
@@ -164,8 +169,11 @@ admin.use("*", async (c, next) => {
     )
       .bind(await digest(token))
       .first<Account>());
-  if (!user || (user.subject.startsWith("local:") && !local(c)))
+  if (!user || (user.subject.startsWith("local:") && !local(c))) {
+    if (c.req.method === "GET" && c.req.path === path + "/capabilities")
+      return c.json({ canEdit: false });
     return c.json({ error: "Cần đăng nhập." }, 401);
+  }
   const isAdmin =
     user.subject === "local:admin" ||
     (user.subject.startsWith("google:") && user.email === c.env.ADMIN_EMAIL?.trim().toLowerCase());
@@ -173,6 +181,9 @@ admin.use("*", async (c, next) => {
   c.set("isAdmin", isAdmin);
   await next();
 });
+admin.get("/capabilities", (c) =>
+  c.json({ canEdit: c.get("isAdmin") || !!c.get("account").approved }),
+);
 admin.get("/me", async (c) => {
   const u = c.get("account");
   const isAdmin = c.get("isAdmin");
@@ -191,7 +202,12 @@ admin.post("/approve", bodyLimit({ maxSize: 1024 }), async (c) => {
   if (!c.get("isAdmin")) return c.json({ error: "Chỉ quản trị viên được cấp quyền." }, 403);
   const data = await c.req.json<{ id: number; approved: boolean }>().catch(() => null);
   const id = c.get("account").id;
-  if (!data || !Number.isSafeInteger(data.id) || data.id === id || typeof data.approved !== "boolean")
+  if (
+    !data ||
+    !Number.isSafeInteger(data.id) ||
+    data.id === id ||
+    typeof data.approved !== "boolean"
+  )
     return c.json({ error: "Tài khoản không hợp lệ." }, 400);
   const result = await c.env.DB.prepare(
     "UPDATE editors SET approved=?,reviewed_by=?,reviewed_at=unixepoch() WHERE id=? AND subject<>'local:admin'",
@@ -210,14 +226,20 @@ admin.use("*", async (c, next) => {
 admin.post("/guide", bodyLimit({ maxSize: 200000 }), async (c) => {
   const data = await c.req.json<Guide>().catch(() => null);
   if (!data || !validGuide(data))
-    return c.json({ error: "Kiểm tra slug, nội dung, nguồn HTTPS và thứ tự chương tăng dần." }, 400);
+    return c.json(
+      { error: "Kiểm tra đường dẫn, tên cảnh giới, các tiểu cảnh và nội dung đã nhập." },
+      400,
+    );
   if (!(await saveGuide(c.env.DB, data, c.get("account").id)))
     return c.json({ error: "Truyện đã tồn tại hoặc vừa thay đổi. Mở lại để tránh ghi đè." }, 409);
   return c.json({ revision: data.revision + 1 });
 });
 admin.post(
   "/image",
-  bodyLimit({ maxSize: 2 * 1024 * 1024, onError: (c) => c.json({ error: "Ảnh vượt quá 2 MB." }, 413) }),
+  bodyLimit({
+    maxSize: 2 * 1024 * 1024,
+    onError: (c) => c.json({ error: "Ảnh vượt quá 2 MB." }, 413),
+  }),
   async (c) => {
     const bytes = new Uint8Array(await c.req.arrayBuffer());
     const starts = (s: string, from = 0) =>
@@ -230,7 +252,8 @@ admin.post(
           : starts("\xff\xd8\xff")
             ? "jpg"
             : null;
-    if (!kind || bytes.length < 32) return c.json({ error: "Chỉ nhận ảnh WebP, PNG và JPEG." }, 415);
+    if (!kind || bytes.length < 32)
+      return c.json({ error: "Chỉ nhận ảnh WebP, PNG và JPEG." }, 415);
     const key = crypto.randomUUID() + "." + kind;
     await c.env.IMAGES.put(key, bytes, {
       httpMetadata: { contentType: kind === "jpg" ? "image/jpeg" : "image/" + kind },

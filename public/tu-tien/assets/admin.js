@@ -1,23 +1,9 @@
+import { request, uploadImage } from "./editor-api.js";
 const el = (id) => document.getElementById(id);
 const root = "/tu-tien/";
 const config = document.querySelector(".editing").dataset;
 const message = (text) => (el("status").textContent = text);
 const fail = (e) => message(e.message);
-async function request(route, body) {
-  const response = await fetch(
-    root + "admin/" + route,
-    body === undefined
-      ? {}
-      : {
-          method: "POST",
-          headers: { "Content-Type": body instanceof File ? body.type : "application/json" },
-          body: body instanceof File ? body : JSON.stringify(body),
-        },
-  );
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error || "Không thể lưu thay đổi.");
-  return result;
-}
 async function login(data) {
   await request("login", data);
   location.reload();
@@ -89,12 +75,6 @@ function field(parent, item, key, text, max, optional = false) {
     input.pattern = "[a-z0-9]+(-[a-z0-9]+)*";
     input.readOnly = current.revision > 0;
   }
-  if (key === "chapter") {
-    input.type = "number";
-    input.min = 1;
-    input.max = 999999;
-  }
-  if (key === "source") input.type = "url";
   input.oninput = () => {
     dirty = true;
     item[key] =
@@ -103,9 +83,7 @@ function field(parent, item, key, text, max, optional = false) {
             .split(",")
             .map((s) => s.trim())
             .filter(Boolean)
-        : key === "chapter"
-          ? Number(input.value)
-          : input.value;
+        : input.value;
   };
   label.append(input);
   parent.append(label);
@@ -171,10 +149,7 @@ function picture(parent, item, key, labelText, people) {
     input.disabled = true;
     if (people) reset.disabled = el("who").disabled = true;
     try {
-      if (file.size > 2097152) throw Error("Ảnh quá 2 MB.");
-      const decoded = await createImageBitmap(file);
-      decoded.close();
-      change((await request("image", file)).key);
+      change(await uploadImage(file));
       message("Đã tải ảnh. Bấm Lưu và xuất bản để áp dụng.");
     } catch (e) {
       input.value = "";
@@ -279,7 +254,7 @@ function editFlag(panel, s) {
   return name;
 }
 function blank() {
-  return { name: "", chapter: 1, event: "", summary: "", image: "orb-0", levels: [], source: "" };
+  return { name: "", chapter: 0, event: "", summary: "", image: "orb-0", levels: [], source: "" };
 }
 function stages() {
   el("realms").replaceChildren();
@@ -292,9 +267,6 @@ function stages() {
     field(panel, r, "name", "Đại cảnh giới", 55);
     field(panel, r, "levels", "Tiểu cảnh giới, ngăn cách bằng dấu phẩy", 1000, true);
     field(panel, r, "summary", "Tóm tắt cảnh giới", 1200);
-    field(panel, r, "chapter", "Chương đột phá", 6);
-    field(panel, r, "event", "Diễn biến đột phá", 1200);
-    field(panel, r, "source", "Nguồn HTTPS", 500, true);
     picture(panel, r, "image", "Minh họa mốc");
     const flags = document.createElement("details");
     const title = document.createElement("summary");
@@ -335,6 +307,7 @@ function render() {
   field(box, current, "intro", "Giới thiệu", 400);
   field(box, current, "note", "Quy ước thống kê", 1200, true);
   picture(box, current, "cover", "Ảnh bìa trong Thư viện");
+  el("advanced").open = !current.revision || el("advanced").open;
   el("view").hidden = !current.revision;
   el("view").href = root + current.slug;
   stages();
