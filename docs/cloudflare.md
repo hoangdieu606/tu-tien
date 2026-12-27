@@ -51,11 +51,26 @@ npx wrangler r2 bucket list
 Chỉ chạy từng lệnh tạo khi tài nguyên tương ứng chưa tồn tại. Dùng database và bucket dành riêng cho Tu Tiên. Không dùng chung DB với website khác.
 
 ```sh
-npx wrangler d1 create tu-tien
-npx wrangler r2 bucket create tu-tien-images
+npx wrangler d1 create tu-tien --no-update-config
+npx wrangler r2 bucket create tu-tien-images --no-update-config
 ```
 
-Trong `wrangler.jsonc`, thay `local-only` của binding `DB` bằng UUID thật của D1. Nếu Wrangler đề xuất tự sửa cấu hình, kiểm tra để chỉ còn một binding `DB` và một binding `IMAGES`. Để giữ cấu hình local riêng, có thể sao chép `wrangler.jsonc` thành `wrangler.production.jsonc` ở thư mục gốc, thay UUID trên bản sao và thêm `--config wrangler.production.jsonc` vào các lệnh D1 từ xa, deploy và secret bên dưới.
+### Tự động chuẩn bị cấu hình
+
+Nếu vừa tạo bucket `tu-tien-images` và đã trả lời Yes cho Wrangler thêm binding `tu_tien_images`, không tạo lại bucket và không cần push thay đổi đó. Từ PowerShell đã đăng nhập Wrangler tại thư mục dự án, chạy lệnh sau.
+
+```sh
+git pull --ff-only origin main
+npm run cloudflare:prepare
+```
+
+Lệnh chuẩn bị sẽ làm các việc sau.
+
+- Nếu cần sửa `wrangler.jsonc`, sao lưu bản gốc vào `.wrangler/backups/`. Giữ một binding R2 tên `IMAGES` và một binding D1 tên `DB`. Khi chạy dev, dùng tài nguyên local.
+- Dùng Wrangler trên máy để đọc thông tin bucket và tìm UUID của D1 `tu-tien`. Nếu D1 chưa có, kiểm tra tài khoản, tạo riêng D1 bằng lệnh ở trên rồi chạy lại `npm run cloudflare:prepare`.
+- Tạo `wrangler.production.jsonc` đã được Git bỏ qua, giữ lại cấu hình production có sẵn nếu khác. Chạy thử đóng gói bằng `--dry-run`. Lệnh này không áp dụng migration từ xa, không tạo tài nguyên và không xuất bản.
+
+Khi cần hoàn tác thay đổi cục bộ, sao chép tệp sao lưu được in trong terminal về `wrangler.jsonc`. Đừng chia sẻ tệp chứa thông tin xác thực. Nếu tệp production có sẵn khác cấu hình mới, so sánh hai bản trước khi đổi tên bản cũ và chạy lại.
 
 Kiểm tra route `iqviet.net/tu-tien*` trong Workers & Pages, kể cả các đường dẫn cùng tiền tố. Không gán Worker này cho `iqviet.net/*` hoặc thay Custom Domain của website chính. Cấu hình giữ `workers_dev = false`.
 
@@ -64,8 +79,8 @@ Kiểm tra route `iqviet.net/tu-tien*` trong Workers & Pages, kể cả các đ�
 ```sh
 npm run build
 npm test
-npx wrangler d1 migrations list DB --remote
-npx wrangler d1 migrations apply DB --remote
+npx wrangler d1 migrations list DB --remote --config wrangler.production.jsonc
+npx wrangler d1 migrations apply DB --remote --config wrangler.production.jsonc
 ```
 
 `npm run build` chỉ đóng gói thử. Nếu có dữ liệu thật, sao lưu D1 trước khi áp dụng migration. Dùng `CHROMIUM_PATH` trỏ đến Chrome/Chromium khi muốn chạy kiểm thử giao diện trên máy thiếu `/usr/bin/chromium`.
@@ -73,14 +88,14 @@ npx wrangler d1 migrations apply DB --remote
 Để triển khai lần đầu, tạo `.env.production` ở thư mục gốc, chỉ gồm GOOGLE_CLIENT_ID và ADMIN_EMAIL của môi trường thật, cùng định dạng như mục 2. Tệp này cũng được Git bỏ qua. Kiểm tra cấu hình và route trước khi chạy lệnh sau.
 
 ```sh
-npx wrangler deploy --secrets-file .env.production
+npx wrangler deploy --config wrangler.production.jsonc --secrets-file .env.production
 ```
 
 Khi cần thay từng giá trị sau này, nhập giá trị lúc Wrangler hỏi.
 
 ```sh
-npx wrangler secret put GOOGLE_CLIENT_ID
-npx wrangler secret put ADMIN_EMAIL
+npx wrangler secret put GOOGLE_CLIENT_ID --config wrangler.production.jsonc
+npx wrangler secret put ADMIN_EMAIL --config wrangler.production.jsonc
 ```
 
 ## 5. Dữ liệu và kiểm tra sau triển khai

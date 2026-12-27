@@ -14,6 +14,7 @@
     "postinstall": "node scripts/fonts.mjs",
     "pretest": "npm run build",
     "setup:local": "npm run db:migrate:local && npm run db:seed:local",
+    "cloudflare:prepare": "node scripts/cloudflare-prepare.mjs",
     "admin:local": "node scripts/local-access.mjs"
   },
   "dependencies": {
