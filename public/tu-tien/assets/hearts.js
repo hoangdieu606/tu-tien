@@ -51,19 +51,102 @@ function updateRanking(button) {
   });
   button.focus({ preventScroll: true });
 }
-async function refresh() {
-  const r = await fetch(
-    root + "me?stories=" + encodeURIComponent(buttons.map((b) => b.dataset.slug).join(",")),
-    { cache: "no-store" },
-  );
-  if (!r.ok) throw Error("Không thể kiểm tra đăng nhập. Hãy tải lại trang.");
-  profile = await r.json();
-  account.querySelector("span").textContent = profile.email ? "Tài khoản" : "Đăng nhập";
+// One tab can reuse the library's visible heart states on a story page.
+// Store neither account details nor credentials. A new login has a different hint.
+const storageKey = "tu-tien:hearts";
+const stories = buttons.map((b) => b.dataset.slug);
+const hint = () => document.cookie.match(/(?:^|; *)tt_signed_in=([^;]+)/)?.[1] || "";
+const guest = {
+  email: null,
+  liked: [],
+  client: dialog.dataset.client,
+  local: dialog.dataset.local === "yes",
+};
+let marker,
+  loading,
+  restored = false;
+function remember(view) {
+  try {
+    if (view && marker?.startsWith("1.") && marker === hint()) {
+      sessionStorage.setItem(storageKey, JSON.stringify(view));
+    } else {
+      sessionStorage.removeItem(storageKey);
+    }
+  } catch {
+    /* Storage is optional in private browsing. */
+  }
+}
+function snapshot() {
+  if (!marker?.startsWith("1.")) return;
+  try {
+    const view = JSON.parse(sessionStorage.getItem(storageKey));
+    if (
+      view?.marker === marker &&
+      view.until > Date.now() &&
+      Array.isArray(view.liked) &&
+      Array.isArray(view.stories) &&
+      stories.every((slug) => view.stories.includes(slug))
+    )
+      return view;
+  } catch {
+    /* Fall through to the private API. */
+  }
+}
+function recordVote(slug, liked) {
+  const view = snapshot();
+  if (!view) return;
+  view.liked = view.liked.filter((s) => s !== slug);
+  if (liked) view.liked.push(slug);
+  remember(view);
+}
+function display(signedIn, liked) {
+  account.querySelector("span").textContent = signedIn ? "Tài khoản" : "Đăng nhập";
   account.setAttribute("aria-label", account.textContent);
   for (const b of buttons) {
-    label(b, profile.liked.includes(b.dataset.slug));
+    label(b, liked.includes(b.dataset.slug));
     b.disabled = false;
   }
+}
+function refresh() {
+  if (loading) return loading;
+  const start = hint();
+  loading = (async () => {
+    const r = await fetch(root + "me?stories=" + encodeURIComponent(stories.join(",")), {
+      cache: "no-store",
+    });
+    if (!r.ok) throw Error("Không thể kiểm tra đăng nhập. Hãy tải lại trang.");
+    const data = await r.json();
+    if (start !== hint()) throw Error("Tài khoản đã thay đổi. Hãy tải lại trang.");
+    marker = start;
+    restored = false;
+    profile = data;
+    display(!!data.email, data.liked);
+    remember(data.email ? { marker, until: Date.now() + 60000, stories, liked: data.liked } : null);
+  })().finally(() => {
+    loading = null;
+  });
+  return loading;
+}
+function sync() {
+  marker = hint();
+  profile = undefined;
+  restored = false;
+  el("accountInfo").textContent = "";
+  if (!marker) {
+    remember(null);
+    display(false, []);
+    if (guest.client !== undefined) profile = guest;
+    return;
+  }
+  const view = snapshot();
+  if (view) {
+    restored = true;
+    return display(true, view.liked);
+  }
+  refresh().catch((e) => {
+    display(false, []);
+    notify(e.message);
+  });
 }
 function fail(e) {
   el("accountError").textContent = e.message;
@@ -102,8 +185,8 @@ function showAccount(wanted) {
 async function vote(button) {
   button.disabled = true;
   try {
-    if (!profile) await refresh();
-    if (!profile.email) return showAccount(button);
+    if (marker !== hint() || loading || (!restored && !profile)) await refresh();
+    if (profile && !profile.email) return showAccount(button);
     button.disabled = true;
     const liked = button.getAttribute("aria-pressed") !== "true";
     const r = await fetch(root + "stories/" + button.dataset.slug + "/heart", {
@@ -117,8 +200,10 @@ async function vote(button) {
     }
     const result = await r.json();
     if (!r.ok) throw Error(result.error);
+    if (marker !== hint()) return sync();
     button.querySelector("span").textContent = result.hearts;
     label(button, result.liked);
+    recordVote(button.dataset.slug, result.liked);
     button.disabled = false;
     updateRanking(button);
   } catch (e) {
@@ -135,34 +220,27 @@ el("readerLogout").onclick = async () => {
   try {
     await request("logout", {});
     dialog.close();
-    await refresh();
+    sync();
   } catch (e) {
     fail(e);
   }
 };
 account.onclick = async () => {
   try {
-    if (!profile) await refresh();
+    if (!profile || marker !== hint()) await refresh();
     showAccount(null);
   } catch (e) {
     notify(e.message);
   }
 };
-// Reading as a guest needs no private API request. Check on first interaction
-// or immediately when a login hint is present, always leaving auth to the server.
-for (const button of buttons) {
-  button.onclick = () => vote(button);
-  label(button, false);
-}
-function enableHearts() {
-  for (const button of buttons) button.disabled = false;
-}
-if (document.cookie.split(";").some((c) => c.trim() === "tt_signed_in=1"))
-  refresh().catch((e) => {
-    enableHearts();
-    notify(e.message);
-  });
-else enableHearts();
+for (const button of buttons) button.onclick = () => vote(button);
+sync();
 window.addEventListener("pageshow", (e) => {
   if (e.persisted) location.reload();
+});
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && marker !== hint()) {
+    dialog.close();
+    sync();
+  }
 });

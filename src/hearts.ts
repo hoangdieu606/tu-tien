@@ -8,17 +8,12 @@ export const hearts = new Hono<{ Bindings: Bindings }>();
 // Keep the user's choices out of the shared page cache.
 hearts.get("/me", async (c) => {
   c.header("Cache-Control", "private, no-store");
-  const user = await account(c);
-  const slugs = (c.req.query("stories") || "").split(",").slice(0, 20);
-  const liked = user
-    ? (
-        await c.env.DB.prepare(
-          "SELECT slug FROM story_hearts WHERE account_id=? AND slug IN (SELECT value FROM json_each(?))",
-        )
-          .bind(user.id, JSON.stringify(slugs))
-          .all<{ slug: string }>()
-      ).results.map((r) => r.slug)
-    : [];
+  const slugs = (c.req.query("stories") || "")
+    .split(",")
+    .slice(0, 20)
+    .filter((s) => s && s.length <= 80);
+  const user = await account(c, slugs);
+  const liked = JSON.parse(user?.liked || "[]");
   return c.json({
     email: user?.email || null,
     liked,

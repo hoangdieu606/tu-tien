@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { getPlatformProxy, experimental_readRawConfig as readConfig } from "wrangler";
 import { getGuide, mediaKey, normalize, validGuide } from "../src/db/catalog.ts";
-import { imageKind } from "../src/images.ts";
+import { imageCache, imageKind } from "../src/images.ts";
 import { runWrangler } from "./cloudflare-prepare.mjs";
 
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -119,7 +119,7 @@ export async function transfer(source, target, { apply = false, log = console.lo
     if (file?.hash !== photo.hash) throw Error("Ảnh local đã thay đổi: " + key);
     await target.IMAGES.put(key, file.bytes, {
       onlyIf: { etagDoesNotMatch: "*" },
-      httpMetadata: { contentType: file.type },
+      httpMetadata: { contentType: file.type, cacheControl: imageCache },
     });
     if ((await image(target.IMAGES, key))?.hash !== photo.hash)
       throw Error("Không xác nhận được ảnh đã chép: " + key);

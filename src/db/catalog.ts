@@ -1,6 +1,7 @@
 export type Bindings = {
   DB: D1Database;
   IMAGES: R2Bucket;
+  IMAGE_ORIGIN?: string;
   GOOGLE_CLIENT_ID?: string;
   ADMIN_EMAIL?: string;
 };

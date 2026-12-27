@@ -4,6 +4,8 @@ Tra cứu hệ thống cảnh giới và hành trình đột phá của nhân v�
 
 [Hướng dẫn đăng nhập Google và cấu hình Cloudflare](docs/cloudflare.md)
 
+[Phục vụ ảnh qua img.iqviet.net và kiểm tra số lượt gọi tài khoản](docs/cloudflare.md#anh-r2)
+
 [Chuyển một lần từ localhost lên Cloudflare, bao gồm ảnh](docs/cloudflare.md#chuyen-thu-vien)
 
 Sau khi áp dụng migration `0006_guide_aliases.sql`, admin có thể mở **Biên tập → Truyện → Đường dẫn** để đổi phần sau `/tu-tien/`. Dùng chữ thường không dấu, số và dấu gạch ngang. Bấm **Lưu và xuất bản**. Đổi tiêu đề không tự đổi URL của truyện đã lưu. Các liên kết cũ chuyển thẳng đến URL hiện tại, kể cả sau nhiều lần đổi. Lượt tim được giữ nguyên.
@@ -12,7 +14,7 @@ Sau khi áp dụng migration `0006_guide_aliases.sql`, admin có thể mở **Bi
 
 - Bấm biểu tượng trái tim trên thẻ truyện hoặc cạnh tiêu đề biểu đồ. Mỗi tài khoản Google có thể thả một tim cho mỗi truyện, bấm lại để bỏ. Thư viện sắp theo số tim giảm dần, cùng điểm thì xếp theo đường dẫn. Ba vị trí đầu có màu vàng, bạc và đồng. Tìm kiếm đánh số trong tập kết quả.
 - Admin có thể đưa truyện vào thùng rác ở cuối tab **Truyện** rồi khôi phục từ **Thùng rác**. Truyện trong thùng rác không xuất hiện trong thư viện và API công khai. Đường dẫn được giữ chỗ, ảnh và lượt tim được giữ lại.
-- Khi cập nhật lên bản này, chạy `npm run db:migrate:local` và đăng nhập lại. Khi chưa có Google, dùng mã do `npm run admin:local` cấp trên localhost.
+- Nếu đã có migration 0007, tối ưu ảnh và tài khoản không cần đổi D1. Đăng nhập lại một lần để phiên cũ có thể dùng bộ nhớ tạm cho tim. Khi chưa có Google, dùng mã do `npm run admin:local` cấp trên localhost.
 
 ## Nâng cấp hoặc chạy lần đầu
 
@@ -44,7 +46,7 @@ npm run admin:local
 2. Dùng mã editor ở cửa sổ ẩn danh. Tài khoản mới cần vào **Biên tập**, điền họ tên, tuổi, giới tính và lý do rồi bấm **Gửi đơn xin quyền**. Có thể chọn **Không muốn chia sẻ** ở mục giới tính. Đăng nhập không tự gửi đơn. Tải lại trang admin, mở **Quyền biên tập** để xem hồ sơ và phê duyệt. Tải lại cửa sổ ẩn danh để kiểm tra. Người đã được duyệt vẫn giữ quyền. Chạy lại lệnh để cấp mã mới.
 3. Chọn truyện. Trong **Truyện** bạn có thể sửa thông tin chung và ảnh bìa. Trong **Cảnh giới** chọn đại cảnh giới, sửa mô tả, các tiểu cảnh giới hoặc thêm cờ. Mỗi biểu đồ có tối đa 10 cờ, mỗi cờ có tối đa 4 nhân vật.
 4. Trong **Nhân vật**, bấm **+ Thêm nhân vật**, nhập tên, chọn cảnh giới trong nhóm tab phù hợp rồi bấm **Thêm nhân vật**. Có thể để trống **Thế lực** và **Mô tả** trong **Thông tin thêm**. Hai mục này thay đổi theo từng mốc và được ẩn trên hồ sơ khi để trống.
-5. Chọn một nhân vật để sửa tên, **Đổi ảnh** hoặc **Gỡ ảnh** cho mọi mốc trùng tên trong truyện. Dùng ảnh JPEG, PNG hoặc WebP tối đa 2 MB mà bạn có quyền sử dụng. Khi chưa có ảnh hoặc ảnh lỗi, vòng tròn lấy từ cuối của tên, chẳng hạn Hàn Lập hiện **Lập**. Trên biểu đồ, bấm vòng tròn để xem hồ sơ.
+5. Chọn một nhân vật để sửa tên, **Đổi ảnh** hoặc **Gỡ ảnh** cho mọi mốc trùng tên trong truyện. Dùng ảnh công khai JPEG, PNG hoặc WebP tối đa 12 MB và 32 megapixel mà bạn có quyền sử dụng. Trình duyệt tự thu nhỏ thành ảnh tĩnh, ưu tiên WebP, tối đa 2 MB sau khi nén. Khi chưa có ảnh hoặc ảnh lỗi, vòng tròn lấy từ cuối của tên, chẳng hạn Hàn Lập hiện **Lập**. Trên biểu đồ, bấm vòng tròn để xem hồ sơ.
 6. Bấm **Lưu và xuất bản** để ghi thay đổi. Khi chạy trên máy, dữ liệu được lưu ở D1 và R2 local. Bấm **Xem truyện** để kiểm tra. Mọi thay đổi đều thực hiện tại **Biên tập** trên thanh điều hướng đầu trang.
 7. Nếu hai người sửa cùng phiên bản, người lưu sau sẽ được báo xung đột. Sao chép phần đang chỉnh rồi tải lại truyện trước khi thử lại.
 
@@ -80,6 +82,6 @@ Giao diện dùng CSS và JavaScript thuần, phông chữ được phục vụ 
 ## Kiến trúc và môi trường thật
 
 - Hono + TypeScript, HTML bằng hono/jsx, JS/CSS thuần, Workers Static Assets. API công khai tại `/tu-tien/api/stories?q=...&after=...` và `/tu-tien/api/stories/:slug`. D1 lưu một bản tổng quan trong guides cho mỗi slug. Mảng realms có thứ tự, kèm các tầng và mốc. Một truy vấn lấy bản hướng dẫn, Cache API theo URL và phiên bản, TTL 5 phút. HTML công khai không chứa thông tin tài khoản.
-- Chưa triển khai trên iqviet.net. Sau khi tạo D1 và R2, chạy `npm run cloudflare:prepare` để kiểm tra và tạo cấu hình production. Xem [hướng dẫn](docs/cloudflare.md) trước khi chạy migration từ xa và triển khai. Dữ liệu local không tự đồng bộ lên Cloudflare.
+- Khi cài đặt lần đầu, sau khi tạo D1 và R2, chạy `npm run cloudflare:prepare` để kiểm tra và tạo cấu hình production. Xem [hướng dẫn](docs/cloudflare.md) trước khi chạy migration từ xa và triển khai. Dữ liệu local không tự đồng bộ lên Cloudflare.
 - Đăng nhập thật dùng Google Identity Services. Tạo OAuth Web Client với JavaScript origin https://iqviet.net. Đặt GOOGLE_CLIENT_ID là client ID công khai và dùng `wrangler secret put ADMIN_EMAIL` cho email quản trị đã xác minh. Worker xác thực chữ ký Google, audience, issuer, thời hạn, sub và email đã xác minh. Quyền admin theo email chỉ cấp cho Gmail hoặc Workspace. Phiên 8 giờ bằng cookie HttpOnly. Chỉ admin có quyền duyệt biên tập viên. Mã local chỉ nhận trên máy loopback, không dùng cho production.
 - Xem [AGENTS.md](AGENTS.md) trước khi thay đổi phạm vi. Kế hoạch Tu vi đang tạm hoãn.

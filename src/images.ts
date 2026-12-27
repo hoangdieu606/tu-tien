@@ -1,3 +1,11 @@
+export const imageCache = "public, max-age=31536000, immutable";
+
+export function imageBase(url: string, origin?: string) {
+  return origin === "https://img.iqviet.net" && new URL(url).origin === "https://iqviet.net"
+    ? origin + "/"
+    : "/tu-tien/media/";
+}
+
 export function imageKind(bytes: Uint8Array) {
   const starts = (s: string, from = 0) =>
     Array.from(s).every((v, i) => bytes[i + from] === v.charCodeAt(0));

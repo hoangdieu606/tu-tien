@@ -210,6 +210,8 @@ test("R2 phục vụ đúng ảnh và từ chối định dạng không hợp l�
   const r = await post("image", image, cookie);
   assert.equal(r.status, 200);
   const { key } = await r.json();
+  const stored = await (await app.getR2Bucket("IMAGES")).head(key);
+  assert.equal(stored.httpMetadata.cacheControl, "public, max-age=31536000, immutable");
   const media = await get("media/" + key);
   assert.equal(media.headers.get("content-type"), "image/webp");
   assert.deepEqual(Buffer.from(await media.arrayBuffer()), image);
@@ -460,6 +462,9 @@ test(
           await p.locator(".sky:visible .char-node").first().click();
           await p.locator("#infoModal").waitFor();
           assert.deepEqual(requests, ["", guide.slug]);
+          await p.goto(base + "admin");
+          await p.locator("#local input").waitFor();
+          assert.deepEqual(requests, ["", guide.slug, "admin"]);
           await p.close();
         },
       );
@@ -706,11 +711,16 @@ test(
       await t.test("Thả tim từ thư viện, bỏ tim ở biểu đồ và đăng xuất", async () => {
         const p = await browser.newPage({ viewport: { width: 390, height: 844 } });
         p.setDefaultTimeout(5000);
+        let requests = 0;
+        p.on("request", (req) => {
+          if (req.url().startsWith(base + "api/me")) requests++;
+        });
         await p.goto(base);
         const vote = p.locator('.heart[data-slug="truyen-thu"]');
         await vote.click();
         await p.locator("#accountDialog[open]").waitFor();
         assert.equal(await p.innerText("#accountTitle"), "Đăng nhập để thả tim");
+        assert.equal(requests, 0);
         const { ticket } = await issue("reader");
         await p.fill("#readerLocal input", ticket);
         await p.click("#readerLocal button");
@@ -725,13 +735,42 @@ test(
         await p.waitForURL(base + "truyen-thu");
         await p.locator(".heading .heart[aria-pressed=true]").waitFor();
         assert.doesNotMatch(await p.innerText(".heading"), /Tiến độ đại cảnh giới/);
+        assert.equal(requests, 1);
+        const saved = await p.evaluate(() => sessionStorage.getItem("tu-tien:hearts"));
+        assert.doesNotMatch(saved, /@|tt_account|ticket/);
+        assert.ok(JSON.parse(saved).liked.includes("truyen-thu"));
         await vote.click();
         await p.locator(".heart[aria-pressed=false]:enabled").waitFor();
         assert.equal(await vote.innerText(), "0");
+        assert.equal(requests, 1);
+        await p.evaluate(() => {
+          const view = JSON.parse(sessionStorage.getItem("tu-tien:hearts"));
+          view.until = 0;
+          view.liked = ["truyen-thu"];
+          sessionStorage.setItem("tu-tien:hearts", JSON.stringify(view));
+        });
+        await p.reload();
+        await p.locator(".heart[aria-pressed=false]:enabled").waitFor();
+        assert.equal(requests, 2);
         await p.click("#account");
         await p.click("#readerLogout");
         await p.locator('#account[aria-label="Đăng nhập"]').waitFor();
         assert.doesNotMatch(await p.evaluate(() => document.cookie), /tt_signed_in/);
+        assert.equal(await p.evaluate(() => sessionStorage.getItem("tu-tien:hearts")), null);
+        assert.equal(requests, 2);
+        // A different session must ignore the previous reader's unexpired heart states.
+        const other = await issue("other-reader", 0);
+        const second = await p.request.post(base + "admin/login", {
+          headers: { origin: new URL(base).origin },
+          data: { ticket: other.ticket },
+        });
+        assert.equal(second.status(), 200);
+        await p.evaluate((old) => sessionStorage.setItem("tu-tien:hearts", old), saved);
+        await p.reload();
+        await p.locator(".heart[aria-pressed=false]:enabled").waitFor();
+        assert.equal(requests, 3);
+        await p.click("#account");
+        assert.equal(await p.innerText("#accountInfo"), "other-reader@test.invalid");
         await p.close();
       });
       await t.test("Tạo truyện từ prompt, duyệt bản nháp và cập nhật thư viện", async () => {
@@ -814,6 +853,32 @@ test(
         );
         assert.equal(await p.locator("[name=monogram],[name=role]").count(), 0);
         await p.locator("input[name=title]").fill("Đã biên tập");
+        const sizes = await p.evaluate(async () => {
+          const { optimizeImage } = await import("/tu-tien/assets/editor-api.js");
+          const canvas = document.createElement("canvas");
+          async function size(kind, width) {
+            canvas.width = width;
+            canvas.height = width / 2;
+            const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+            const file = await optimizeImage(blob, kind);
+            const bitmap = await createImageBitmap(file);
+            const result = [file.type, bitmap.width, bitmap.height];
+            bitmap.close();
+            return result;
+          }
+          return [
+            await size("cover", 1800),
+            await size("avatar", 1800),
+            await size("realm", 1800),
+            await size("avatar", 100),
+          ];
+        });
+        assert.deepEqual(sizes, [
+          ["image/webp", 960, 480],
+          ["image/webp", 320, 160],
+          ["image/webp", 256, 128],
+          ["image/webp", 100, 50],
+        ]);
         await p.setInputFiles("#fields input[type=file]", "public/tu-tien/assets/han-lap.webp");
         await p.getByText("Đã tải ảnh.", { exact: false }).waitFor();
         await p.click('[aria-controls="portraits"]');
@@ -845,6 +910,14 @@ test(
         assert.equal(await mark.locator("span").isVisible(), false);
         await mark.click();
         await reader.locator("#modalMark img.loaded").waitFor();
+        await reader.route("https://img.iqviet.net/**", (route) => route.abort());
+        await mark.locator("img").evaluate((img, key) => {
+          img.src = "https://img.iqviet.net/" + key;
+        }, images[0]);
+        await reader.waitForFunction((url) => {
+          const img = document.querySelector(".sky:not([hidden]) .protagonist img");
+          return img?.src === url && img.naturalWidth > 0;
+        }, path);
         await reader.route(path, (route) => route.abort());
         await reader.reload();
         await reader.waitForFunction(
@@ -1001,4 +1074,43 @@ test("Đổi đường dẫn giữ tim, chống xung đột và chuyển thẳng
   assert.equal((await get(first)).status, 404);
   assert.equal((await get("api/stories/" + second)).status, 404);
   assert.deepEqual((await db.prepare("PRAGMA foreign_key_check").all()).results, []);
+});
+
+test("Ảnh R2 dùng tên miền riêng trên trang thật, local giữ đường dẫn Worker", async (t) => {
+  const origin = "https://img.iqviet.net";
+  const cdn = new Miniflare({
+    workers: [
+      {
+        config: {
+          ...config,
+          env: {
+            ...config.env,
+            IMAGE_ORIGIN: { type: "text", value: origin },
+            GOOGLE_CLIENT_ID: { type: "text", value: "public-client.invalid" },
+          },
+        },
+      },
+    ],
+  });
+  t.after(() => cdn.dispose());
+  const store = await cdn.getD1Database("DB");
+  await migrate(store);
+  const book = structuredClone(guide);
+  const key = (n) => "12345678-1234-4abc-9234-12345678901" + n + ".webp";
+  book.cover = key(1);
+  book.realms[0].image = key(2);
+  book.realms[0].stages[0].characters[0].image = key(3);
+  await seed(store, book);
+  const page = async (slug = "", host = "https://iqviet.net") => {
+    const response = await cdn.dispatchFetch(host + "/tu-tien/" + slug);
+    assert.equal(response.status, 200);
+    return response.text();
+  };
+  const library = await page();
+  assert.ok(library.includes(origin + "/" + key(1)));
+  assert.match(library, /data-client="public-client.invalid" data-local="no"/);
+  const story = await page(book.slug);
+  for (const i of [2, 3]) assert.ok(story.includes(origin + "/" + key(i)));
+  assert.ok((await page("admin")).includes('data-media="' + origin + '/"'));
+  assert.ok((await page("", "http://localhost:8787")).includes("/tu-tien/media/" + key(1)));
 });

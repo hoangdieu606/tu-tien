@@ -142,7 +142,7 @@ node --input-type=module -e "import {guide} from './data/pham-nhan-tu-tien.mjs';
 - **Nội dung**. Đăng nhập trên [trang Biên tập](https://iqviet.net/tu-tien/admin), thêm hoặc sửa truyện và ảnh, bấm **Lưu và xuất bản**. Worker ghi vào D1 và R2 production. Không cần Git, lệnh chuyển thư viện hay deploy. Bản local là dữ liệu độc lập.
 - **Quyền biên tập**. Đăng nhập Google không gửi đơn. Tài khoản mới phải chủ động điền và gửi đơn. Mỗi tài khoản có một đơn. Chỉ admin xem thông tin ở **Biên tập → Quyền biên tập**. Các yêu cầu cũ chưa có hồ sơ vẫn hiển thị và người đăng ký có thể bổ sung. Không chia sẻ bảng editor_applications hoặc bản sao D1 có chứa thông tin riêng.
 - **Giao diện và code**. Sau khi kéo code về, chạy `npm test` (có build), thử bằng `npm run dev` rồi chạy `npx wrangler deploy --config wrangler.production.jsonc`. Khi chỉ đổi CSS, JavaScript hoặc mẫu HTML thì không cần thay đổi D1. Nếu cập nhật các gói phụ thuộc, chạy `npm ci` trước khi kiểm thử.
-- **Nếu có migration**. Chạy `npm run db:migrate:local` trước khi thử local. Với bản cập nhật này, sao lưu dữ liệu nếu đã có truyện thật, áp dụng migration đến `0007_editor_applications.sql` trước khi deploy Worker. Không nhập lại truyện.
+- **Nếu có migration**. Chạy `npm run db:migrate:local` trước khi thử local. Bản tối ưu ảnh và tài khoản dùng lại schema đến `0007_editor_applications.sql`. Nếu còn migration chưa chạy, sao lưu dữ liệu rồi áp dụng trước khi deploy Worker. Không nhập lại truyện.
 
 ```powershell
 npx wrangler d1 migrations list DB --remote --config wrangler.production.jsonc
@@ -161,7 +161,45 @@ npx wrangler d1 execute DB --remote --config wrangler.production.jsonc --command
 Nếu máy chủ chính ở APAC thì nên giữ nguyên cho độc giả Việt Nam. D1 mặc định chọn gần nơi gửi yêu cầu tạo, trừ khi đã chỉ định khác. [Gợi ý vị trí](https://developers.cloudflare.com/d1/configuration/data-location/) `--location=apac` dùng khi tạo mới và không bảo đảm thành phố. Nếu vùng xa, đo thời gian thực trước khi cân nhắc [bản sao đọc](https://developers.cloudflare.com/d1/best-practices/read-replication/). Bản hiện tại truy vấn D1 trực tiếp, chưa dùng Sessions API cần thiết để đọc từ bản sao.
 
 - [Workers Free](https://developers.cloudflare.com/workers/platform/limits/) có 100.000 lượt gọi Worker mỗi ngày trên tài khoản, đặt lại lúc 07 giờ Việt Nam. Giới hạn CPU là 10 ms mỗi yêu cầu. Theo dõi Requests, CPU time và Errors trong Workers & Pages → iqviet-tu-tien → Metrics, nhất là khi truyện dài và cache chưa có HTML. Thời gian khởi động lúc deploy không phải CPU khi xử lý trang.
-- [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) phục vụ trực tiếp CSS, JS, phông chữ và ảnh có sẵn. Ảnh tự tải qua `/tu-tien/media/` gọi Worker khi trình duyệt cần tải. Cache ở máy chủ giảm lượt đọc R2 nhưng vẫn tính lượt gọi Worker.
-- Mỗi trang công khai thường dùng một lượt HTML và một truy vấn D1 để biết phiên bản hiện tại. Khi đã đăng nhập, thêm một lượt API riêng cho trạng thái tim mỗi trang. Khách chưa đăng nhập chỉ gọi API này khi tương tác với tim hoặc đăng nhập. Đổi tab và mở hồ sơ nhân vật dùng dữ liệu đã có, đôi khi tải thêm ảnh.
+- [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) phục vụ trực tiếp CSS, JS, phông chữ và ảnh có sẵn. Ảnh R2 qua `/tu-tien/media/` vẫn gọi Worker dù có cache ở máy chủ. [Dùng tên miền ảnh riêng](#anh-r2) để các lần tải ảnh thành công đi thẳng qua Cloudflare đến R2. Lượt đọc khi cache chưa có ảnh vẫn tính vào [hạn mức R2](https://developers.cloudflare.com/r2/pricing/).
+- Mỗi trang công khai thường dùng một lượt HTML và một truy vấn D1 để biết phiên bản hiện tại. Khách đọc và mở hộp đăng nhập không gọi API tài khoản. Khi đã đăng nhập, trình duyệt có thể dùng lại trạng thái tim trong cùng tab trong 60 giây. Đổi tab và mở hồ sơ nhân vật dùng dữ liệu đã có, đôi khi tải thêm ảnh.
 - Ví dụ dành 80.000 lượt Worker/ngày cho khách đọc, dự phòng 20.000 cho bot, quản trị, tương tác và Worker khác. Chia 80.000 cho số lượt Worker trung bình mỗi phiên. Nếu một người quay lại nhiều lần, số người dùng duy nhất sẽ thấp hơn số phiên.
 - [D1 Free](https://developers.cloudflare.com/d1/platform/pricing/) giới hạn 5 triệu hàng đọc và 100.000 hàng ghi mỗi ngày. Xem số hàng thực tế bằng `npx wrangler d1 info tu-tien --config wrangler.production.jsonc`. Tìm kiếm theo một phần tên có thể phải quét nhiều hàng khi thư viện lớn.
+
+<a id="anh-r2"></a>
+## 9. Dùng img.iqviet.net cho ảnh R2
+
+**Trước khi bật**, kiểm tra `tu-tien-images` chỉ chứa ảnh được phép công khai. Ai biết URL đều có thể xem tệp, kể cả ảnh tải lên khi soạn bản nháp, ảnh cũ đã gỡ hoặc ảnh của truyện trong thùng rác. Nếu có tệp riêng tư, giữ chế độ hiện tại và tách tệp đó trước khi kết nối. Đường dẫn cũ vẫn hoạt động.
+
+### Kết nối một lần trên Cloudflare
+
+1. Vào [Cloudflare Dashboard](https://dash.cloudflare.com/). Kiểm tra zone `iqviet.net` và bucket cùng tài khoản. Vào **iqviet.net → DNS → Records**, kiểm tra tên `img` còn trống. Nếu đang được dùng cho dịch vụ khác, dừng lại và giữ bản ghi cũ.
+2. Mở **R2 Object Storage → tu-tien-images → Settings → Custom Domains → Add**.
+3. Nhập **img.iqviet.net**. Chọn **Continue**, xem bản ghi DNS được đề xuất, rồi chọn **Connect Domain**. Chờ trạng thái **Active**. Cloudflare tự thêm bản ghi và cấp SSL. Không tạo CNAME thủ công, không cần bật `r2.dev` hay thêm CORS cho thẻ ảnh.
+4. Giữ nguyên route `iqviet.net/tu-tien*`. Không gán Worker cho tên miền ảnh. Nếu đang có Worker hoặc Access dùng ký tự đại diện cho mọi tên miền con, kiểm tra xem có chặn ảnh hay không. [Hướng dẫn chính thức của Cloudflare](https://developers.cloudflare.com/r2/buckets/public-buckets/#connect-a-bucket-to-a-custom-domain).
+
+### Bật trong cấu hình của website đã triển khai
+
+Mở PowerShell trong thư mục dự án trên máy đã đăng nhập Wrangler. Chạy từng lệnh, dừng nếu có lỗi. Nếu máy thiếu `wrangler.production.jsonc`, chạy `npm run cloudflare:prepare` sau khi kéo code. Nếu D1 đã ở 0007 thì không cần migration hay nhập lại truyện.
+
+```powershell
+git pull --ff-only origin main
+npm run cloudflare:images
+npx wrangler deploy --config wrangler.production.jsonc
+```
+
+Lệnh thứ hai đọc trạng thái tên miền và SSL bằng Wrangler. Khi đạt, lệnh sao lưu tệp cũ trong `.wrangler/backups/` và đặt `vars.IMAGE_ORIGIN` trong cấu hình production trên máy. Lệnh cuối mới triển khai. Nếu đổi máy, chạy lại bước bật trong cấu hình trước khi deploy. Các secret Google và admin đã đặt trên Worker vẫn được giữ.
+
+- **Ảnh**. Vào một truyện đã có ảnh tự tải, mở F12 → Network → Img và tải lại trang. Kiểm tra URL dạng `https://img.iqviet.net/<tên-tệp>.webp` trả về ảnh. Có thể chọn ảnh trong bucket để lấy đúng tên tệp. Truy cập riêng `https://img.iqviet.net/` có thể trả 404 vì R2 không liệt kê nội dung. Ảnh đi kèm repo vẫn ở `/tu-tien/assets/`. Nếu tải từ tên miền mới lỗi, trình duyệt thử lại qua `/tu-tien/media/` một lần.
+- **Kích thước**. Ảnh cũ dùng lại nguyên tệp. Ảnh tải mới qua Biên tập được giữ tỉ lệ, không phóng to. Cạnh dài tối đa là 960 px cho bìa, 320 px cho chân dung và 256 px cho cảnh giới. Ưu tiên ảnh tĩnh WebP. Mỗi tệp mới có URL riêng và cho phép cache một năm. Muốn giảm dung lượng ảnh cũ, dùng **Đổi ảnh** rồi **Lưu và xuất bản**.
+- **Tài khoản**. Trong Network → Fetch/XHR, bật Preserve log và lọc `api/me`. Khách đọc có 0 lượt. Đăng nhập lại, mở thư viện rồi vào một truyện đã có trong danh sách trong vòng 60 giây ở cùng tab. Trang truyện có thể dùng lại trạng thái tim, không gọi thêm `/api/me`. Khi hết hạn, đổi phiên, thiếu truyện, không dùng được sessionStorage hoặc cần xem email, trình duyệt lấy lại thông tin. Một lần lấy dùng một truy vấn D1 cho cả phiên và tim. Thả hoặc bỏ tim luôn gửi yêu cầu để máy chủ xác thực.
+- **Local**. Chạy `npm run dev`, mở [thư viện](http://localhost:8787/tu-tien/). Dùng `npm run admin:local` ở cửa sổ thứ hai để thử tài khoản và tải ảnh. Ảnh tự tải trên localhost luôn dùng R2 local.
+
+### Quay lại đường dẫn cũ
+
+```powershell
+npm run cloudflare:images -- --off
+npx wrangler deploy --config wrangler.production.jsonc
+```
+
+Hai lệnh này chỉ chuyển website về đường dẫn Worker. Nếu muốn ngừng cả truy cập công khai qua tên miền ảnh, sau khi kiểm tra website hãy vào **Custom Domains** của bucket và tắt quyền truy cập của `img.iqviet.net`. Tệp đã tải về hoặc được lưu trong cache có thể vẫn còn.

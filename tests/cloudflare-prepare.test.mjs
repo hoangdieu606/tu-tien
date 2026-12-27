@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, readdirSync, existsSync, writeFileSync, rmSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { experimental_readRawConfig as readConfig } from "wrangler";
-import { prepare } from "../scripts/cloudflare-prepare.mjs";
+import { configureImages, prepare } from "../scripts/cloudflare-prepare.mjs";
 
 // Mocked resource checks must not look like real Cloudflare confirmations in npm test.
 beforeEach((t) => {
@@ -89,4 +89,47 @@ test("Không ghi đè cấu hình production có sẵn hoặc can thiệp tài n
   writeFileSync(production, "{}");
   assert.throws(() => prepare(dir, cloud), /cấu hình riêng/);
   assert.equal(readFileSync(production, "utf8"), "{}");
+});
+
+test("Chỉ bật ảnh trực tiếp khi đúng bucket, tên miền và SSL sẵn sàng, có thể tắt offline", (t) => {
+  const { dir, file, production } = project(t);
+  prepare(dir, cloud);
+  const dev = readFileSync(file, "utf8");
+  const original = readFileSync(production, "utf8");
+  const status =
+    "domain: img.iqviet.net\r\nenabled: Yes\r\nownership_status: active\r\nssl_status: active\r\n";
+  for (const bad of [
+    "",
+    status.replace("img.", "dev."),
+    status.replace("Yes", "No"),
+    status.replace("active", "pending"),
+    status.replace("ssl_status: active", "ssl_status: initializing"),
+  ]) {
+    assert.throws(() => configureImages(dir, true, () => bad), /Active/);
+    assert.equal(readFileSync(production, "utf8"), original);
+  }
+  for (let i = 0; i < 2; i++)
+    configureImages(dir, true, (args, format) => {
+      assert.equal(format, "text");
+      assert.deepEqual(args, [
+        "r2",
+        "bucket",
+        "domain",
+        "get",
+        bucket,
+        "--domain",
+        "img.iqviet.net",
+        "--config",
+        "wrangler.production.jsonc",
+      ]);
+      return status;
+    });
+  prepare(dir, cloud);
+  assert.equal(
+    JSON.parse(readFileSync(production, "utf8")).vars.IMAGE_ORIGIN,
+    "https://img.iqviet.net",
+  );
+  assert.equal(readFileSync(file, "utf8"), dev);
+  configureImages(dir, false, () => assert.fail());
+  assert.equal(readFileSync(production, "utf8"), original);
 });

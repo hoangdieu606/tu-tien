@@ -1,4 +1,4 @@
-import { imageKind } from "./images";
+import { imageBase, imageCache, imageKind } from "./images";
 import { Hono } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import { bodyLimit } from "hono/body-limit";
@@ -23,6 +23,8 @@ admin.get("/", (c) =>
       <div
         class="wrap editing"
         data-client={c.env.GOOGLE_CLIENT_ID || ""}
+        data-session={getCookie(c, cookie) ? "yes" : "no"}
+        data-media={imageBase(c.req.url, c.env.IMAGE_ORIGIN)}
         data-local={local(c) ? "yes" : "no"}
       >
         <div class="editorHead">
@@ -275,7 +277,7 @@ admin.post("/login", bodyLimit({ maxSize: 8192 }), async (c) => {
   const options = { secure: !local(c), sameSite: "Strict" as const, path, maxAge: ttl };
   setCookie(c, cookie, token, { ...options, httpOnly: true });
   // Just a hint for the public UI. Authentication always uses the HttpOnly token.
-  setCookie(c, "tt_signed_in", "1", options);
+  setCookie(c, "tt_signed_in", "1." + crypto.randomUUID(), options);
   return c.json({ ok: true });
 });
 admin.post("/logout", async (c) => {
@@ -459,7 +461,10 @@ admin.post(
     if (!kind) return c.json({ error: "Chỉ nhận ảnh WebP, PNG và JPEG." }, 415);
     const key = crypto.randomUUID() + "." + kind;
     await c.env.IMAGES.put(key, bytes, {
-      httpMetadata: { contentType: kind === "jpg" ? "image/jpeg" : "image/" + kind },
+      httpMetadata: {
+        cacheControl: imageCache,
+        contentType: kind === "jpg" ? "image/jpeg" : "image/" + kind,
+      },
     });
     return c.json({ key });
   },

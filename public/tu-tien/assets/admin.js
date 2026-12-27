@@ -185,7 +185,7 @@ function picture(parent, items, kind) {
   input.accept = "image/png,image/jpeg,image/webp";
   input.setAttribute("aria-label", title);
   const remove = action(controls, "Gỡ ảnh", () => apply(""), "remove");
-  element(controls, "small", "", "JPEG, PNG, WebP · Tối đa 2 MB");
+  element(controls, "small", "", "JPEG, PNG, WebP · Tối đa 12 MB · Tự thu nhỏ");
   function refresh() {
     const image = items[0][key];
     preview.className =
@@ -203,7 +203,14 @@ function picture(parent, items, kind) {
     img.onload = () => {
       if (items[0][key] === image) preview.replaceChildren(img);
     };
-    img.src = root + (image.length > 36 ? "media/" : "assets/") + image;
+    const media = config.media || root + "media/";
+    if (image.length > 36 && media !== root + "media/") {
+      img.onerror = () => {
+        img.onerror = null;
+        img.src = root + "media/" + image;
+      };
+    }
+    img.src = (image.length > 36 ? media : root + "assets/") + image;
   }
   function apply(value) {
     for (const target of items) target[key] = value;
@@ -214,9 +221,9 @@ function picture(parent, items, kind) {
     const file = input.files[0];
     if (!file) return;
     busy(true);
-    message("Đang tải ảnh…");
+    message("Đang tối ưu và tải ảnh…");
     try {
-      apply(await uploadImage(file));
+      apply(await uploadImage(file, kind));
       message("Đã tải ảnh. Bấm Lưu và xuất bản để áp dụng.");
     } catch (e) {
       fail(e);
@@ -756,6 +763,8 @@ function enableTrash() {
   };
 }
 async function start() {
+  // Strict cookies can be absent from the initial navigation from another site.
+  if (config.session === "no" && !/(?:^|; *)tt_signed_in=/.test(document.cookie)) return signIn();
   const resp = await fetch(root + "admin/me");
   if (resp.status === 401) return signIn();
   const profile = await resp.json();

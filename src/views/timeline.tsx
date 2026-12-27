@@ -1,3 +1,4 @@
+import { StoryImage } from "./image";
 import type { Character, Realm, Stage, Story } from "../db/catalog";
 
 // Presentation values from theme1.html, independent of the stored guide.
@@ -88,7 +89,7 @@ function Portrait({ person, hero }: { person: Character; hero: boolean }) {
     >
       <span aria-hidden="true" class={"portrait tone-" + tone}>
         <span class={mark.length > 4 ? "long-mark" : ""}>{mark}</span>
-        {person.image && <img loading="lazy" alt="" src={"/tu-tien/media/" + person.image} />}
+        {person.image && <StoryImage file={person.image} />}
       </span>
       <span class="vertical-name">
         {words.map((w) => (

@@ -1,7 +1,8 @@
+import { StoryImage, PublicSettings } from "./image";
 import { Timeline } from "./timeline";
-import type { Child } from "hono/jsx";
+import { type Child, useContext } from "hono/jsx";
 import { raw } from "hono/html";
-import { type Story, type Realm, type getStories, mediaKey } from "../db/catalog";
+import { type Story, type Realm, type getStories } from "../db/catalog";
 const base = "/tu-tien/";
 const paths = {
   heart: "M12 21 3.8 13C-2 7 5.6-1 12 5.8 18.4-1 26 7 20.2 13Z",
@@ -44,6 +45,7 @@ export function Layout({
   admin?: boolean;
   home?: boolean;
 }) {
+  const settings = useContext(PublicSettings);
   return (
     <>
       {raw("<!DOCTYPE html>")}
@@ -102,7 +104,12 @@ export function Layout({
           <main>{children}</main>
           {!admin && (
             <>
-              <dialog id="accountDialog" aria-labelledby="accountTitle">
+              <dialog
+                id="accountDialog"
+                data-client={settings.client}
+                data-local={settings.local ? "yes" : "no"}
+                aria-labelledby="accountTitle"
+              >
                 <form method="dialog">
                   <button class="close" aria-label="Đóng">
                     <Icon i="close" />
@@ -155,9 +162,6 @@ function Search({ q }: { q: string }) {
     </form>
   );
 }
-function media(key: string) {
-  return base + (mediaKey.test(key) ? "media/" : "assets/") + key;
-}
 function Heart({ slug, hearts, title }: { slug: string; hearts: number; title: string }) {
   return (
     <button
@@ -204,7 +208,7 @@ export function Library({
                   <span class="rank" aria-label={"Hạng " + s.rank}>
                     {s.rank}
                   </span>
-                  <img src={media(s.cover)} loading="lazy" alt="" />
+                  <StoryImage file={s.cover} />
                   <div>
                     <h3>{s.title}</h3>
                     <p>{s.author}</p>
@@ -232,7 +236,7 @@ function Info({ r, i }: { r: Realm; i: number }) {
           {r.image.startsWith("orb-") ? (
             <i aria-hidden="true" class={"orb " + r.image} />
           ) : (
-            <img class="orb" loading="lazy" src={media(r.image)} alt="" />
+            <StoryImage className="orb" file={r.image} />
           )}
           <span>{String(i + 1).padStart(2, "0")}</span>
           {r.name}

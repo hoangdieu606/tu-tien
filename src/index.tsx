@@ -1,3 +1,4 @@
+import type { Child } from "hono/jsx";
 import { Hono, type Context } from "hono";
 import {
   aliasTarget,
@@ -9,6 +10,9 @@ import {
   type Bindings,
 } from "./db/catalog";
 import { Overview, Missing, Library } from "./views/pages";
+import { imageBase, imageCache } from "./images";
+import { local } from "./session";
+import { PublicSettings } from "./views/image";
 import { hearts } from "./hearts";
 import { admin } from "./admin";
 const base = "/tu-tien";
@@ -60,7 +64,7 @@ site.get("/media/:key", async (c) => {
   const response = new Response(image.body, {
     headers: {
       "Content-Type": image.httpMetadata?.contentType || "application/octet-stream",
-      "Cache-Control": "public, max-age=31536000, immutable",
+      "Cache-Control": imageCache,
       "X-Content-Type-Options": "nosniff",
     },
   });
@@ -72,15 +76,25 @@ site.get("/:slug/chuong/:number", (c) =>
     ? c.redirect(base + "/" + c.req.param("slug"), 301)
     : c.notFound(),
 );
+function publicSettings(c: Context<{ Bindings: Bindings }>) {
+  return {
+    media: imageBase(c.req.url, c.env.IMAGE_ORIGIN),
+    local: local(c),
+    client: c.env.GOOGLE_CLIENT_ID || "",
+  };
+}
 app.on("GET", ["/tu-tien/", "/tu-tien/:slug"], async (c) => {
   const slug = c.req.param("slug");
   const key = new URL(c.req.url);
+  const settings = publicSettings(c);
+  const html = (page: Child) =>
+    c.html(<PublicSettings.Provider value={settings}>{page}</PublicSettings.Provider>);
   let render;
   if (!slug) {
     const q = (c.req.query("q") || "").slice(0, 100);
     const after = (c.req.query("after") || "").slice(0, 80);
     const page = await getStories(c.env.DB, q, after);
-    render = () => c.html(<Library q={q} after={after} {...page} />);
+    render = () => html(<Library q={q} after={after} {...page} />);
     if (q || after) return render();
     // A new story, a changed cover or a new next page invalidates the library.
     key.search =
@@ -92,8 +106,10 @@ app.on("GET", ["/tu-tien/", "/tu-tien/:slug"], async (c) => {
     const guide = await getGuideRow(c.env.DB, slug);
     if (!guide) return oldLink(c, slug, "/");
     key.search = "?timeline=7&guideVersion=" + guide.revision + "&hearts=" + guide.hearts;
-    render = () => c.html(<Overview g={parseGuide(guide)} />);
+    render = () => html(<Overview g={parseGuide(guide)} />);
   }
+  key.searchParams.set("images", settings.media);
+  key.searchParams.set("client", settings.client);
   const cache = caches.default;
   const hit = await cache.match(key.href);
   if (hit) return hit;
@@ -105,6 +121,11 @@ app.on("GET", ["/tu-tien/", "/tu-tien/:slug"], async (c) => {
 app.notFound((c) =>
   c.req.path.startsWith(base + "/api/")
     ? c.json({ error: "Không tìm thấy dữ liệu" }, 404)
-    : c.html(<Missing />, 404),
+    : c.html(
+        <PublicSettings.Provider value={publicSettings(c)}>
+          <Missing />
+        </PublicSettings.Provider>,
+        404,
+      ),
 );
 export default app;

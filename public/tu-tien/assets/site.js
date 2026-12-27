@@ -1,3 +1,13 @@
+// If a public R2 image fails, retry its original Worker URL once.
+function retryImage(img) {
+  if (!(img instanceof HTMLImageElement)) return;
+  const key = /^https:\/\/img\.iqviet\.net\/([a-f0-9-]{36}\.(?:webp|jpg|png))$/.exec(img.src)?.[1];
+  if (key) img.src = "/tu-tien/media/" + key;
+}
+document.addEventListener("error", (event) => retryImage(event.target), true);
+for (const img of document.images) {
+  if (img.complete && !img.naturalWidth) retryImage(img);
+}
 const byId = (id) => document.getElementById(id);
 byId("lookup").onclick = () => {
   const d = byId("searchBox");

@@ -2,12 +2,14 @@ import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { isDeepStrictEqual } from "node:util";
+import { isDeepStrictEqual, stripVTControlCharacters } from "node:util";
 import { experimental_readRawConfig as readConfig } from "wrangler";
 
 const local = "wrangler.jsonc";
 const production = "wrangler.production.jsonc";
 const bucket = "tu-tien-images";
+const imageHost = "img.iqviet.net";
+const imageOrigin = "https://" + imageHost;
 const database = "tu-tien";
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
@@ -57,6 +59,7 @@ export function runWrangler(args, json = false) {
     encoding: "utf8",
     env: { ...process.env, WRANGLER_HIDE_BANNER: "true" },
   });
+  if (json === "text") return stripVTControlCharacters(output);
   if (json) return JSON.parse(output);
 }
 function save(file, data) {
@@ -100,6 +103,8 @@ export function prepare(dir, run = runWrangler) {
   config.d1_databases[0].database_id = id;
   if (existsSync(target)) {
     const old = readConfig({ config: target }).rawConfig;
+    if (old.vars?.IMAGE_ORIGIN === imageOrigin)
+      config.vars = { ...config.vars, IMAGE_ORIGIN: imageOrigin };
     if (!isDeepStrictEqual(old, config))
       throw Error(
         "wrangler.production.jsonc có cấu hình riêng. Hãy kiểm tra hoặc đổi tên tệp này rồi chạy lại. Tệp hiện tại được giữ nguyên.",
@@ -111,9 +116,63 @@ export function prepare(dir, run = runWrangler) {
   console.log("Bước tiếp theo và cấu hình Google có trong docs/cloudflare.md.");
 }
 
+// Read the custom domain status only. DNS and R2 public access are managed in the dashboard.
+export function configureImages(dir, enabled, run = runWrangler) {
+  const target = join(dir, production);
+  if (!existsSync(target))
+    throw Error("Thiếu " + production + ". Chạy npm run cloudflare:prepare trước.");
+  const config = readConfig({ config: target }).rawConfig;
+  if (
+    !isDeepStrictEqual(config, bindings(config)) ||
+    !uuid.test(config.d1_databases[0].database_id) ||
+    (config.vars?.IMAGE_ORIGIN !== undefined && config.vars.IMAGE_ORIGIN !== imageOrigin)
+  ) {
+    throw Error("Cấu hình production khác dự kiến. Đã giữ nguyên tệp.");
+  }
+  if (enabled) {
+    // Wrangler 4.177 prints labelled fields and has no --json for this command.
+    const info = run(
+      ["r2", "bucket", "domain", "get", bucket, "--domain", imageHost, "--config", production],
+      "text",
+    );
+    const fields = Object.fromEntries(
+      [...info.matchAll(/^\s*(\w+):[ \t]*([^\r\n]+)/gm)].map(([, key, value]) => [
+        key,
+        value.trim().toLowerCase(),
+      ]),
+    );
+    if (
+      fields.domain !== imageHost ||
+      fields.enabled !== "yes" ||
+      fields.ownership_status !== "active" ||
+      fields.ssl_status !== "active"
+    ) {
+      throw Error(
+        "Chưa xác nhận được tên miền ảnh và SSL đều Active. Kiểm tra Custom Domains của bucket rồi thử lại.",
+      );
+    }
+  }
+  if (!!config.vars?.IMAGE_ORIGIN !== enabled) {
+    const backup = join(dir, ".wrangler", "backups", "production-" + Date.now() + ".jsonc");
+    mkdirSync(dirname(backup), { recursive: true });
+    copyFileSync(target, backup);
+    console.log("Đã sao lưu cấu hình cũ tại", backup);
+    if (enabled) config.vars = { ...config.vars, IMAGE_ORIGIN: imageOrigin };
+    else {
+      delete config.vars.IMAGE_ORIGIN;
+      if (!Object.keys(config.vars).length) delete config.vars;
+    }
+    save(target, config);
+  }
+  console.log("Đường dẫn ảnh trong", production, enabled ? imageOrigin : "/tu-tien/media/");
+  console.log("Chưa triển khai. Để áp dụng, chạy npx wrangler deploy --config " + production);
+}
+
 if (import.meta.main) {
   try {
-    prepare(process.cwd());
+    if (process.argv[2] === "--images")
+      configureImages(process.cwd(), !process.argv.includes("--off"));
+    else prepare(process.cwd());
   } catch (e) {
     console.error(
       e.status
