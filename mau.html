@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cảnh giới theo chương</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@700&family=Be+Vietnam+Pro:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14203a;--card:#1d2d4f;--line:#3b5080;--text:#e9eefb;--mute:#9fafd0;--jade:#73d6bd;--gold:#eac46f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 'Be Vietnam Pro',sans-serif}
+main{max-width:720px;margin:auto;padding:24px 16px}
+h1,h2,h3{font-family:'Noto Serif',serif;margin:0 0 6px}
+p{color:var(--mute);margin:4px 0}
+button,select,input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 12px}
+button{cursor:pointer}button:disabled{opacity:.4}
+:focus-visible{outline:2px solid var(--gold)}
+nav,form{display:flex;gap:8px;margin:14px 0}
+nav select,form input{flex:1;min-width:0}
+.step{position:relative;border-left:3px solid var(--line);margin-left:8px;padding:12px 0 12px 26px}
+.step::before{content:"";position:absolute;left:-10px;top:18px;width:17px;height:17px;transform:rotate(45deg);background:var(--jade)}
+.step.top::before{background:var(--gold)}
+.step h3{font-size:17px}
+.step h3 small{font:400 13px 'Be Vietnam Pro';color:var(--mute);margin-left:8px}
+.people{display:flex;flex-wrap:wrap;gap:12px}
+.who{width:80px;text-align:center;font-size:13px}
+.av{width:56px;height:56px;margin:auto;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-weight:600;color:#fff}
+.top .av{border-color:var(--gold)}
+.empty{padding:2px 0 2px 26px;font-size:13px}.empty::before{display:none}
+.who.more{display:none}.all .who.more{display:block}.all .plus{display:none}
+.plus{cursor:pointer;background:var(--card)}
+.new{color:var(--jade);display:block}
+body{background:radial-gradient(ellipse at 50% -10%,#3d5599,transparent 60%) var(--bg)}
+h1{font-size:30px;text-align:center}h1+p{text-align:center}
+.step{margin-bottom:10px;border-left:0;background:#1d2d4fcc;border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.step::before{display:none}
+.step.top{border-color:var(--gold);box-shadow:0 0 24px #eac46f40}
+.step.top h3{color:var(--gold)}
+.empty{background:none;border-style:dashed;padding:2px 16px}
+button.who{background:none;border:0;padding:0}button.who:hover .av{transform:translateY(-3px);box-shadow:0 0 12px var(--jade)}
+.av{transition:.2s}
+#path{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;list-style:none;margin:14px 0 0}
+#path li{flex:none;border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:13px}
+#path .done{border-color:var(--jade);color:var(--jade)}
+#path .now{background:var(--gold);border-color:var(--gold);color:#14203a;font-weight:600}
+#path .future{color:var(--mute);opacity:.6}
+dialog{background:var(--card);color:var(--text);border:1px solid var(--gold);border-radius:14px;width:min(340px,90vw)}
+@media(prefers-reduced-motion:reduce){.av{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Vân Hải Tiên Đồ</h1>
+<p>Cảnh giới của các nhân vật xuất hiện trong từng chương. Dữ liệu mẫu hư cấu.</p>
+<ol id="path" aria-label="Hệ thống cảnh giới toàn truyện"></ol>
+<button id="all">Hiện tất cả cảnh giới</button>
+<nav><button id="prev">Chương trước</button><select id="ch" aria-label="Chọn chương"></select><button id="next">Chương sau</button></nav>
+<div id="ladder"></div>
+<h2 id="ct" style="margin-top:28px"></h2>
+<form id="f"><input id="msg" aria-label="Bình luận" placeholder="Bạn nghĩ gì về chương này?"><button>Gửi</button></form>
+<div id="list"></div>
+</main>
+<dialog id="dlg"><h2 id="dn"></h2><p id="dt"></p><form method="dialog"><button>Đóng</button></form></dialog>
+<script>
+const R=["Luyện Khí","Trúc Cơ sơ kỳ","Trúc Cơ trung kỳ","Trúc Cơ hậu kỳ","Trúc Cơ đại viên mãn","Kết Đan sơ kỳ"];
+// Mỗi chương: danh sách nhân vật từng bậc, theo thứ tự R
+const C={
+1:[["Lâm Phong","Triệu Hổ","Tô Uyển"]],
+2:[["Lâm Phong","Triệu Hổ"],["Diệp Thanh"]],
+3:[["Tô Uyển","Triệu Hổ"],["Lâm Phong","Hàn Sương"],["Diệp Thanh"]],
+4:[["Tô Uyển"],["Hàn Sương"],["Lâm Phong","Diệp Thanh"]],
+5:[["Tô Uyển","Triệu Hổ","Lý Thanh","Vương Mộc","Chu Nhi","Đinh Hạo","Bạch Vy","Tần Sơn"],["Mạc Vân"],["Hàn Sương","Diệp Thanh","Lục Trần"],["Lâm Phong"]],
+6:[["Tô Uyển"],[],["Hàn Sương","Lục Trần"],["Lâm Phong"],["Cổ Nguyệt"]],
+7:[[],["Tô Uyển"],["Lục Trần"],["Hàn Sương"],["Lâm Phong","Cổ Nguyệt"]],
+8:[[],[],["Tô Uyển"],["Hàn Sương"],["Cổ Nguyệt"],["Lâm Phong"]]};
+let n=5;const talk={},$=id=>document.getElementById(id);
+const esc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const hue=s=>[...s].reduce((a,c)=>a+c.charCodeAt(0),0)*37%360;
+const open={};let reveal=false;
+const M=["Luyện Khí","Trúc Cơ","Kết Đan","Nguyên Anh","Hóa Thần","Luyện Hư","Hợp Thể","Đại Thừa","Đạp Thiên"];
+function path(){
+ const t=C[n].length-1,now=t==0?0:t<5?1:2;
+ $('path').innerHTML=M.map((m,i)=>`<li class="${i<now?'done':i==now?'now':'future'}">${i+1}. ${i>now&&!reveal?'???':m}</li>`).join('');
+ const e=$('path').children[now];$('path').scrollLeft=e.offsetLeft-$('path').offsetLeft-60;
+ $('all').textContent=reveal?'Ẩn cảnh giới chưa tới':'Hiện tất cả cảnh giới';
+ try{localStorage.setItem('ch',n)}catch{}
+}let low=false;
+const phone=matchMedia('(max-width:480px)');
+function draw(){
+ const d=C[n],prev=C[n-1];
+ path();$('ch').value=n;$('prev').disabled=!C[n-1];$('next').disabled=!C[n+1];
+ const filled=d.map((a,i)=>a.length?i:-1).filter(i=>i>=0),from=filled.slice(-5)[0],limit=phone.matches?4:5;
+ const up=(x,i)=>prev&&prev.slice(0,i).some(a=>a.includes(x));
+ const rank=(x,i)=>x=="Lâm Phong"?0:up(x,i)?1:2;
+ let h='';
+ for(let i=d.length-1;i>=(low?0:from);i--){
+  const names=[...d[i]].sort((a,b)=>rank(a,i)-rank(b,i)),top=i==d.length-1;
+  if(!names.length){h+=`<section class="step empty"><p>${R[i]}: không ai xuất hiện</p></section>`;continue}
+  h+=`<section class="step ${top?'top':''} ${open[i]?'all':''}"><h3>${R[i]}<small>${names.length} người</small></h3><div class="people">${names.map((x,k)=>`<button class="who ${k<limit?'':'more'}" data-name="${x}" data-r="${R[i]}"><div class="av" style="background:hsl(${hue(x)} 45% 38%)">${x.split(' ').map(w=>w[0]).join('')}</div>${x}${up(x,i)?'<span class="new">Vừa đột phá</span>':''}</button>`).join('')}${names.length>limit?`<div class="who plus"><button class="av plus" data-i="${i}" aria-label="Xem thêm nhân vật">+${names.length-limit}</button></div>`:''}</div></section>`;
+ }
+ if(from>0)h+=`<button id="low">${low?'Ẩn':'Xem '+from+''} cảnh giới thấp hơn</button>`;
+ $('ladder').innerHTML=h;
+ $('ct').textContent='Bình luận chương '+n;
+ $('list').innerHTML=(talk[n]||[]).map(t=>`<p>${esc(t)}</p>`).join('')||'<p>Chưa có bình luận. Hãy mở lời trước.</p>';
+}
+const go=k=>{n=k;low=false;for(const i in open)delete open[i];draw()};
+$('ladder').onclick=e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.name){$('dn').textContent=t.dataset.name;$('dt').textContent=t.dataset.r+' ở chương '+n+'. Tóm tắt nhân vật sẽ hiện ở đây.';$('dlg').showModal();return}if(t.id=='low')low=!low;else open[t.dataset.i]=true;draw()};
+phone.onchange=draw;
+$('ch').innerHTML=Object.keys(C).map(k=>`<option value="${k}">Chương ${k}</option>`).join('');
+$('ch').onchange=e=>{go(+e.target.value)};
+$('prev').onclick=()=>{go(n-1)};
+$('next').onclick=()=>{go(n+1)};
+$('f').onsubmit=e=>{e.preventDefault();const t=$('msg').value.trim();if(t){(talk[n]=talk[n]||[]).unshift(t);$('msg').value='';draw()}};
+$('all').onclick=()=>{reveal=!reveal;path()};
+try{const v=+localStorage.getItem('ch');if(C[v])n=v}catch{}
+draw();
+</script>
+</body>
+</html>
