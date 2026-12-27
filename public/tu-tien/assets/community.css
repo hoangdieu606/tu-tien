@@ -751,3 +751,67 @@ details .meter {
   font-size: 17px;
   padding: 0;
 }
+
+/* Shared form dialogs use the same frame and controls as the account menu. */
+:is(#compose, #searchBox) {
+  width: min(94vw, 420px);
+  max-height: 92svh;
+  padding: clamp(16px, 5vw, 24px);
+  background: linear-gradient(160deg, #0c211d, #050f0d);
+  border: 1px solid #065142;
+  border-radius: 24px;
+  color: #eef8f4;
+  box-shadow: 0 18px 50px #0009;
+}
+:is(#compose, #searchBox)::backdrop {
+  background: #020706c9;
+  backdrop-filter: blur(7px);
+}
+:is(#compose, #searchBox) h2 {
+  font: 700 20px/32px var(--serif);
+  color: var(--gold);
+  margin: 0 0 20px;
+}
+:is(#compose, #searchBox) .close {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  background: #051512;
+  border: 1px solid #034a3b;
+  color: #80c6ae;
+  border-radius: 50%;
+}
+#searchBox [role="search"],
+#submitText {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+#submitText label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #bee2d5;
+}
+:is(#compose, #searchBox) :is(input, textarea, select) {
+  background-color: #061512;
+  border: 1px solid #135042;
+  border-radius: 14px;
+  color: #fff6de;
+  padding: 13px 14px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+#compose #proposalStory {
+  padding-right: 40px;
+}
+:is(#compose, #searchBox) :is(input, textarea, select):focus {
+  outline: 2px solid #16bf90;
+  outline-offset: 1px;
+}
+:is(#compose, #searchBox) .primary {
+  border-radius: 14px;
+  background: linear-gradient(110deg, #57dfaf, #dce89b);
+  color: #08251c;
+  min-height: 46px;
+}

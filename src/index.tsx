@@ -109,7 +109,7 @@ app.on("GET", ["/tu-tien/", "/tu-tien/:slug"], async (c) => {
     const guide = await getGuideRow(c.env.DB, slug);
     if (!guide) return oldLink(c, slug, "/");
     key.search =
-      "?timeline=10&guideVersion=" +
+      "?timeline=11&guideVersion=" +
       guide.revision +
       "&hearts=" +
       guide.hearts +

@@ -3,8 +3,8 @@
   src: url(thu-phap/flags.woff2) format("woff2");
   font-display: swap;
 }
-.jade {
-  --bg: #030807;
+:is(.jade, .gold) {
+  --bg: var(--night, #030807);
   --gold: #ffdf91;
   --mute: #b1c6bd;
   --edge: #a4e3c324;
@@ -12,10 +12,24 @@
 }
 .progression {
   background:
-    radial-gradient(ellipse 70% 50% at 18% 22%, rgba(16, 185, 129, 0.22) 0%, transparent 65%),
+    radial-gradient(
+      ellipse 70% 50% at 18% 22%,
+      var(--ambient, rgba(16, 185, 129, 0.22)) 0%,
+      transparent 65%
+    ),
     radial-gradient(ellipse 65% 45% at 84% 26%, rgba(245, 158, 11, 0.16) 0%, transparent 62%),
-    radial-gradient(ellipse 55% 42% at 50% 62%, rgba(52, 211, 153, 0.14) 0%, transparent 68%),
-    linear-gradient(180deg, #020605 0%, #061512 45%, #091d17 72%, #030807 100%);
+    radial-gradient(
+      ellipse 55% 42% at 50% 62%,
+      var(--reflection, rgba(52, 211, 153, 0.14)) 0%,
+      transparent 68%
+    ),
+    linear-gradient(
+      180deg,
+      var(--sky, #020605) 0%,
+      var(--haze, #061512) 45%,
+      var(--mist, #091d17) 72%,
+      var(--night, #030807) 100%
+    );
 }
 
 .silk-banner {
@@ -51,8 +65,8 @@
   border-top: 2px solid #b45309;
 }
 
-.jade .detail,
-.jade dialog {
+:is(.jade, .gold) .detail,
+:is(.jade, .gold) dialog {
   background: linear-gradient(120deg, #0c231c, #071412);
   border-color: #d8cb8740;
 }
@@ -113,7 +127,7 @@
 #infoModal .primary {
   width: 100%;
 }
-.jade {
+:is(.jade, .gold) {
   font:
     400 15px/1.5 "Be Vietnam Pro",
     sans-serif;
@@ -133,7 +147,12 @@
   z-index: -1;
   inset: auto -10% 0;
   height: 200px;
-  background: linear-gradient(transparent, #1075561f 45%, #fbbf2417 65%, #10b98129);
+  background: linear-gradient(
+    transparent,
+    #1075561f 45%,
+    #fbbf2417 65%,
+    var(--chart-accent-41, #10b98129)
+  );
   filter: blur(45px);
   border-radius: 50%;
   animation: mist 18s ease-in-out infinite alternate;
@@ -151,11 +170,11 @@
   top: 102%;
   aspect-ratio: 1;
   border-radius: 50%;
-  color: #4cf4b4;
+  color: var(--spark, #4cf4b4);
   background: currentColor;
   box-shadow:
     0 0 5px currentColor,
-    0 0 13px 2px #10b98199;
+    0 0 13px 2px var(--chart-accent-153, #10b98199);
   animation:
     rise linear infinite,
     shimmer ease-in-out infinite alternate;
@@ -210,9 +229,9 @@
   letter-spacing: normal;
   margin: 0;
   color: transparent;
-  background: linear-gradient(to right, #d1fae5, #fef08a, #a7f3d0);
+  background: linear-gradient(to right, var(--chart-ink, #d1fae5), #fef08a, var(--pale, #a7f3d0));
   background-clip: text;
-  filter: drop-shadow(0 2px 12px #10b98159);
+  filter: drop-shadow(0 2px 12px var(--chart-accent-89, #10b98159));
 }
 .era-controls {
   gap: 6px;
@@ -222,7 +241,7 @@
 }
 .node:hover {
   color: #fef08a;
-  background: #10b98126;
+  background: var(--chart-accent-38, #10b98126);
 }
 #realmTabs {
   overflow: auto hidden;
@@ -230,7 +249,7 @@
   scrollbar-width: none;
   gap: 6px;
   padding: 4px;
-  border: 1px solid #10b9814d;
+  border: 1px solid var(--chart-accent-77, #10b9814d);
   border-radius: 16px;
   background: #030807d9;
   box-shadow: 0 10px 15px -3px #0002;
@@ -241,12 +260,17 @@
   font-size: 13px;
   line-height: 16px;
   font-weight: 500;
-  color: #d1fae5cc;
+  color: var(--chart-ink-204, #d1fae5cc);
   border-radius: 12px;
   padding: 6px 14px;
 }
 .node[aria-selected="true"] {
-  background: linear-gradient(to right, #10b981, #34d399, #facc15);
+  background: linear-gradient(
+    to right,
+    var(--chart-accent, #10b981),
+    var(--chart-light, #34d399),
+    #facc15
+  );
   font-weight: 700;
   color: #0c0a09;
   box-shadow: 0 0 12px #facc1566;
@@ -287,7 +311,7 @@
   fill: none;
 }
 .trail {
-  stroke: #34d3992e;
+  stroke: var(--chart-light-46, #34d3992e);
   stroke-width: 3.5;
 }
 .radiance,
@@ -327,7 +351,7 @@
   transform: translate(-50%, -50%);
   font-size: 11px;
   line-height: 16.5px;
-  color: #d1fae5e6;
+  color: var(--chart-ink-230, #d1fae5e6);
   white-space: nowrap;
   font-weight: 600;
 }
@@ -337,9 +361,9 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  border: 2px solid #34d399;
-  box-shadow: 0 0 12px #34d3998c;
-  background: radial-gradient(circle, #10b98140, transparent 72%);
+  border: 2px solid var(--chart-light, #34d399);
+  box-shadow: 0 0 12px var(--chart-light-140, #34d3998c);
+  background: radial-gradient(circle, var(--chart-accent-64, #10b98140), transparent 72%);
 }
 .dao-ring:after {
   content: "";
@@ -347,14 +371,14 @@
   height: 14px;
   border-radius: 50%;
   filter: blur(1px);
-  background: #34d399cc;
+  background: var(--chart-light-204, #34d399cc);
 }
 .current ~ .stage:not(.peak) .dao-ring {
-  border: 1.5px solid #34d3998c;
+  border: 1.5px solid var(--chart-light-140, #34d3998c);
   box-shadow: none;
 }
 .current ~ .stage:not(.peak) .dao-ring:after {
-  background: #10b98173;
+  background: var(--chart-accent-115, #10b98173);
   width: 12px;
   height: 12px;
 }
@@ -375,14 +399,14 @@
   border: 2.5px solid #fef08a;
   box-shadow:
     0 0 15px #facc15,
-    0 0 30px #10b981e6,
+    0 0 30px var(--chart-accent-230, #10b981e6),
     inset 0 0 12px #fef08acc;
   animation: pulse 2.5s ease-in-out infinite alternate;
 }
 .current .dao-ring:after {
   width: 24px;
   height: 24px;
-  background: linear-gradient(to top right, #6ee7b7, #fef08a);
+  background: linear-gradient(to top right, var(--chart-shine, #6ee7b7), #fef08a);
 }
 .silk-banner {
   font:
@@ -498,7 +522,7 @@
   border: 2.5px solid transparent;
   background:
     linear-gradient(135deg, var(--tone), var(--end, #0f172a)) padding-box,
-    linear-gradient(#6ee7b7d9, #b45309a6) border-box;
+    linear-gradient(var(--chart-shine-217, #6ee7b7d9), #b45309a6) border-box;
   box-shadow: 0 10px 15px -3px #0002;
   color: #ecfdf5;
   border-radius: 50%;
@@ -537,8 +561,8 @@
 }
 .protagonist .portrait {
   background:
-    linear-gradient(135deg, #fbbf24, #10b981, #134e4a) padding-box,
-    linear-gradient(#fef08a, #34d399, #eab308) border-box;
+    linear-gradient(135deg, #fbbf24, var(--chart-accent, #10b981), var(--deep, #134e4a)) padding-box,
+    linear-gradient(#fef08a, var(--chart-light, #34d399), #eab308) border-box;
   color: #fef9c3;
   font-size: 24px;
   box-shadow: 0 0 24px #facc1566;
@@ -555,7 +579,7 @@
 }
 .protagonist .portrait:after {
   inset: -18px;
-  border: 1px dotted #34d39999;
+  border: 1px dotted var(--chart-light-153, #34d39999);
   animation: turn 20s linear infinite reverse;
 }
 .vertical-name {
@@ -571,7 +595,7 @@
     0 0 9px #000e;
   right: calc(100% + 7px);
   text-align: right;
-  color: #d1fae5;
+  color: var(--chart-ink, #d1fae5);
   font-size: 11px;
   font-weight: 500;
   pointer-events: none;
@@ -595,8 +619,8 @@
   font-size: 12px;
   line-height: 16px;
   text-align: center;
-  color: #d1fae5a6;
-  border-top: 1px solid #10b98126;
+  color: var(--chart-ink-166, #d1fae5a6);
+  border-top: 1px solid var(--chart-accent-38, #10b98126);
   background: #030807d9;
   padding: 12px 16px;
 }
@@ -604,7 +628,7 @@
   font-weight: 500;
   color: #fde047;
 }
-.jade .content {
+:is(.jade, .gold) .content {
   max-width: 840px;
   padding: clamp(32px, 5vw, 64px) 0 48px;
 }
@@ -617,7 +641,7 @@
 }
 .counts {
   font-size: 13px;
-  color: #a7f3d0;
+  color: var(--pale, #a7f3d0);
   text-align: center;
   margin: 10px auto 28px;
 }
@@ -634,8 +658,8 @@
 #modalMark .silk-banner {
   margin: 0;
 }
-.jade dialog .primary {
-  background: linear-gradient(90deg, #059669, #10b981, #eab308);
+:is(.jade, .gold) dialog .primary {
+  background: linear-gradient(90deg, #059669, var(--chart-accent, #10b981), #eab308);
 }
 @keyframes mist {
   to {
@@ -835,7 +859,7 @@
     height: calc(var(--rise) + 6px);
     bottom: calc(var(--stem) - 3px);
     background: url("step.svg") center / 100% 100% no-repeat;
-    filter: drop-shadow(0 0 4px #33f0aa);
+    filter: drop-shadow(0 0 4px var(--glow, #33f0aa));
     pointer-events: none;
   }
   .stage.current::before,
@@ -922,7 +946,7 @@
     width: var(--ring);
     height: var(--ring);
     flex: none;
-    background: #09392d;
+    background: var(--ring-fill, #09392d);
     border-width: 1.5px;
   }
   .sky .current .dao-ring {
@@ -1108,4 +1132,91 @@
   #chart .sky .stage .cast {
     gap: 8px 0;
   }
+}
+
+.gold {
+  --ambient: rgba(203, 118, 38, 0.22);
+  --reflection: rgba(255, 190, 83, 0.14);
+  --chart-accent-41: #cb762629;
+  --chart-accent-153: #cb762699;
+  --chart-ink: #ffe7c1;
+  --chart-accent-89: #cb762659;
+  --chart-accent-38: #cb762626;
+  --chart-accent-77: #cb76264d;
+  --chart-ink-204: #ffe7c1cc;
+  --chart-accent: #cb7626;
+  --chart-light: #ffbe53;
+  --chart-light-46: #ffbe532e;
+  --chart-ink-230: #ffe7c1e6;
+  --chart-light-140: #ffbe538c;
+  --chart-accent-64: #cb762640;
+  --chart-light-204: #ffbe53cc;
+  --chart-accent-115: #cb762673;
+  --chart-accent-230: #cb7626e6;
+  --chart-shine: #ffc05d;
+  --chart-shine-217: #ffc05dd9;
+  --chart-light-153: #ffbe5399;
+  --chart-ink-166: #ffe7c1a6;
+  --ring-fill: #512807;
+  --night: #0f0906;
+  --sky: #130c07;
+  --haze: #29160a;
+  --mist: #35200d;
+  --deep: #70300c;
+  --glow: #ffae36;
+  --spark: #ffb34e;
+  --pale: #ffdd97;
+  --edge: #ffc57240;
+  --mute: #d0bda4;
+}
+.gold .progression:before {
+  background: linear-gradient(transparent, #aa520d24, #ffd34d20);
+}
+.gold #realmTabs,
+.gold .chart-caption {
+  background: #150d08e6;
+}
+.gold .node[aria-selected="true"] {
+  background: linear-gradient(105deg, #dc8333, #ffe6a3, #fabb42);
+  box-shadow: 0 0 15px #f59e0b50;
+}
+.gold .energy stop:first-child {
+  stop-color: #c96f22;
+}
+.gold .energy stop:nth-child(2) {
+  stop-color: #ffc361;
+}
+.gold .stage:not(:last-child)::before {
+  filter: sepia(1) saturate(3) drop-shadow(0 0 4px #ffab35);
+}
+.gold .current ~ .stage::before,
+.gold .stage.current::before {
+  filter: sepia(1) saturate(3);
+}
+.gold .detail,
+.gold #infoModal,
+.gold #commentForm {
+  background: linear-gradient(125deg, #281a10, #160f0a);
+  border-color: #b57c3b70;
+}
+.gold .detail p,
+.gold #modalDesc {
+  color: #ead9c3;
+}
+.gold .detail li,
+.gold .detail small,
+.gold #commentCount {
+  background: #ffbd5012;
+  border-color: #ffc17445;
+  color: #ffdb9f;
+}
+.gold #modalRealm,
+.gold #modalFacts b,
+.gold .story-tabs button[aria-selected="false"],
+.gold .comment-actions button:not(.remove) {
+  color: #e6c496;
+}
+.gold #postComment,
+.gold #infoModal .primary {
+  background: linear-gradient(110deg, #ea994a, #ffe198);
 }

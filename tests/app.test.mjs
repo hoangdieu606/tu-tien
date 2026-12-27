@@ -183,6 +183,8 @@ test("Cấp quyền, tạo, sửa, xung đột phiên bản, làm mới cache v�
   assert.equal((await post("guide", g, editor.cookie)).status, 200);
   const data = await read("api/stories/" + g.slug);
   assert.ok((await (await get(g.slug)).text()).includes(g.title));
+  assert.equal(data.theme, "jade");
+  assert.equal((await post("guide", { ...data, theme: "unknown" }, editor.cookie)).status, 400);
   data.title = "Thử nghiệm sửa";
   assert.equal((await post("guide", data, editor.cookie)).status, 200);
   assert.equal((await post("guide", data, admin.cookie)).status, 409);
@@ -788,6 +790,7 @@ test(
           () => document.querySelector("input[name=slug]")?.value === "truyen-thu",
         );
         assert.equal(await p.locator("#fields [name=slug]").evaluate((el) => el.readOnly), true);
+        await p.selectOption("#fields [name=theme]", "gold");
         await p.click('[aria-controls="realms"]');
         await p.selectOption('[aria-label="Chọn đại cảnh giới"]', "3");
         await p.selectOption('[aria-label="Chọn cờ"]', "5");
@@ -798,6 +801,9 @@ test(
         await p.getByText("Đã lưu phiên bản", { exact: false }).waitFor();
         const reader = await browser.newPage({ reducedMotion: "reduce" });
         await reader.goto(base + "truyen-thu");
+        assert.equal(await reader.locator("body").getAttribute("class"), "gold");
+        assert.equal((await read("api/stories/truyen-thu")).theme, "gold");
+        assert.equal((await read(api)).theme, "jade");
         const realm = reader.locator(".detail").nth(3);
         assert.equal(await realm.locator("p").innerText(), "Mô tả thử");
         assert.equal(await realm.locator("li").count(), 3);

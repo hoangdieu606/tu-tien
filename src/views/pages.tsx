@@ -38,6 +38,7 @@ export function Layout({
   description = "",
   slug,
   children,
+  theme = "jade",
   admin = false,
   home = false,
 }: {
@@ -45,6 +46,7 @@ export function Layout({
   description?: string;
   slug?: string;
   children: Child;
+  theme?: "jade" | "gold";
   admin?: boolean;
   home?: boolean;
 }) {
@@ -74,7 +76,7 @@ export function Layout({
           <script type="module" src={base + "assets/hearts.js"}></script>
           {admin && <script type="module" src={base + "assets/admin.js"}></script>}
         </head>
-        <body class={slug ? "jade" : undefined}>
+        <body class={slug ? theme : undefined}>
           <header>
             <div class="wrap bar">
               <a href={base} class="brand">
@@ -194,13 +196,13 @@ export function Layout({
             </dialog>
             <div role="status" id="heartMessage"></div>
           </>
-          <dialog id="searchBox">
+          <dialog id="searchBox" aria-labelledby="searchTitle">
             <form method="dialog">
               <button class="close" aria-label="Đóng">
                 <Icon i="close" />
               </button>
             </form>
-            <h2>Tìm truyện</h2>
+            <h2 id="searchTitle">Tìm truyện</h2>
             <Search q="" />
           </dialog>
         </body>
@@ -377,6 +379,7 @@ export function Overview({ g }: { g: Story }) {
     <Layout
       title={g.title + " – Cảnh giới và hành trình của " + g.hero}
       description={g.intro}
+      theme={g.theme}
       slug={g.slug}
     >
       <section class="progression">

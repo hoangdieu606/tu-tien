@@ -34,6 +34,7 @@ export type Guide = {
   hero: string;
   slug: string;
   author: string;
+  theme?: "jade" | "gold";
   intro: string;
   cover: string;
   realms: Realm[];
@@ -89,7 +90,7 @@ type GuideRow = Omit<Guide, "realms"> & { realms: string; hearts: number; commen
 export function getGuideRow(db: D1Database, slug: string) {
   return db
     .prepare(
-      "SELECT slug,title,hero,author,cover,intro,hearts,revision,realms,comment_count AS commentCount FROM guides WHERE slug=? AND deleted_at IS NULL",
+      "SELECT slug,title,hero,author,cover,intro,theme,hearts,revision,realms,comment_count AS commentCount FROM guides WHERE slug=? AND deleted_at IS NULL",
     )
     .bind(slug)
     .first<GuideRow>();
@@ -119,6 +120,7 @@ export function validGuide(g: Guide) {
     ["admin", "api", "assets", "media"].includes(g.slug)
   )
     return false;
+  if (g.theme !== undefined && g.theme !== "jade" && g.theme !== "gold") return false;
   if (!field(g.title, 120) || !field(g.author, 80) || !field(g.hero, 80) || !field(g.intro, 400))
     return false;
   if (
@@ -210,6 +212,7 @@ export async function saveGuide(db: D1Database, g: Guide, id: number, originalSl
     g.hero,
     g.intro,
     g.cover,
+    g.theme ?? null,
     JSON.stringify(projectCharacters(g.realms)),
     id,
     g.slug,
@@ -218,12 +221,12 @@ export async function saveGuide(db: D1Database, g: Guide, id: number, originalSl
     g.revision === 0
       ? db
           .prepare(
-            `INSERT INTO guides(search_key,title,author,hero,intro,cover,note,realms,updated_by,slug) VALUES (?,?,?,?,?,?,'',?,?,?) ON CONFLICT(slug) DO NOTHING`,
+            `INSERT INTO guides(search_key,title,author,hero,intro,cover,theme,note,realms,updated_by,slug) VALUES (?,?,?,?,?,?,coalesce(?,'jade'),'',?,?,?) ON CONFLICT(slug) DO NOTHING`,
           )
           .bind(...values)
       : db
           .prepare(
-            `UPDATE guides SET search_key=?,title=?,author=?,hero=?,intro=?,cover=?,realms=?,updated_by=?,revision=revision+1,slug=?
+            `UPDATE guides SET search_key=?,title=?,author=?,hero=?,intro=?,cover=?,theme=coalesce(?,theme),realms=?,updated_by=?,revision=revision+1,slug=?
              WHERE slug=? AND revision=? AND deleted_at IS NULL
                AND NOT EXISTS (SELECT 1 FROM guides WHERE slug=? AND slug<>?)`,
           )

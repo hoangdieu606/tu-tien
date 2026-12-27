@@ -274,6 +274,15 @@ function renderStory() {
     });
     validateSlug();
   }
+  const theme = element(element(box, "label", "", "Chủ đề màu"), "select");
+  theme.name = "theme";
+  theme.add(new Option("Xanh ngọc bích (mặc định)", "jade"));
+  theme.add(new Option("Vàng kim / Đồng cổ", "gold"));
+  theme.value = current.theme || "jade";
+  theme.onchange = () => {
+    current.theme = theme.value;
+    changed();
+  };
   field(box, current, "intro", "Giới thiệu", 400);
   picture(box, [current], "cover");
   if (isAdmin && current.revision) {

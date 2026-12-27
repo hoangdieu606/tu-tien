@@ -37,8 +37,8 @@ async function insert(db, g, aliases) {
   const statements = [
     db
       .prepare(
-        `INSERT INTO guides(slug,search_key,title,author,hero,intro,cover,note,realms)
-       VALUES(?,?,?,?,?,?,?,'',?)`,
+        `INSERT INTO guides(slug,search_key,title,author,hero,intro,cover,theme,note,realms)
+       VALUES(?,?,?,?,?,?,?,?,'',?)`,
       )
       .bind(
         g.slug,
@@ -48,6 +48,7 @@ async function insert(db, g, aliases) {
         g.hero,
         g.intro,
         g.cover,
+        g.theme,
         JSON.stringify(g.realms),
       ),
   ];
@@ -132,7 +133,7 @@ export async function transfer(source, target, { apply = false, log = console.lo
     const saved = await getGuide(target.DB, slug);
     if (
       !saved ||
-      ["title", "hero", "author", "intro", "cover", "realms"].some(
+      ["title", "hero", "author", "intro", "cover", "theme", "realms"].some(
         (k) => JSON.stringify(g[k]) !== JSON.stringify(saved[k]),
       )
     )

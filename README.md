@@ -43,6 +43,8 @@ Mở [trang chủ](http://localhost:8787/tu-tien/) hoặc [Phàm Nhân Tu Tiên]
 
 ## Thử biên tập trên máy
 
+Để chọn màu riêng cho từng truyện, áp dụng migration `0011_story_theme.sql`, mở **Biên tập → Truyện → Chủ đề màu**, chọn **Xanh ngọc bích** hoặc **Vàng kim / Đồng cổ** rồi **Lưu và xuất bản**. Truyện cũ và mới mặc định dùng xanh ngọc bích. Các lần đổi màu sau không cần deploy.
+
 Sau khi thiết lập D1, mở terminal thứ hai tại thư mục dự án, chạy:
 
 ```sh
