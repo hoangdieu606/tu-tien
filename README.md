@@ -16,7 +16,7 @@ npm run dev
 Mở [trang chủ](http://localhost:8787/tu-tien/) hoặc [Phàm Nhân Tu Tiên](http://localhost:8787/tu-tien/pham-nhan-tu-tien). Nếu Wrangler chọn cổng khác, thay cổng theo terminal. Dừng bằng Ctrl+C. Các lần tiếp theo chỉ cần `npm run dev`.
 
 - Trang truyện mở sẵn tab **Nguyên Anh**. Chọn tab hoặc dùng hai mũi tên ở đầu trang để chuyển đại cảnh giới. Trên điện thoại, vuốt biểu đồ để di chuyển giữa các cờ. Chạm vòng tròn để xem nhân vật, chạm cờ để xem thông tin về mốc đó.
-- Cờ cuối hiển thị tên cảnh giới tiếng Việt và dòng **★ Đỉnh cao lúc này**. Cảnh giới của Hàn Lập có vòng sáng vàng. Cuộn xuống để xem mô tả đại cảnh giới đang chọn và các tiểu cảnh giới. Số chương, sự kiện và nguồn cũ được giữ trong D1 để đối chiếu.
+- Cờ cuối hiển thị tên cảnh giới tiếng Việt và dòng **★ Đỉnh cao lúc này**. Cảnh giới của Hàn Lập có vòng sáng vàng. Cuộn xuống **Cảnh giới trong Phàm Nhân Tu Tiên** để xem đầy đủ 9 đại cảnh giới từ Luyện Khí đến Độ Kiếp và 31 tiểu cảnh giới. Đổi tab chỉ thay đổi biểu đồ. Số chương, sự kiện và nguồn cũ được giữ trong D1 để đối chiếu.
 - `npm run setup:local` áp dụng migration vào D1 local, sau đó thêm truyện mẫu nếu chưa có. Khi nâng cấp, bước này chỉ bổ sung biểu đồ cho những đại cảnh giới trùng tên chưa có trường `stages`. Dữ liệu 64 chương cũ, các mục đã biên tập và danh sách cờ đã chủ động xóa vẫn được giữ. Nếu Wrangler hỏi xác nhận migration, kiểm tra dòng `Resource location: local` và nhấn Y để tiếp tục trên máy. Trang chương cũ chuyển hướng về trang truyện.
 - `npm run build` kiểm tra kiểu và đóng gói dry-run. `npm test` tự chạy build và thử Worker, D1, cache, phân quyền, R2 với dữ liệu cô lập. Kiểm thử giao diện cần Chromium ở /usr/bin/chromium hoặc biến CHROMIUM_PATH trỏ đến Chrome/Chromium. Nếu thiếu, bộ kiểm thử báo bỏ qua phần trình duyệt.
 
@@ -33,7 +33,7 @@ npm run admin:local
 3. Chọn truyện. Trong **Truyện** bạn có thể sửa thông tin chung và ảnh bìa. Trong **Cảnh giới** chọn đại cảnh giới, sửa mô tả, các tiểu cảnh giới hoặc thêm cờ. Mỗi biểu đồ có tối đa 10 cờ, mỗi cờ có tối đa 4 nhân vật.
 4. Trong **Nhân vật**, bấm **+ Thêm nhân vật**, nhập tên, chọn cảnh giới trong nhóm tab phù hợp rồi bấm **Thêm nhân vật**. Có thể để trống **Thế lực** và **Mô tả** trong **Thông tin thêm**. Hai mục này thay đổi theo từng mốc và được ẩn trên hồ sơ khi để trống.
 5. Chọn một nhân vật để sửa tên, **Đổi ảnh** hoặc **Gỡ ảnh** cho mọi mốc trùng tên trong truyện. Dùng ảnh JPEG, PNG hoặc WebP tối đa 2 MB mà bạn có quyền sử dụng. Khi chưa có ảnh hoặc ảnh lỗi, vòng tròn lấy từ cuối của tên, chẳng hạn Hàn Lập hiện **Lập**. Trên biểu đồ, bấm vòng tròn để xem hồ sơ.
-6. Bấm **Lưu và xuất bản** để ghi thay đổi. Khi chạy trên máy, dữ liệu được lưu ở D1 và R2 local. Bấm **Xem truyện** để kiểm tra. Khi có quyền, bạn cũng có thể sửa trực tiếp từng cờ và bấm bút cạnh tên đại cảnh giới dưới biểu đồ để sửa mô tả và các tiểu cảnh.
+6. Bấm **Lưu và xuất bản** để ghi thay đổi. Khi chạy trên máy, dữ liệu được lưu ở D1 và R2 local. Bấm **Xem truyện** để kiểm tra. Mọi thay đổi đều thực hiện tại **Biên tập** trên thanh điều hướng đầu trang.
 7. Nếu hai người sửa cùng phiên bản, người lưu sau sẽ được báo xung đột. Sao chép phần đang chỉnh rồi tải lại truyện trước khi thử lại.
 
 ## Dữ liệu Phàm Nhân Tu Tiên

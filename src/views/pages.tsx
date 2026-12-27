@@ -8,7 +8,8 @@ const paths = {
   book: "M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21",
   person: "M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0",
   layers: "M2 7l10-5 10 5-10 5-10-5M2 12l10 5 10-5M2 17l10 5 10-5",
-  edit: "M3 21l4-1 13-13a2.8 2.8 0 0 0-4-4L3 16zM14 5l4 4M12 21h9",
+  controls:
+    "M3 7h3m6 0h9M3 17h9m6 0h3M6 7a3 3 0 1 0 6 0a3 3 0 1 0-6 0M12 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0",
   next: "M9 5l7 7-7 7",
   close: "M6 6l12 12M6 18L18 6",
 };
@@ -60,7 +61,6 @@ export function Layout({
           {admin && <link rel="stylesheet" href={base + "assets/admin.css"} />}
           {slug && <link rel="stylesheet" href={base + "assets/timeline.css"} />}
           <script defer src={base + "assets/site.js"}></script>
-          {slug && <script type="module" src={base + "assets/inline-edit.js"}></script>}
           {admin && <script type="module" src={base + "assets/admin.js"}></script>}
         </head>
         <body class={slug ? "jade" : undefined}>
@@ -76,14 +76,14 @@ export function Layout({
               <nav>
                 <a href={base + "?q="}>
                   <Icon i="book" />
-                  Thư viện
+                  <span>Thư viện</span>
                 </a>
                 <button id="lookup" aria-label="Tìm truyện">
                   <Icon i="search" />
                   <span>Tìm truyện</span>
                 </button>
                 <a href={base + "admin"} aria-label="Biên tập">
-                  <Icon i="edit" />
+                  <Icon i="controls" />
                   <span>Biên tập</span>
                 </a>
               </nav>
@@ -169,7 +169,7 @@ function Info({ r, i }: { r: Realm; i: number }) {
         </h3>
         <p>{r.summary}</p>
         {r.levels.length ? (
-          <ul>
+          <ul aria-label="Tiểu cảnh giới">
             {r.levels.map((l) => (
               <li>{l}</li>
             ))}
@@ -192,7 +192,8 @@ export function Overview({ g }: { g: Story }) {
       description={g.intro}
       slug={g.slug}
     >
-      <section class="progression" data-slug={g.slug} data-revision={g.revision}>
+      <section class="progression">
+        <div id="fireflies" aria-hidden="true"></div>
         <div class="era-header">
           <div class="heading">
             <div class="kicker">
@@ -232,7 +233,8 @@ export function Overview({ g }: { g: Story }) {
         </div>
         <Timeline g={g} initial={initial} />
       </section>
-      <div class="wrap content">
+      <section class="wrap content" aria-labelledby="realmTitle">
+        <h2 id="realmTitle">Cảnh giới trong {g.title}</h2>
         <div class="counts">
           {g.majorCount} đại cảnh giới · {g.minorCount} tiểu cảnh giới
         </div>
@@ -241,7 +243,7 @@ export function Overview({ g }: { g: Story }) {
             <Info r={r} i={i} />
           ))}
         </div>
-      </div>
+      </section>
     </Layout>
   );
 }

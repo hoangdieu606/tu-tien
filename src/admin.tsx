@@ -207,8 +207,6 @@ admin.use("*", async (c, next) => {
       .bind(await digest(token))
       .first<Account>());
   if (!user || (user.subject.startsWith("local:") && !local(c))) {
-    if (c.req.method === "GET" && c.req.path === path + "/capabilities")
-      return c.json({ canEdit: false });
     return c.json({ error: "Cần đăng nhập." }, 401);
   }
   const isAdmin =
@@ -218,9 +216,6 @@ admin.use("*", async (c, next) => {
   c.set("isAdmin", isAdmin);
   await next();
 });
-admin.get("/capabilities", (c) =>
-  c.json({ canEdit: c.get("isAdmin") || !!c.get("account").approved }),
-);
 admin.get("/me", async (c) => {
   const u = c.get("account");
   const isAdmin = c.get("isAdmin");

@@ -262,21 +262,6 @@ export function Timeline({ g, initial }: { g: Story; initial: number }) {
           Chạm vào <strong>nhân vật</strong> hoặc <strong>cờ trắng</strong> để xem chi tiết.
         </span>
       </div>
-      <dialog id="quickEdit" aria-labelledby="editHeading">
-        <form id="editForm">
-          <h2 id="editHeading"></h2>
-          <div id="editFields"></div>
-          <p id="editError" role="alert"></p>
-          <div class="editActions">
-            <button type="button" id="cancelEdit">
-              Hủy
-            </button>
-            <button class="primary" id="publish">
-              Lưu thay đổi
-            </button>
-          </div>
-        </form>
-      </dialog>
       <dialog id="infoModal" aria-labelledby="modalTitle">
         <form method="dialog">
           <button class="close" aria-label="Đóng">

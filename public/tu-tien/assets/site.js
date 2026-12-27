@@ -5,52 +5,44 @@ byId("lookup").onclick = () => {
   d.querySelector("input").focus();
 };
 if (byId("chart")) {
-  const dust = document.querySelector(".progression");
-  const particles = Array.from({ length: Math.min(72, Math.floor(innerWidth / 20)) }, () => {
-    const gold = Math.random() > 0.55;
-    return (
-      "radial-gradient(circle at " +
-      Math.random() * 100 +
-      "% " +
-      Math.random() * 100 +
-      "%, " +
-      (gold ? "#fde047" : "#34d399") +
-      ", transparent " +
-      (1 + Math.random() * 4) +
-      "px)"
-    );
-  });
-  dust.style.setProperty("--dust", particles.join(","));
+  // Stagger both the upward drift and the glow so each light moves independently.
+  const lights = byId("fireflies");
+  const count = Math.max(20, Math.min(54, Math.floor(innerWidth / 24)));
+  for (let i = 0; i < count; i++) {
+    const dot = document.createElement("i");
+    const duration = 26 + Math.random() * 32;
+    dot.style.left = Math.random() * 100 + "%";
+    dot.style.width = 2 + Math.random() * 3.5 + "px";
+    dot.style.setProperty("--drift", (Math.random() - 0.5) * 110 + "px");
+    dot.style.animationDuration = duration + "s," + (1.5 + Math.random() * 2) + "s";
+    dot.style.animationDelay = -(i / count) * duration + "s," + -Math.random() * 5 + "s";
+    lights.append(dot);
+  }
+  new IntersectionObserver(([entry]) => {
+    lights.classList.toggle("paused", !entry.isIntersecting);
+  }).observe(lights);
   const nodes = [...byId("realmTabs").querySelectorAll(".node")];
-  const details = document.querySelectorAll(".detail");
   const panels = document.querySelectorAll(".sky");
   const tabs = byId("realmTabs");
   const scroll = byId("scroll");
   const chart = byId("chart");
   const modal = byId("infoModal");
-  // Preserve the selected tab and scroll position when an edit reloads the page.
-  const saved = history.state?.chart;
-  if (saved) history.replaceState({ ...history.state, chart: null }, "");
-  let restore = saved;
-  let active = nodes[saved?.index]
-    ? saved.index
-    : nodes.findIndex((b) => b.getAttribute("aria-selected") === "true");
+  const initial = nodes.findIndex((b) => b.getAttribute("aria-selected") === "true");
+  let active = initial;
   function align() {
     const tab = nodes[active];
     tabs.scrollLeft = tab.offsetLeft + (tab.offsetWidth - tabs.clientWidth) / 2;
     const panel = panels[active];
     const focus = panel.querySelector(".current .protagonist") || panel.querySelector(".stage");
     const box = focus.getBoundingClientRect();
-    scroll.scrollLeft =
-      restore?.left ?? scroll.scrollLeft + box.left + box.width / 2 - scroll.clientWidth / 2;
+    scroll.scrollLeft = scroll.scrollLeft + box.left + box.width / 2 - scroll.clientWidth / 2;
   }
   function select(i) {
-    if (i !== active) restore = null;
     active = i;
     nodes.forEach((b, j) => {
       b.setAttribute("aria-selected", String(i === j));
       b.tabIndex = i === j ? 0 : -1;
-      details[j].hidden = panels[j].hidden = i !== j;
+      panels[j].hidden = i !== j;
     });
     byId("prev").disabled = i === 0;
     byId("next").disabled = i === nodes.length - 1;
@@ -80,15 +72,8 @@ if (byId("chart")) {
     }
   });
   resize.observe(scroll);
-  document.fonts.ready.then(() => {
-    align();
-    if (saved && saved.index === active) {
-      scroll.scrollLeft = saved.left;
-      window.scrollTo(0, saved.top);
-      restore = null;
-    }
-  });
-  select(active);
+  document.fonts.ready.then(align);
+  select(initial);
 
   // A failed or still-loading image leaves the last word of the name in place.
   for (const img of chart.querySelectorAll(".portrait img")) {
