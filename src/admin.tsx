@@ -58,6 +58,9 @@ admin.get("/", (c) =>
         <section id="workspace" hidden>
           <div class="bookPicker">
             <select id="choose" aria-label="Chọn truyện"></select>
+            <button id="importStory" type="button" hidden>
+              Nhập từ AI
+            </button>
             <a id="view" target="_blank" rel="noopener">
               Xem truyện ↗
             </a>
@@ -92,6 +95,47 @@ admin.get("/", (c) =>
               </button>
             </div>
           </form>
+          <dialog id="aiDialog" aria-labelledby="aiTitle">
+            <form id="aiForm">
+              <h2 id="aiTitle">Nhập truyện từ AI</h2>
+              <section>
+                <h3>1. Lấy prompt</h3>
+                <p id="promptFor"></p>
+                <button type="button" id="copyPrompt">
+                  Sao chép prompt
+                </button>
+                <span id="copyResult" role="status"></span>
+                <details id="promptDetails">
+                  <summary>Xem prompt</summary>
+                  <textarea id="promptText" aria-label="Prompt cho AI" readonly></textarea>
+                </details>
+              </section>
+              <section>
+                <h3>
+                  <label for="aiData">2. Dán JSON từ AI</label>
+                </h3>
+                <textarea
+                  id="aiData"
+                  required
+                  spellcheck={false}
+                  placeholder="Dán toàn bộ câu trả lời dạng JSON vào đây"
+                ></textarea>
+                <p id="aiPreview" role="status"></p>
+                <p>
+                  Nội dung sẽ thay phần chữ và các cảnh giới trong bản nháp mới. Hãy đối chiếu với
+                  nguyên tác trước khi xuất bản.
+                </p>
+              </section>
+              <div class="actions">
+                <button type="button" id="cancelImport">
+                  Đóng
+                </button>
+                <button class="primary" id="applyImport" disabled>
+                  Điền vào bản nháp
+                </button>
+              </div>
+            </form>
+          </dialog>
           <dialog id="addPerson" aria-labelledby="addTitle">
             <form id="personForm">
               <h2 id="addTitle">Thêm nhân vật</h2>

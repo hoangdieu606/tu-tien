@@ -1,4 +1,5 @@
 import { request, uploadImage } from "./editor-api.js";
+import { parseStory, slugify, storyPrompt } from "./story-import.js";
 const el = (id) => document.getElementById(id);
 const root = "/tu-tien/";
 const config = document.querySelector(".editing").dataset;
@@ -81,6 +82,7 @@ function updateState() {
 function busy(value) {
   guideForm.inert = value;
   el("choose").disabled = value;
+  el("importStory").disabled = value;
 }
 function show(id) {
   for (const tab of tabs) {
@@ -196,13 +198,31 @@ function renderStory() {
   const box = el("fields");
   box.replaceChildren();
   const grid = element(box, "div", "pair");
-  field(grid, current, "title", "Tên truyện", 120);
+  const title = field(grid, current, "title", "Tên truyện", 120);
   field(grid, current, "author", "Tác giả", 80);
   field(grid, current, "hero", "Nhân vật chính", 80);
   const slug = field(grid, current, "slug", "Đường dẫn", 80);
   slug.readOnly = !!current.revision;
   slug.pattern = "[a-z0-9]+(-[a-z0-9]+)*";
   slug.placeholder = "ten-truyen";
+  if (!current.revision) {
+    function validateSlug() {
+      const reserved = ["admin", "api", "assets", "media"].includes(slug.value);
+      const duplicate = slug.value && [...el("choose").options].some((o) => o.value === slug.value);
+      slug.setCustomValidity(
+        reserved || duplicate ? "Đường dẫn đã được sử dụng. Hãy chọn đường dẫn khác." : "",
+      );
+    }
+    title.addEventListener("input", () => {
+      if (!customSlug) current.slug = slug.value = slugify(title.value);
+      validateSlug();
+    });
+    slug.addEventListener("input", () => {
+      customSlug = !!slug.value && slug.value !== slugify(title.value);
+      validateSlug();
+    });
+    validateSlug();
+  }
   field(box, current, "intro", "Giới thiệu", 400);
   picture(box, [current], "cover");
   const extra = element(box, "details");
@@ -465,10 +485,95 @@ function addPerson(activeRealm, activeFlag) {
 el("newPerson").onclick = () => addPerson();
 el("cancelPerson").onclick = () => el("addPerson").close();
 
+let customSlug = false;
+const aiDialog = el("aiDialog");
+const aiData = el("aiData");
+const preview = el("aiPreview");
+const apply = el("applyImport");
+el("importStory").onclick = () => {
+  if (current.revision) return;
+  el("promptText").value = storyPrompt(current);
+  el("promptFor").textContent = current.title.trim()
+    ? "Gửi prompt về “" + current.title.trim() + "” cho AI bạn đang dùng."
+    : "Thay [TÊN TRUYỆN] bằng tên bạn muốn rồi gửi prompt cho AI.";
+  el("copyResult").textContent = "";
+  el("promptDetails").open = false;
+  aiDialog.showModal();
+};
+el("copyPrompt").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(el("promptText").value);
+    el("copyResult").textContent = "Đã sao chép";
+  } catch {
+    el("promptDetails").open = true;
+    el("promptText").select();
+    el("copyResult").textContent = "Hãy sao chép đoạn đã chọn.";
+  }
+};
+el("cancelImport").onclick = () => aiDialog.close();
+function readDraft() {
+  const data = parseStory(aiData.value);
+  const slug = customSlug ? current.slug : slugify(data.title);
+  const draft = { ...data, slug, revision: 0, cover: current.cover };
+  if (new Blob([JSON.stringify(draft)]).size > 200000)
+    throw Error("Dữ liệu vượt 200 KB. Hãy rút gọn các mô tả.");
+  return draft;
+}
+aiData.oninput = () => {
+  apply.disabled = true;
+  preview.textContent = "";
+  if (!aiData.value.trim()) return;
+  try {
+    const draft = readDraft();
+    const cast = new Set(
+      draft.realms.flatMap((r) => r.stages.flatMap((s) => s.characters.map((c) => c.name))),
+    );
+    const levels = draft.realms.reduce((n, r) => n + r.levels.length, 0);
+    preview.textContent =
+      draft.title +
+      " · " +
+      draft.realms.length +
+      " đại cảnh giới · " +
+      levels +
+      " tiểu cảnh giới · " +
+      cast.size +
+      " nhân vật.";
+    if (!cast.has(draft.hero)) preview.textContent += " Chưa thấy " + draft.hero + " trên biểu đồ.";
+    preview.className = "valid";
+    apply.disabled = false;
+  } catch (e) {
+    preview.className = "error";
+    preview.textContent = e.message;
+  }
+};
+el("aiForm").onsubmit = (event) => {
+  event.preventDefault();
+  if (current.revision || apply.disabled) return;
+  const draft = readDraft();
+  if (
+    (["title", "author", "hero", "intro", "note"].some(
+      (key) => current[key].trim() && current[key].trim() !== draft[key],
+    ) ||
+      current.realms.some(
+        (r) => r.name || r.summary || r.stages?.length || r.levels.length || r.image !== "orb-0",
+      )) &&
+    !confirm("Thay nội dung đã nhập trong bản nháp này bằng dữ liệu từ AI?")
+  )
+    return;
+  current = draft;
+  realmIndex = flagIndex = 0;
+  person = null;
+  aiDialog.close();
+  changed();
+  render();
+  show("fields");
+  message("Đã điền bản nháp. Kiểm tra các tab trước khi lưu và xuất bản.");
+};
 function render() {
   renderStory();
   renderRealm();
   renderPerson();
+  el("importStory").hidden = !!current.revision;
   el("view").hidden = !current.revision;
   el("view").href = root + current.slug;
   updateState();
@@ -542,6 +647,9 @@ async function load() {
         note: "",
         realms: [blank()],
       };
+    customSlug = false;
+    aiData.value = "";
+    aiData.oninput();
     dirty = !current.revision;
     realmIndex = flagIndex = 0;
     person = null;

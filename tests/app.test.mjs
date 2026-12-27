@@ -4,6 +4,8 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { Miniflare } from "miniflare";
 import { chromium } from "playwright-core";
 import { seed } from "../scripts/seed.mjs";
+import { parseStory, slugify, storyPrompt } from "../public/tu-tien/assets/story-import.js";
+import draft from "../docs/truyen-mau.json" with { type: "json" };
 import { guide } from "../data/pham-nhan-tu-tien.mjs";
 import { createHash, randomBytes } from "node:crypto";
 
@@ -94,6 +96,31 @@ test("Nâng cấp, tìm truyện và chuyển URL cũ", async () => {
   }
   assert.deepEqual((await read("api/stories?q=xyz")).items, []);
   assert.equal((await db.prepare("PRAGMA foreign_key_check").all()).results.length, 0);
+});
+test("Trang chủ là thư viện, không phụ thuộc truyện mặc định", async () => {
+  const home = await (await get("")).text();
+  assert.ok(home.includes('href="/tu-tien/' + guide.slug + '"'));
+  assert.ok(home.includes('href="https://iqviet.net/tu-tien/"'));
+  assert.ok(home.includes("Danh sách truyện"));
+  assert.doesNotMatch(home, /id="chart"|noindex/);
+  assert.match(await (await get("?q=xyz")).text(), /Không tìm thấy truyện phù hợp/);
+  assert.ok((await (await get("?q=pham+nhan")).text()).includes(guide.title));
+});
+test("Tên đường dẫn tiếng Việt và kiểm tra JSON từ AI", () => {
+  assert.equal(slugify("  ĐẠO   Tu–Tiên...bộ   2! "), "dao-tu-tien-bo-2");
+  assert.equal(slugify("Đặng".normalize("NFD")), "dang");
+  assert.equal(slugify("a ".repeat(60)).length, 79);
+  assert.match(storyPrompt(draft), /Đường Đến Vân Đài/);
+  const source = structuredClone(draft);
+  const asStory = () => parseStory(JSON.stringify(source));
+  assert.equal(asStory().realms[0].stages[1].characters[0].faction, "");
+  source.realms[0].levels = ["Một", "Một"];
+  assert.throws(asStory, /Trùng tiểu cảnh/);
+  source.realms[0].levels = [];
+  source.realms[0].stages[0].characters = Array(5).fill({ name: "A" });
+  assert.throws(asStory, /0 đến 4/);
+  assert.throws(() => parseStory("{}"), /Tên truyện/);
+  assert.throws(() => parseStory("sai JSON"), /JSON chưa hợp lệ/);
 });
 test("Cả chín mốc và 31 tiểu cảnh giới hiển thị công khai", async () => {
   const g = await read(api);
@@ -224,13 +251,18 @@ test(
           await p.goto(base);
           const header = await p.locator("header").boundingBox();
           assert.equal(header.y, 0);
-          assert.ok(header.height <= (await p.locator(".progression").boundingBox()).y);
+          assert.ok(header.height <= (await p.locator(".shelf").boundingBox()).y);
+          assert.ok((await p.locator(".book").count()) >= 1);
+          assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width);
           assert.equal(await p.locator("header nav span:visible").count(), 3);
           await p.click("#lookup");
           await p.fill("dialog input", "pham nhan");
           await p.click("#searchBox .primary");
           await p.click(".book");
           await p.waitForURL("**/" + guide.slug);
+          const storyHeader = await p.locator("header").boundingBox();
+          assert.equal(storyHeader.y, 0);
+          assert.ok(storyHeader.height <= (await p.locator(".progression").boundingBox()).y);
           assert.equal(await p.locator(".node").count(), 9);
           await p.evaluate(() => document.fonts.ready);
           assert.equal(
@@ -299,7 +331,7 @@ test(
           reducedMotion: "no-preference",
         });
         p.setDefaultTimeout(4000);
-        await p.goto(base);
+        await p.goto(base + guide.slug);
         const dots = p.locator("#fireflies i");
         assert.equal(await dots.count(), 20);
         const dot = dots.nth(12);
@@ -444,6 +476,62 @@ test(
           await p.close();
         },
       );
+      await t.test("Tạo truyện từ prompt, duyệt bản nháp và cập nhật thư viện", async () => {
+        const p = await browser.newPage({ viewport: { width: 360, height: 800 } });
+        p.setDefaultTimeout(5000);
+        const { ticket } = await issue("admin");
+        await p.goto(base + "admin");
+        await p.fill("input[name=ticket]", ticket);
+        await p.click("#local button");
+        await p.locator("#view").waitFor();
+        assert.equal(await p.isVisible("#importStory"), false);
+        await p.selectOption("#choose", "");
+        await p.locator("#importStory").waitFor();
+        const title = p.locator("#fields [name=title]");
+        const slug = p.locator("#fields [name=slug]");
+        await title.fill(guide.title);
+        assert.equal(await slug.inputValue(), guide.slug);
+        assert.equal(await slug.evaluate((el) => el.validity.valid), false);
+        await slug.fill("duong-dan-rieng");
+        await title.fill("Truyện mới");
+        assert.equal(await slug.inputValue(), "duong-dan-rieng");
+        await slug.fill("");
+        await title.fill(draft.title);
+        assert.equal(await slug.inputValue(), "duong-den-van-dai");
+        await p.click("#importStory");
+        assert.ok((await p.inputValue("#promptText")).includes(draft.title));
+        await p.fill("#aiData", "{}");
+        assert.equal(await p.isDisabled("#applyImport"), true);
+        const json = JSON.stringify({
+          ...draft,
+          revision: 1,
+          slug: guide.slug,
+          cover: "https://example.com/",
+        });
+        await p.fill("#aiData", "```json\n" + json + "\n```");
+        assert.match(await p.innerText("#aiPreview"), /2 đại cảnh giới.*2 nhân vật/);
+        await p.click("#applyImport");
+        assert.equal(await p.inputValue("#fields [name=hero]"), draft.hero);
+        assert.equal(await slug.inputValue(), "duong-den-van-dai");
+        assert.equal((await get("duong-den-van-dai")).status, 404);
+        await p.click('[aria-controls="portraits"]');
+        assert.equal(await p.inputValue("#who"), draft.hero);
+        await p.click("#save");
+        await p.getByText("Đã lưu phiên bản 1", { exact: false }).waitFor();
+        assert.equal(await p.isVisible("#importStory"), false);
+        await p.click('[aria-controls="fields"]');
+        assert.equal(await slug.evaluate((el) => el.readOnly), true);
+        await p.goto(base);
+        await p.locator('.book[href$="duong-den-van-dai"]').click();
+        assert.equal(await p.innerText("#realmTitle"), "Cảnh giới trong " + draft.title);
+        assert.equal(await p.locator(".detail").count(), 2);
+        assert.equal(await p.locator(".sky:visible .char-node").count(), 2);
+        assert.equal((await read(api)).title, guide.title);
+        const created = await read("api/stories/duong-den-van-dai");
+        assert.equal(created.cover, "van-hai.webp");
+        assert.equal(created.revision, 1);
+        await p.close();
+      });
       await t.test("Biên tập qua form với ảnh mới", async () => {
         const p = await browser.newPage({ viewport: { width: 390, height: 850 } });
         p.setDefaultTimeout(5000);

@@ -1,6 +1,6 @@
 # Tu Tiên
 
-Tra cứu hệ thống cảnh giới và hành trình đột phá của nhân vật chính theo **từng bộ truyện**. Trang đầu mở ngay Phàm Nhân Tu Tiên. Thư viện cho phép tìm theo tên có hoặc không dấu và mở các bộ truyện khác.
+Tra cứu hệ thống cảnh giới và hành trình đột phá của nhân vật chính theo **từng bộ truyện**. Trang chủ hiển thị thư viện. Tìm theo tên có hoặc không dấu rồi chọn truyện để xem biểu đồ và hệ thống cảnh giới.
 
 ## Nâng cấp hoặc chạy lần đầu
 
@@ -35,6 +35,13 @@ npm run admin:local
 5. Chọn một nhân vật để sửa tên, **Đổi ảnh** hoặc **Gỡ ảnh** cho mọi mốc trùng tên trong truyện. Dùng ảnh JPEG, PNG hoặc WebP tối đa 2 MB mà bạn có quyền sử dụng. Khi chưa có ảnh hoặc ảnh lỗi, vòng tròn lấy từ cuối của tên, chẳng hạn Hàn Lập hiện **Lập**. Trên biểu đồ, bấm vòng tròn để xem hồ sơ.
 6. Bấm **Lưu và xuất bản** để ghi thay đổi. Khi chạy trên máy, dữ liệu được lưu ở D1 và R2 local. Bấm **Xem truyện** để kiểm tra. Mọi thay đổi đều thực hiện tại **Biên tập** trên thanh điều hướng đầu trang.
 7. Nếu hai người sửa cùng phiên bản, người lưu sau sẽ được báo xung đột. Sao chép phần đang chỉnh rồi tải lại truyện trước khi thử lại.
+
+## Thêm truyện bằng dữ liệu AI
+
+1. Vào **Biên tập** và chọn **+ Thêm truyện mới** trong danh sách truyện. Gõ tên để tự tạo đường dẫn. Ví dụ, “Đường Đến Vân Đài” thành `duong-den-van-dai`. Bạn có thể sửa đường dẫn trước lần lưu đầu tiên. Nếu muốn tạo lại tự động, xóa nội dung ô đường dẫn rồi sửa tên truyện.
+2. Điền thêm tác giả và nhân vật chính nếu biết để tránh nhầm tác phẩm. Bấm **Nhập từ AI → Sao chép prompt**. Dán vào công cụ AI bạn chọn. Khi chưa nhập tên, thay `[TÊN TRUYỆN]` trong prompt. Cung cấp tài liệu đối chiếu nếu AI thiếu thông tin.
+3. Sao chép toàn bộ kết quả JSON vào **Dán JSON từ AI**. Có thể thử với [truyện mẫu hư cấu](docs/truyen-mau.json). Nếu có lỗi, gửi lại thông báo lỗi cho AI và yêu cầu trả lại toàn bộ JSON đã sửa. Trang không gọi dịch vụ AI và không cần khóa API.
+4. Kiểm tra tên truyện và số lượng các mục. Bấm **Điền vào bản nháp** để xem hoặc sửa trong ba tab. Bản nháp nằm trong trình duyệt, có thể mất khi tải lại trang. Ảnh bìa được giữ, ảnh nhân vật có thể thêm sau. Kiểm tra nguồn, các mốc và nhân vật trước khi bấm **Lưu và xuất bản**. Website kiểm tra cấu trúc, không xác minh sự kiện trong truyện.
 
 ## Dữ liệu Phàm Nhân Tu Tiên
 

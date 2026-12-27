@@ -485,3 +485,66 @@ header {
     padding-inline: 7px;
   }
 }
+#importStory {
+  height: 46px;
+  color: var(--gold);
+  border-color: #e3c17b66;
+}
+#aiDialog {
+  width: min(94%, 550px);
+  max-height: 92svh;
+  background: #0c211c;
+  padding: clamp(17px, 4vw, 28px);
+}
+#aiForm,
+#aiForm section {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+#aiForm section {
+  padding-block: 12px;
+  border-bottom: 1px solid var(--edge);
+}
+#aiForm h3,
+#aiForm h3 label {
+  font:
+    600 16px "Be Vietnam Pro",
+    sans-serif;
+  color: #b3efd1;
+}
+#aiForm p,
+#copyResult {
+  font-size: 13px;
+  color: #c5d6cf;
+  overflow-wrap: anywhere;
+}
+#aiForm :is(p, span):empty {
+  display: none;
+}
+#aiForm textarea {
+  font: 14px/1.5 monospace;
+  height: 140px;
+}
+#aiForm summary {
+  color: var(--jade);
+  font-size: 13px;
+}
+#promptText {
+  margin-top: 10px;
+}
+#aiForm #aiPreview.valid,
+#copyResult {
+  color: var(--jade);
+}
+#aiForm #aiPreview.error {
+  color: #ffb5a0;
+}
+#applyImport:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#aiForm .actions {
+  flex-wrap: wrap;
+  gap: 8px;
+}

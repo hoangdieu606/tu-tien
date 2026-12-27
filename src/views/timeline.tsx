@@ -161,11 +161,13 @@ function StageMarker({
 
 function Sky({
   realm,
+  labels,
   hero,
   index,
   selected,
 }: {
   realm: Realm;
+  labels?: Record<string, string>;
   hero: string;
   index: number;
   selected: boolean;
@@ -237,7 +239,7 @@ function Sky({
       {stages.map((stage, i) => (
         <StageMarker
           stage={stage}
-          caption={captions[realm.name]?.[stage.name]}
+          caption={labels?.[stage.name]}
           hero={hero}
           x={points[i].x}
           y={points[i].y}
@@ -254,7 +256,13 @@ export function Timeline({ g, initial }: { g: Story; initial: number }) {
     <div id="chart">
       <div id="scroll">
         {g.realms.map((realm, index) => (
-          <Sky index={index} selected={index === initial} realm={realm} hero={g.hero} />
+          <Sky
+            index={index}
+            selected={index === initial}
+            realm={realm}
+            hero={g.hero}
+            labels={g.slug === "pham-nhan-tu-tien" ? captions[realm.name] : undefined}
+          />
         ))}
       </div>
       <div class="chart-caption">

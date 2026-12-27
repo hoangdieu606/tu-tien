@@ -1,0 +1,36 @@
+{
+  "title": "Đường Đến Vân Đài",
+  "author": "Tác giả hư cấu",
+  "hero": "An Nhiên",
+  "intro": "Truyện mẫu hư cấu để thử nhập dữ liệu. An Nhiên tập dẫn khí trên đường lên Vân Đài.",
+  "note": "Dữ liệu minh họa, không phải thông tin về một truyện có thật.",
+  "realms": [
+    {
+      "name": "Dẫn Khí",
+      "summary": "Người tu luyện học cách cảm nhận linh khí rồi dẫn khí qua kinh mạch.",
+      "levels": ["Sơ kỳ", "Hậu kỳ"],
+      "stages": [
+        {
+          "name": "Dẫn Khí Sơ",
+          "info": "Lần đầu An Nhiên cảm nhận được linh khí.",
+          "characters": [
+            { "name": "An Nhiên", "faction": "Vân Đài", "desc": "Đệ tử vừa nhập môn." }
+          ]
+        },
+        {
+          "name": "Dẫn Khí Hậu",
+          "characters": [{ "name": "Lâm Vũ" }]
+        }
+      ]
+    },
+    {
+      "name": "Ngưng Vân",
+      "summary": "Linh khí tích tụ thành mây mỏng trong đan điền.",
+      "levels": [],
+      "stages": [
+        { "name": "Dẫn Khí Hậu", "characters": [{ "name": "Lâm Vũ" }] },
+        { "name": "Ngưng Vân", "characters": [{ "name": "An Nhiên" }] }
+      ]
+    }
+  ]
+}

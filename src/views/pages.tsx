@@ -34,12 +34,14 @@ export function Layout({
   slug,
   children,
   admin = false,
+  home = false,
 }: {
   title: string;
   description?: string;
   slug?: string;
   children: Child;
   admin?: boolean;
+  home?: boolean;
 }) {
   return (
     <>
@@ -50,8 +52,8 @@ export function Layout({
           <meta name="viewport" content="width=device-width,initial-scale=1" />
           <title>{title} · Tu Tiên</title>
           <meta name="description" content={description} />
-          {slug ? (
-            <link rel="canonical" href={"https://iqviet.net" + base + slug} />
+          {slug || home ? (
+            <link rel="canonical" href={"https://iqviet.net" + base + (slug || "")} />
           ) : (
             <meta name="robots" content="noindex" />
           )}
@@ -74,7 +76,7 @@ export function Layout({
                 Tu Tiên
               </a>
               <nav>
-                <a href={base + "?q="}>
+                <a href={base}>
                   <Icon i="book" />
                   <span>Thư viện</span>
                 </a>
@@ -124,33 +126,44 @@ function media(key: string) {
 }
 export function Library({
   q,
+  after,
   items,
   next,
-}: { q: string } & Awaited<ReturnType<typeof getStories>>) {
+}: { q: string; after: string } & Awaited<ReturnType<typeof getStories>>) {
   return (
-    <Layout title="Thư viện">
-      <div class="wrap library">
-        <h1>Thư viện</h1>
-        <Search q={q} />
-        {items.map((s) => (
-          <a class="book" href={base + s.slug}>
-            <img src={media(s.cover)} alt="" />
-            <div>
-              <h2>{s.title}</h2>
-              <p>
-                {s.author} · {s.count} đại cảnh giới
-              </p>
-            </div>
-            <Icon i="next" />
-          </a>
-        ))}
-        {!items.length && (
-          <p>
-            Không tìm thấy truyện. <a href={base + "?q="}>Xem tất cả</a>
-          </p>
-        )}
-        {next && <a href={base + "?" + new URLSearchParams({ q, after: next })}>Xem thêm</a>}
-      </div>
+    <Layout
+      title="Thư viện truyện tu tiên"
+      description="Tra cứu hệ thống cảnh giới, tiểu cảnh giới và hành trình đột phá của nhân vật chính trong từng bộ truyện tu tiên."
+      home={!q && !after && items.length > 0}
+    >
+      <section class="shelf">
+        <div class="shelfHero">
+          <h1>Thư viện truyện tu tiên</h1>
+          <p>Tra cứu cảnh giới và hành trình đột phá của nhân vật.</p>
+          <Search q={q} />
+        </div>
+        <div class="wrap catalog">
+          <div class="catalogHead">
+            <h2>{q ? "Kết quả tìm kiếm" : "Danh sách truyện"}</h2>
+            {(q || after) && <a href={base}>Xem tất cả</a>}
+          </div>
+          {items.map((s) => (
+            <a class="book" href={base + s.slug}>
+              <img src={media(s.cover)} loading="lazy" alt="" />
+              <div>
+                <h3>{s.title}</h3>
+                <p>{s.author}</p>
+                <small>
+                  {s.hero} · {s.count} đại cảnh giới
+                </small>
+              </div>
+              <Icon i="next" />
+            </a>
+          ))}
+          {!items.length && <p>{q ? "Không tìm thấy truyện phù hợp." : "Chưa có truyện nào."}</p>}
+          {next && <a href={base + "?" + new URLSearchParams({ q, after: next })}>Xem thêm</a>}
+        </div>
+      </section>
     </Layout>
   );
 }

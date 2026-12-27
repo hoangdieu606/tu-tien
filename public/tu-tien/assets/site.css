@@ -236,13 +236,91 @@ dialog,
   max-width: 850px;
   padding: 36px 0 80px;
 }
+.shelf {
+  min-height: calc(100svh - 68px);
+  background: #050f0e;
+}
+.shelfHero {
+  text-align: center;
+  padding: clamp(42px, 7vw, 100px) 5% clamp(48px, 7vw, 100px);
+  background:
+    linear-gradient(#04151350, #04151388 65%, #050f0e),
+    url(van-hai.webp) center 48% / cover;
+}
+.shelfHero h1 {
+  font:
+    700 clamp(26px, 4.6vw, 54px)/1.25 "Playfair Display",
+    var(--serif);
+  color: #fff1c9;
+  text-shadow: 0 2px 15px #000;
+  text-wrap: balance;
+  letter-spacing: -0.025em;
+  margin: 0 0 10px;
+}
+.shelfHero p {
+  color: #e0f6ef;
+  text-shadow: 0 2px 8px #000;
+  text-wrap: balance;
+}
+.shelfHero [role="search"] {
+  max-width: 560px;
+  background: #041412f0;
+  border: 1px solid #fae0a36e;
+  border-radius: 14px;
+  padding: 5px;
+  margin: 25px auto 0;
+  gap: 4px;
+  box-shadow: 0 8px 28px #0003;
+}
+.shelfHero input {
+  background: none;
+  border: 0;
+}
+.shelfHero input::placeholder {
+  color: #b3c7c1;
+}
+.shelfHero .primary {
+  background: #ffdf99;
+}
+.catalog {
+  max-width: 850px;
+  padding: 12px 0 64px;
+}
+.catalogHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.catalogHead h2 {
+  font-size: clamp(19px, 3.5vw, 26px);
+}
+.catalogHead a {
+  font-size: 13px;
+}
 .book {
   margin: 14px 0;
   gap: 22px;
+  padding: 18px;
+  background: linear-gradient(110deg, #102a23, #091a17);
+  border-color: #d6c99d38;
+}
+.book:hover {
+  border-color: #e9c87b9c;
+}
+.book h3 {
+  font-size: clamp(17px, 3vw, 24px);
+}
+.book p {
+  margin: 4px 0 8px;
+}
+.book small {
+  color: #99e0c8;
+  font-size: 13px;
 }
 .book img {
   width: 140px;
-  aspect-ratio: 1.4;
+  aspect-ratio: 1.35;
   object-fit: cover;
   object-position: 73%;
   border-radius: 9px;
@@ -346,6 +424,10 @@ textarea {
   .book img {
     width: 70px;
     aspect-ratio: 0.8;
+  }
+  .book small {
+    display: block;
+    font-size: 12px;
   }
   .book p {
     font-size: 12px;

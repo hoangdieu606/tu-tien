@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { featured, getGuide, getStories, mediaKey, type Bindings } from "./db/catalog";
+import { getGuide, getStories, mediaKey, type Bindings } from "./db/catalog";
 import { Overview, Missing, Library } from "./views/pages";
 import { admin } from "./admin";
 const base = "/tu-tien";
@@ -8,7 +8,9 @@ app.use("*", async (c, next) => {
   const path = c.req.path;
   if (path === base) return c.redirect(base + "/", 308);
   if (!path.startsWith(base + "/"))
-    return new URL(c.req.url).hostname === "iqviet.net" ? fetch(c.req.raw) : c.text("Not Found", 404);
+    return new URL(c.req.url).hostname === "iqviet.net"
+      ? fetch(c.req.raw)
+      : c.text("Not Found", 404);
   c.header("X-Content-Type-Options", "nosniff");
   c.header("X-Frame-Options", "DENY");
   await next();
@@ -47,20 +49,31 @@ site.get("/:slug/chuong/:number", (c) =>
     : c.notFound(),
 );
 app.on("GET", ["/tu-tien/", "/tu-tien/:slug"], async (c) => {
-  const slug = c.req.param("slug") || featured;
-  if (!c.req.param("slug") && (c.req.query("q") !== undefined || c.req.query("after") !== undefined)) {
-    const q = (c.req.query("q") || "").slice(0, 100);
-    return c.html(<Library q={q} {...await getStories(c.env.DB, q, c.req.query("after") || "")} />);
-  }
-  const guide = await getGuide(c.env.DB, slug);
-  if (!guide) return c.notFound();
-  // Use the current revision to prevent stale HTML in every cache location after edits.
+  const slug = c.req.param("slug");
   const key = new URL(c.req.url);
-  key.search = "?timeline=5&guideVersion=" + guide.revision;
+  let render;
+  if (!slug) {
+    const q = (c.req.query("q") || "").slice(0, 100);
+    const after = (c.req.query("after") || "").slice(0, 80);
+    const page = await getStories(c.env.DB, q, after);
+    render = () => c.html(<Library q={q} after={after} {...page} />);
+    if (q || after) return render();
+    // A new story, a changed cover or a new next page invalidates the library.
+    key.search =
+      "?library=1&items=" +
+      page.items.map((s) => s.slug + "." + s.revision).join(",") +
+      "&next=" +
+      !!page.next;
+  } else {
+    const guide = await getGuide(c.env.DB, slug);
+    if (!guide) return c.notFound();
+    key.search = "?timeline=6&guideVersion=" + guide.revision;
+    render = () => c.html(<Overview g={guide} />);
+  }
   const cache = caches.default;
   const hit = await cache.match(key.href);
   if (hit) return hit;
-  const response = await c.html(<Overview g={guide} />);
+  const response = await render();
   response.headers.set("Cache-Control", "public, max-age=0, s-maxage=300");
   c.executionCtx.waitUntil(cache.put(key.href, response.clone()));
   return response;

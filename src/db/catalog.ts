@@ -37,7 +37,6 @@ export type Guide = {
   realms: Realm[];
   revision: number;
 };
-export const featured = "pham-nhan-tu-tien";
 export const normalize = (s: string) =>
   s
     .normalize("NFD")
@@ -49,7 +48,7 @@ export const normalize = (s: string) =>
 export async function getStories(db: D1Database, q: string, after: string) {
   const { results } = await db
     .prepare(
-      `SELECT slug,title,hero,author,cover,json_array_length(realms) count FROM guides
+      `SELECT slug,title,hero,author,cover,revision,json_array_length(realms) count FROM guides
  WHERE slug>? AND instr(search_key,?)>0 ORDER BY slug LIMIT 21`,
     )
     .bind(after, normalize(q))
@@ -60,6 +59,7 @@ export async function getStories(db: D1Database, q: string, after: string) {
       author: string;
       cover: string;
       count: number;
+      revision: number;
     }>();
   return { items: results.slice(0, 20), next: results.length > 20 ? results[19].slug : null };
 }
