@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hàn Lập — Tiến Độ Đại Cảnh Giới (Phàm Nhân Tu Tiên)</title>
+    <!-- Tải Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tải Google Fonts: Be Vietnam Pro, Playfair Display, Ma Shan Zheng & Noto Serif SC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@600;700;900&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+
+    <style>
+        /* Cưỡng chế nền tối Deep Jade-Obsidian — tuyệt đối không rơi về nền trắng */
+        html, body {
+            background-color: #030807 !important;
+            color: #f4f1ea;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            font-family: 'Be Vietnam Pro', sans-serif;
+            overflow-x: hidden;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        .font-title {
+            font-family: 'Playfair Display', 'Be Vietnam Pro', serif;
+        }
+
+        .font-calligraphy {
+            font-family: 'Ma Shan Zheng', 'Noto Serif SC', serif;
+        }
+
+        /* Nền cực quang Ngọc Bích & Hoàng Kim huyền ảo */
+        .jade-obsidian-bg {
+            background:
+                radial-gradient(ellipse 70% 50% at 18% 22%, rgba(16, 185, 129, 0.22) 0%, transparent 65%),
+                radial-gradient(ellipse 65% 45% at 84% 26%, rgba(245, 158, 11, 0.16) 0%, transparent 62%),
+                radial-gradient(ellipse 55% 42% at 50% 62%, rgba(52, 211, 153, 0.14) 0%, transparent 68%),
+                linear-gradient(180deg, #020605 0%, #061512 45%, #091d17 72%, #030807 100%);
+        }
+
+        /* Hiệu ứng sương mực trôi nhẹ */
+        @keyframes mistDrift {
+            0% { transform: translateX(-4%) translateY(0); opacity: 0.22; }
+            50% { transform: translateX(4%) translateY(-10px); opacity: 0.36; }
+            100% { transform: translateX(-4%) translateY(0); opacity: 0.22; }
+        }
+
+        @keyframes mistDriftReverse {
+            0% { transform: translateX(4%) translateY(0); opacity: 0.18; }
+            50% { transform: translateX(-4%) translateY(8px); opacity: 0.3; }
+            100% { transform: translateX(4%) translateY(0); opacity: 0.18; }
+        }
+
+        .mist-1 { animation: mistDrift 18s ease-in-out infinite; }
+        .mist-2 { animation: mistDriftReverse 24s ease-in-out infinite; }
+
+        /* Thanh Tab 1 hàng cuộn ngang gọn gàng */
+        .tabs-row {
+            display: flex;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            white-space: nowrap;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+            -webkit-overflow-scrolling: touch;
+            scroll-behavior: smooth;
+        }
+        .tabs-row::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* Dải cờ trắng thư pháp dọc cổ điển */
+        .silk-banner {
+            position: relative;
+            background: linear-gradient(180deg,
+                rgba(255, 254, 248, 0.98) 0%,
+                rgba(241, 248, 244, 0.95) 75%,
+                rgba(220, 240, 230, 0.0) 100%);
+            clip-path: polygon(0% 0%, 100% 0%, 96% 85%, 82% 96%, 68% 89%, 52% 100%, 35% 88%, 18% 97%, 4% 84%);
+            writing-mode: vertical-rl;
+            text-orientation: upright;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.65);
+            transition: all 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+            border-top: 2px solid rgba(180, 140, 40, 0.72);
+        }
+
+        .silk-banner.active-banner {
+            background: linear-gradient(180deg,
+                #fffef2 0%,
+                #fef08a 58%,
+                rgba(250, 204, 21, 0.0) 100%);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.7), 0 0 24px rgba(250, 204, 21, 0.5);
+            border-top: 2.5px solid #d97706;
+            transform: scale(1.07);
+        }
+
+        .silk-banner.peak-banner {
+            background: linear-gradient(180deg,
+                #fffdf2 0%,
+                #fde68a 65%,
+                rgba(245, 158, 11, 0.0) 100%);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65), 0 0 18px rgba(245, 158, 11, 0.36);
+            border-top: 2px solid #b45309;
+        }
+
+        /* Tên nhân vật tiếng Việt viết dọc từng từ — đặt thông minh trái / phải */
+        .vertical-vi-name {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            line-height: 1.08;
+            letter-spacing: 0.015em;
+            white-space: nowrap;
+            pointer-events: none;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.98), 0 0 9px rgba(0, 0, 0, 0.9);
+        }
+
+        .vertical-vi-name.label-left {
+            right: calc(100% + 7px);
+            text-align: right;
+            align-items: flex-end;
+        }
+
+        .vertical-vi-name.label-right {
+            left: calc(100% + 7px);
+            text-align: left;
+            align-items: flex-start;
+        }
+
+        /* Vòng tròn Đạo Vòng trên đường sét */
+        .dao-ring {
+            position: relative;
+            border-radius: 9999px;
+            border: 1.5px solid rgba(52, 211, 153, 0.55);
+            background: radial-gradient(circle, rgba(16, 185, 129, 0.25) 0%, transparent 72%);
+            transition: all 0.3s ease;
+        }
+
+        .dao-ring.active-ring {
+            border: 2.5px solid #fef08a;
+            box-shadow:
+                0 0 15px #facc15,
+                0 0 30px rgba(16, 185, 129, 0.9),
+                inset 0 0 12px rgba(254, 240, 138, 0.8);
+            animation: pulseJadeGold 2.5s ease-in-out infinite;
+        }
+
+        .dao-ring.passed-ring {
+            border: 2px solid #34d399;
+            box-shadow: 0 0 12px rgba(52, 211, 153, 0.55);
+        }
+
+        .dao-ring.peak-ring {
+            border: 2px solid rgba(251, 191, 36, 0.95);
+            box-shadow: 0 0 18px rgba(245, 158, 11, 0.55);
+        }
+
+        @keyframes pulseJadeGold {
+            0%, 100% { transform: scale(1); filter: brightness(1); }
+            50% { transform: scale(1.08); filter: brightness(1.22); }
+        }
+
+        /* Hào quang kép xoay quanh Hàn Lập */
+        @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes spinReverse {
+            from { transform: rotate(360deg); }
+            to { transform: rotate(0deg); }
+        }
+
+        .aura-spinner-gold { animation: spinSlow 14s linear infinite; }
+        .aura-spinner-jade { animation: spinReverse 20s linear infinite; }
+
+        /* Hiệu ứng xuất hiện mượt khi đổi Tab */
+        @keyframes fadeUpNode {
+            from { opacity: 0; transform: translate(-50%, -44%) scale(0.96); }
+            to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        }
+
+        .node-enter {
+            animation: fadeUpNode 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Đường sét năng lượng SVG */
+        .energy-path-bg {
+            stroke: rgba(52, 211, 153, 0.18);
+            stroke-width: 3.5;
+            fill: none;
+        }
+
+        .energy-path-glow {
+            stroke: url(#qiGradient);
+            stroke-width: 6.5;
+            fill: none;
+            filter: url(#lightning-glow);
+        }
+
+        .energy-path-core {
+            stroke: #fefce8;
+            stroke-width: 2;
+            fill: none;
+        }
+
+        /* Hover nhân vật */
+        .char-node {
+            transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.24s ease;
+        }
+        .char-node:hover {
+            transform: translateY(-5px) scale(1.08);
+            filter: brightness(1.16);
+            z-index: 60 !important;
+        }
+
+        /* Khoảng đệm ngang an toàn 7% hai bên */
+        .chart-viewport {
+            padding: 0 7%;
+        }
+
+        /* Thanh cuộn ngang biểu đồ */
+        .timeline-scroll::-webkit-scrollbar { height: 6px; }
+        .timeline-scroll::-webkit-scrollbar-track { background: #030807; border-radius: 9999px; }
+        .timeline-scroll::-webkit-scrollbar-thumb { background: rgba(16, 185, 129, 0.5); border-radius: 9999px; }
+        .timeline-scroll::-webkit-scrollbar-thumb:hover { background: rgba(250, 204, 21, 0.85); }
+    </style>
+</head>
+<body class="jade-obsidian-bg relative flex flex-col justify-between">
+
+    <!-- Canvas hạt linh khí vàng & ngọc bích toàn màn hình -->
+    <canvas id="particleCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-10"></canvas>
+
+    <!-- Lớp sương mực ngọc bích trôi nhẹ phía dưới -->
+    <div class="fixed bottom-0 left-0 right-0 h-56 pointer-events-none z-0 overflow-hidden">
+        <div class="mist-1 absolute -bottom-10 -left-24 w-[125%] h-48 rounded-full bg-gradient-to-t from-emerald-500/20 via-teal-700/10 to-transparent blur-3xl"></div>
+        <div class="mist-2 absolute bottom-4 -right-24 w-[125%] h-40 rounded-full bg-gradient-to-t from-amber-400/15 via-emerald-600/10 to-transparent blur-2xl"></div>
+    </div>
+
+    <!-- Header nhỏ gọn + Thanh Tab 1 hàng cuộn ngang -->
+    <header class="relative z-30 w-full px-4 sm:px-6 pt-5 pb-2 flex flex-col items-center gap-3 max-w-[1600px] mx-auto">
+        <div class="w-full flex flex-col lg:flex-row items-center justify-between gap-3">
+            <!-- Tiêu đề -->
+            <div class="text-center lg:text-left shrink-0">
+                <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full border border-emerald-400/35 bg-emerald-950/60 text-emerald-300 text-[10px] tracking-[0.16em] uppercase mb-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-yellow-300 animate-pulse"></span>
+                    Tiến Độ Đại Cảnh Giới
+                </div>
+                <h1 class="font-title text-xl sm:text-2xl md:text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-emerald-100 via-yellow-200 to-emerald-200 drop-shadow-[0_2px_12px_rgba(16,185,129,0.35)]">
+                    Hàn Lập · Phàm Nhân Tu Tiên
+                </h1>
+            </div>
+
+            <!-- Thanh Tab 1 hàng + nút Trước / Tiếp -->
+            <div class="flex items-center gap-1.5 max-w-full w-full lg:w-auto justify-center">
+                <button id="prevEraBtn" type="button" title="Cảnh giới trước"
+                        class="shrink-0 w-8 h-8 rounded-xl border border-emerald-500/35 bg-[#061411]/90 text-emerald-200 hover:bg-emerald-500/20 hover:border-yellow-300/60 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center transition-all text-sm">
+                    ←
+                </button>
+
+                <nav id="realmTabs" class="tabs-row gap-1.5 p-1 rounded-2xl bg-[#030807]/85 border border-emerald-500/30 shadow-lg max-w-full">
+                    <!-- Render bằng JavaScript -->
+                </nav>
+
+                <button id="nextEraBtn" type="button" title="Cảnh giới tiếp theo"
+                        class="shrink-0 w-8 h-8 rounded-xl border border-emerald-500/35 bg-[#061411]/90 text-emerald-200 hover:bg-emerald-500/20 hover:border-yellow-300/60 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center transition-all text-sm">
+                    →
+                </button>
+            </div>
+        </div>
+
+        <!-- Badge Đỉnh cao lúc này -->
+        <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full border border-amber-400/40 bg-[#061411]/90 text-xs sm:text-sm text-amber-100 shadow-md">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+            <span class="text-emerald-200/90">Đỉnh cao lúc này:</span>
+            <strong id="ceilingText" class="text-yellow-300 font-semibold">Nguyên Anh Hậu Kỳ</strong>
+        </div>
+    </header>
+
+    <!-- Khu vực chính: Biểu đồ Tiến Độ động với padding 0 7% -->
+    <main class="chart-viewport relative z-20 flex-1 flex items-center justify-center w-full overflow-x-auto timeline-scroll py-6">
+        <div class="relative min-w-[1180px] w-full max-w-[1480px] h-[600px] mx-auto select-none">
+
+            <!-- SVG Đường năng lượng sét vàng - ngọc bích -->
+            <svg id="energySvg" viewBox="0 0 1200 600" class="absolute inset-0 w-full h-full pointer-events-none z-10" preserveAspectRatio="none">
+                <defs>
+                    <linearGradient id="qiGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#10b981" />
+                        <stop offset="48%" stop-color="#34d399" />
+                        <stop offset="78%" stop-color="#fde047" />
+                        <stop offset="100%" stop-color="#f59e0b" />
+                    </linearGradient>
+                    <filter id="lightning-glow" x="-20%" y="-20%" width="140%" height="140%">
+                        <feGaussianBlur stdDeviation="4" result="blur1" />
+                        <feGaussianBlur stdDeviation="9" result="blur2" />
+                        <feMerge>
+                            <feMergeNode in="blur2" />
+                            <feMergeNode in="blur1" />
+                            <feMergeNode in="SourceGraphic" />
+                        </feMerge>
+                    </filter>
+                </defs>
+                <path id="pathBg" class="energy-path-bg" d="" />
+                <path id="pathGlow" class="energy-path-glow" d="" />
+                <path id="pathCore" class="energy-path-core" d="" />
+            </svg>
+
+            <!-- Container chứa các mốc cảnh giới & avatar nhân vật -->
+            <div id="timelineNodes" class="relative w-full h-full z-20">
+                <!-- Render bằng JavaScript -->
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Footer ngắn gọn -->
+    <footer class="relative z-30 w-full px-4 py-3 text-center text-xs text-emerald-100/65 border-t border-emerald-500/15 bg-[#030807]/85">
+        Nhấp vào từng <span class="text-yellow-300 font-medium">vòng tròn nhân vật</span> hoặc <span class="text-yellow-300 font-medium">cờ trắng</span> để xem thông tin chi tiết cảnh giới, pháp bảo & công pháp.
+    </footer>
+
+    <!-- Modal Glassmorphism tối sang trọng -->
+    <div id="infoModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-md transition-opacity duration-200">
+        <div id="modalCard" class="relative w-full max-w-md rounded-2xl border border-emerald-400/40 bg-[#071814]/90 backdrop-blur-xl p-6 shadow-[0_0_55px_rgba(0,0,0,0.9),0_0_25px_rgba(16,185,129,0.2)] transform scale-95 transition-transform duration-200">
+            <button id="modalCloseBtn" type="button" class="absolute top-4 right-4 w-8 h-8 rounded-full border border-emerald-400/35 bg-emerald-500/10 text-emerald-200 hover:bg-yellow-400/20 hover:border-yellow-300 hover:text-yellow-200 flex items-center justify-center transition-colors">
+                ✕
+            </button>
+
+            <div class="flex items-center gap-4 mb-4">
+                <div class="w-16 h-16 rounded-full border-2 border-yellow-300/85 shadow-[0_0_18px_rgba(250,204,21,0.35)] shrink-0 bg-[#030807] flex items-center justify-center">
+                    <span id="modalMonogram" class="font-calligraphy text-2xl font-bold text-yellow-200"></span>
+                </div>
+                <div>
+                    <span id="modalBadge" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 mb-1"></span>
+                    <h2 id="modalTitle" class="font-title text-xl sm:text-2xl font-bold text-yellow-100"></h2>
+                    <p id="modalSub" class="text-xs text-emerald-300/90 mt-0.5"></p>
+                </div>
+            </div>
+
+            <div class="h-px w-full bg-gradient-to-r from-transparent via-emerald-400/40 to-transparent my-4"></div>
+
+            <div class="space-y-3 text-sm text-emerald-50/95 leading-relaxed">
+                <div class="p-3 rounded-xl bg-[#030807]/70 border border-emerald-500/25">
+                    <strong class="text-yellow-300 block text-[11px] uppercase tracking-wider mb-1">Cảnh giới / Thế lực</strong>
+                    <span id="modalFaction"></span>
+                </div>
+                <div class="p-3 rounded-xl bg-[#030807]/70 border border-emerald-500/25">
+                    <strong class="text-emerald-300 block text-[11px] uppercase tracking-wider mb-1">Vai trò & Pháp bảo / Công pháp</strong>
+                    <span id="modalRole"></span>
+                </div>
+                <p id="modalDesc" class="text-xs sm:text-sm text-emerald-100/90 pt-1 leading-relaxed"></p>
+            </div>
+
+            <div class="mt-6 flex justify-end">
+                <button id="modalConfirmBtn" type="button" class="px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 via-emerald-500 to-yellow-500 text-stone-950 font-bold text-sm hover:brightness-110 transition-all shadow-lg">
+                    Đóng
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Dữ liệu đầy đủ 8 Đại Cảnh Giới theo đúng trần chiến lực (Power Ceiling)
+            const eras = [
+                {
+                    id: 'luyen-khi',
+                    tabName: 'Luyện Khí',
+                    peak: 'Trúc Cơ',
+                    nodes: [
+                        {
+                            name: 'Phàm Nhân',
+                            hanzi: '炼气',
+                            subLabel: 'Sơ nhập tiên đồ',
+                            x: 18, y: 70,
+                            realmInfo: 'Khởi đầu từ sơn thôn bình thường, bước vào Thất Huyền Môn tầm sư học đạo.',
+                            characters: [
+                                {
+                                    name: 'Mặc Đại Phu',
+                                    monogram: 'Mặc',
+                                    labelSide: 'right',
+                                    role: 'Người dẫn lối • Trường Xuân Công',
+                                    faction: 'Thần Thủ Cốc (Thất Huyền Môn)',
+                                    desc: 'Truyền thụ Trường Xuân Công cho Hàn Lập nhưng mưu đồ đoạt xá, mở ra cánh cửa bước vào tu tiên giới.',
+                                    color: 'from-emerald-900 to-stone-950', ox: 0, oy: -94, size: 54
+                                }
+                            ]
+                        },
+                        {
+                            name: 'Luyện Khí',
+                            hanzi: '炼气',
+                            subLabel: 'Luyện Khí Kỳ',
+                            x: 50, y: 52,
+                            isHeroNode: true,
+                            realmInfo: 'Mốc hiện tại: Cảm ứng linh khí, tích lũy tài nguyên nhờ Chưởng Thiên Bình.',
+                            characters: [
+                                {
+                                    name: 'Hàn Lập',
+                                    monogram: 'Hàn',
+                                    labelSide: 'left',
+                                    isHero: true,
+                                    role: 'Mốc Hiện Tại • Chưởng Thiên Bình',
+                                    faction: 'Thất Huyền Môn → Hoàng Phong Cốc',
+                                    desc: 'Sở hữu Chưởng Thiên Bình thúc chín linh dược, vượt qua âm mưu Mặc Đại Phu và chính thức nhập môn tu tiên.',
+                                    color: 'from-amber-400 via-emerald-500 to-teal-900', ox: -42, oy: -108, size: 76
+                                },
+                                {
+                                    name: 'Lệ Phi Vũ',
+                                    monogram: 'Lệ',
+                                    labelSide: 'right',
+                                    role: 'Tri kỷ • Trát Long Châm',
+                                    faction: 'Thất Huyền Môn',
+                                    desc: 'Tính tình hào sảng, trọng nghĩa khí. Hàn Lập thường mượn tên Lệ Phi Vũ khi hành tẩu giang hồ.',
+                                    color: 'from-stone-600 to-slate-900', ox: 48, oy: -86, size: 52
+                                }
+                            ]
+                        },
+                        {
+                            name: 'Trúc Cơ',
+                            hanzi: '筑基',
+                            subLabel: 'Đỉnh cao lúc này',
+                            x: 82, y: 32,
+                            isPeak: true,
+                            realmInfo: 'Đỉnh cao lúc này: Tiền bối Trúc Cơ uy quyền tuyệt đối trong mắt đệ tử Luyện Khí.',
+                            characters: [
+                                {
+                                    name: 'Lý Hóa Nguyên',
+                                    monogram: 'Lý',
+                                    labelSide: 'left',
+                                    role: 'Đỉnh cao lúc này • Tiền bối',
+                                    faction: 'Hoàng Phong Cốc',
+                                    desc: 'Vị sư phụ tương lai của Hàn Lập tại Hoàng Phong Cốc, tu vi vượt xa hoàn toàn tầng lớp Luyện Khí.',
+                                    color: 'from-amber-700 to-stone-950', ox: 0, oy: -96, size: 58
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    id: 'truc-co',
+                    tabName: 'Trúc Cơ',
+                    peak: 'Nguyên Anh',
+                    nodes: [
+                        {
+                            name: 'Luyện Khí',
+                            hanzi: '炼气',
+                            subLabel: 'Luyện Khí',
+                            x: 13, y: 72,
+                            realmInfo: 'Ký ức thời phàm trần và những bước chân đầu tiên.',
+                            characters: [
+                                {
+                                    name: 'Lệ Phi Vũ',
+                                    monogram: 'Lệ',
+                                    labelSide: 'right',
+                                    role: 'Tri kỷ chốn phàm trần',
+                                    faction: 'Thất Huyền Môn',
+                                    desc: 'Người bạn sâu đậm nhất thời niên thiếu của Hàn Lập.',
+                                    color: 'from-stone-600 to-slate-900', ox: 0, oy: -88, size: 52
+                                }
+                            ]
+                        },
+                        {
+                            name: 'Trúc Cơ',
+                            hanzi: '筑基',
+                            subLabel: 'Trúc Cơ Kỳ',
+                            x: 36, y: 60,
+                            isHeroNode: true,
+                            realmInfo: 'Mốc hiện tại: Sống sót qua Huyết Sắc Cấm Địa, thành công Trúc Cơ.',
+                            characters: [
+                                {
+                                    name: 'Hàn Lập',
+                                    monogram: 'Hàn',
+                                    labelSide: 'left',
+                                    isHero: true,
+                                    role: 'Mốc Hiện Tại • Thanh Nguyên Kiếm Quyết',
+                                    faction: 'Hoàng Phong Cốc',
+                                    desc: 'Dùng linh dược nghìn năm luyện Trúc Cơ Đan, chính thức bái Lý Hóa Nguyên làm sư phụ.',
+                                    color: 'from-amber-400 via-emerald-500 to-teal-900', ox: -40, oy: -108, size: 76
+                                },
+                                {
+                                    name: 'Nam Cung Uyển',
+                                    monogram: 'Uyển',
+                                    labelSide: 'right',
+                                    role: 'Đạo lữ • Chu Tước Hoàn',
+                                    faction: 'Yểm Nguyệt Tông',
+                                    desc: 'Gặp gỡ Hàn Lập tại Huyết Sắc Cấm Địa, mở ra mối nhân duyên sâu đậm nhất đời tu tiên.',
+                                    color: 'from-rose-400/80 to-emerald-900', ox: 48, oy: -86, size: 54
+                                }
+                            ]
+                        },
+                        {
+                            name: 'Kết Đan',
+                            hanzi: '结丹',
+                            subLabel: 'Kết Đan',
+                            x: 60, y: 46,
+                            realmInfo: 'Các trưởng lão Kết Đan Kỳ trụ cột của Hoàng Phong Cốc.',
+                            characters: [
+                                {
+                                    name: 'Lý Hóa Nguyên',
+                                    monogram: 'Lý',
+                                    labelSide: 'left',
+                                    role: 'Sư phụ • Chân Hỏa Đan',
+                                    faction: 'Hoàng Phong Cốc',
+                                    desc: 'Chân nhân Kết Đan Kỳ, bảo hộ Hàn Lập trước khi Ma Đạo xâm lấn Việt Quốc.',
+                                    color: 'from-amber-700 to-stone-950', ox: -38, oy: -92, size: 54
+                                },
+                                {
+                                    name: 'Lôi Vạn Hạc',
+                                    monogram: 'Lôi',
+                                    labelSide: 'right',
+                                    role: 'Sư bá trong tông môn',
+                                    faction: 'Hoàng Phong Cốc',
+                                    desc: 'Bậc tiền bối thẳng thắn, nhiều lần trao đổi tài nguyên với Hàn Lập.',
+                                    color: 'from-cyan-800 to-slate-900', ox: 38, oy: -92, size: 54
+                                }
+                            ]
+                        },
+                        {
+                            name: 'Nguyên Anh',
+                            hanzi: '元婴',
+                            subLabel: 'Đỉnh cao lúc này',
+                            x: 84, y: 31,
+                            isPeak: true,
+                            realmInfo: 'Đỉnh cao lúc này: Lão tổ trấn phái của Hoàng Phong Cốc.',
+                            characters: [
+                                {
+                                    name: 'Lệnh Hồ Lão Tổ',
+                                    monogram: 'Hồ',
+                                    labelSide: 'left',
+                                    role: 'Đỉnh cao lúc này • Lão tổ',
+                                    faction: 'Hoàng Phong Cốc',
+                                    desc: 'Thái Thượng Trưởng Lão Nguyên Anh Kỳ, chỗ dựa tối cao của Hoàng Phong Cốc tại Việt Quốc.',
+                                    color: 'from-yellow-600 to-amber-950', ox: 0, oy: -96, size: 58
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    id: 'ket-dan',
+                    tabName: 'Kết Đan',
+                    peak: 'Nguyên Anh',
+                    nodes: [
+                        {
+                            name: 'Trúc Cơ',
+                            hanzi: '筑基',
+                            subLabel: 'Trúc Cơ',
+                            x: 13, y: 72,
+                            realmInfo: 'Hồng nhan xuất chúng tại Loạn Tinh Hải.',
+                            characters: [
+                                {
+                                    name: 'Tử Linh',
+                                    monogram: 'Tử',
+                                    labelSide: 'right',
+                                    role: 'Đệ nhất mỹ nhân Loạn Tinh Hải',
+                                    faction: 'Diệu Âm Môn',
+                                    desc: 'Sở hữu dung mạo tuyệt thế và tâm tư thông tuệ, kết giao sâu đậm với Hàn Lập.',
+                                    color: 'from-purple-500/80 to-slate-900', ox: 0, oy: -88, size: 52
+                                }
+                            ]
+                        },
+                        {
+                            name: 'Kết Đan',
+                            hanzi: '结丹',
+                            subLabel: 'Kết Đan Kỳ',
+                            x: 36, y: 60,
+                            isHeroNode: true,
+                            realmInfo: 'Mốc hiện tại: Ngưng kết Kim Đan tại Loạn Tinh Hải, luyện thành Thanh Trúc Phong Vân Kiếm.',
+                            characters: [
+                                {
+                                    name: 'Hàn Lập',
+                                    monogram: 'Hàn',
+                                    labelSide: 'left',
+                                    isHero: true,
+                                    role: 'Mốc Hiện Tại • Tịch Tà Thần Lôi',
+                                    faction: 'Loạn Tinh Hải (Tán tu)',
+                                    desc: 'Hành tẩu khắp Ngoại Tinh Hải săn yêu đan, bồi dưỡng Phệ Kim Trùng và Thanh Trúc Phong Vân Kiếm.',
+                                    color: 'from-amber-400 via-emerald-500 to-teal-900', ox: -40, oy: -108, size: 76
+                                },
+                                {
+                                    name: 'Huyền Cốt',
+                                    monogram: 'Cốt',
+                                    labelSide: 'right',
+                                    role: 'Cự đầu Ma Đạo • Huyền Âm Kinh',
+                                    faction: 'Hư Thiên Điện',
+                                    desc: 'Tâm cơ thâm trầm, nắm giữ Huyền Âm Kinh nhưng cuối cùng bại dưới Tịch Tà Thần Lôi.',
+                                    color: 'from-slate-600 to-black', ox: 48, oy: -86, size: 52
+                                }
+                            ]
+                        },
+                        {
+                            name: 'Giả Anh',
+                            hanzi: '结丹',
+                            subLabel: 'Giả Anh / Đỉnh phong',
+                            x: 60, y: 46,
+                            realmInfo: 'Bước quá độ nguy hiểm trước khi ngưng kết Nguyên Anh.',
+                            characters: [
+                                {
+                                    name: 'Ô Sửu',
+                                    monogram: 'Ô',
+                                    labelSide: 'right',
+                                    role: 'Truyền nhân Cực Âm Đảo',
+                                    faction: 'Cực Âm Đảo',
+                                    desc: 'Tôn tử của Cực Âm Tổ Sư, nhiều lần truy sát Hàn Lập tranh đoạt Hư Thiên Đỉnh.',
+                                    color: 'from-indigo-900 to-slate-950', ox: 0, oy: -90, size: 54
+                                }
+                            ]
+                        },
+                        {
+                            name: 'Nguyên Anh',
+                            hanzi: '元婴',
+                            subLabel: 'Đỉnh cao lúc này',
+                            x: 84, y: 31,
+                            isPeak: true,
+                            realmInfo: 'Đỉnh cao lúc này: Bá chủ Nội Tinh Hải & Loạn Tinh Hải.',
+                            characters: [
+                                {
+                                    name: 'Thiên Hận',
+                                    monogram: 'Hận',
+                                    labelSide: 'left',
+                                    role: 'Đỉnh cao lúc này • Chính Đạo',
+                                    faction: 'Thiên Nam',
+                                    desc: 'Cự đầu Nguyên Anh kỳ uy danh hiển hách, thực lực thâm sâu.',
+                                    color: 'from-teal-700 to-slate-900', ox: -38, oy: -94, size: 54
+                                },
+                                {
+                                    name: 'Man Hồ Tử',
+                                    monogram: 'Man',
+                                    labelSide: 'right',
+                                    role: 'Đỉnh cao lúc này • Thác Thiên Ma Công',
+                                    faction: 'Loạn Tinh Hải',
+                                    desc: 'Tu luyện Thác Thiên Ma Công với nhục thân cường hãn vô song.',
+                                    color: 'from-orange-800 to-stone-950', ox: 38, oy: -94, size: 54
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    id: 'nguyen-anh',
+                    tabName: 'Nguyên Anh',
+                    peak: 'Nguyên Anh Hậu Kỳ',
+                    nodes: [
+                        {
+                            name: 'Luyện Khí / Trúc Cơ',
+                            hanzi: '筑基',
+                            subLabel: 'Sơ nhập tu tiên',
+                            x: 10, y: 74,
+                            realmInfo: 'Những người ghi dấu ấn đầu tiên trong cuộc đời tu đạo của Hàn Lập.',
+                            characters: [
+                                {
+                                    name: 'Lệ Phi Vũ',
+                                    monogram: 'Lệ',
+                                    labelSide: 'left',
+                                    role: 'Tri kỷ thời phàm nhân',
+                                    faction: 'Thất Huyền Môn',
+                                    desc: 'Cái tên luôn được Hàn Lập trân trọng và sử dụng mỗi khi ẩn danh hành tẩu.',
+                                    color: 'from-stone-600 to-slate-900', ox: -30, oy: -82, size: 46
+                                },
+                                {
+                                    name: 'Mặc Đại Phu',
+                                    monogram: 'Mặc',
+                                    labelSide: 'right',
+                                    role: 'Người dẫn lối đầu tiên',
+                                    faction: 'Thần Thủ Cốc',
+                                    desc: 'Truyền Trường Xuân Công và dạy Hàn Lập bài học đầu đời về sự tàn khốc của tu tiên giới.',
+                                    color: 'from-emerald-900 to-stone-950', ox: 30, oy: -82, size: 46
+                                }
+                            ]
+                        },
+                        {
+                            name: 'Kết Đan Sơ/Trung',
+                            hanzi: '结丹',
+                            subLabel: 'Kết Đan',
+                            x: 24, y: 68,
+                            realmInfo: 'Các bậc tiền bối Kết Đan tại Hoàng Phong Cốc.',
+                            characters: [
+                                {
+                                    name: 'Lôi Vạn Hạc',
+                                    monogram: 'Lôi',
+                                    labelSide: 'left',
+                                    role: 'Sư bá Hoàng Phong Cốc',
+                                    faction: 'Hoàng Phong Cốc',
+                                    desc: 'Bậc tiền bối thẳng thắn, nhiều lần giao dịch linh dược với Hàn Lập.',
+                                    color: 'from-cyan-800 to-slate-900', ox: -32, oy: -86, size: 46
+                                },
+                                {
+                                    name: 'Lý Hóa Nguyên',
+                                    monogram: 'Lý',
+                                    labelSide: 'right',
+                                    role: 'Sư phụ tại Hoàng Phong Cốc',
+                                    faction: 'Hoàng Phong Cốc',
+                                    desc: 'Chân nhân Kết Đan Kỳ từng hết lòng che chở cho đệ tử.',
+                                    color: 'from-amber-700 to-stone-950', ox: 32, oy: -86, size: 46
+                                }
+                            ]
+                        },
+                        {
+                            name: 'Kết Đan Hậu Kỳ / Giả Anh',
+                            hanzi: '结丹',
+                            subLabel: 'Hậu kỳ / Giả Anh',
+                            x: 38, y: 61,
+                            realmInfo: 'Những đối thủ nguy hiểm nhất của Hàn Lập trước khi Kết Anh.',
+                            characters: [
+                                {
+                                    name: 'Huyền Cốt',
+                                    monogram: 'Cốt',
+                                    labelSide: 'left',
+                                    role: 'Cự đầu Ma Đạo • Huyền Âm Kinh',
+                                    faction: 'Hư Thiên Điện',
+                                    desc: 'Lão quái cổ tu đầy mưu mô tại Hư Thiên Điện.',
+                                    color: 'from-slate-600 to-black', ox: -32, oy: -86, size: 46
+                                },
+                                {
+                                    name: 'Ô Sửu',
+                                    monogram: 'Ô',
+                                    labelSide: 'right',
+                                    role: 'Thiếu đảo chủ Cực Âm Đảo',
+                                    faction: 'Cực Âm Đảo',
+                                    desc: 'Kẻ truy sát Hàn Lập gắt gao suốt hành trình tại Loạn Tinh Hải.',
+                                    color: 'from-indigo-900 to-slate-950', ox: 32, oy: -86, size: 46
+                                }
+                            ]
+                        },
+                        {
+                            name: 'Nguyên Anh Sơ Kỳ',
+                            hanzi: '元婴',
+                            subLabel: 'Kết Anh thành công',
+                            x: 53, y: 51,
+                            isHeroNode: true,
+                            realmInfo: 'Mốc hiện tại: Vừa Kết Anh thành công tại Lạc Vân Tông, danh chấn Thiên Nam.',
+                            characters: [
+                                {
+                                    name: 'Hàn Lập',
+                                    monogram: 'Hàn',
+                                    labelSide: 'left',
+                                    isHero: true,
+                                    role: 'Mốc Hiện Tại • Thanh Trúc Phong Vân Kiếm',
+                                    faction: 'Lạc Vân Tông (Thiên Nam)',
+                                    desc: 'Bản mệnh pháp bảo Thanh Trúc Phong Vân Kiếm & Tịch Tà Thần Lôi đại thành, thực lực sánh ngang trung kỳ.',
+                                    color: 'from-amber-400 via-emerald-500 to-teal-900', ox: -42, oy: -108, size: 74
+                                },
+                                {
+                                    name: 'Nam Cung Uyển',
+                                    monogram: 'Uyển',
+                                    labelSide: 'right',
+                                    role: 'Đạo lữ • Tố Nữ Luân Hồi Công',
+                                    faction: 'Yểm Nguyệt Tông',
+                                    desc: 'Thiên tư tuyệt thế, tu luyện Tố Nữ Luân Hồi Công sớm đột phá Nguyên Anh Kỳ.',
+                                    color: 'from-rose-400/80 to-emerald-900', ox: 46, oy: -86, size: 50
+                                }
+                            ]
+                        },
+                        {
+                            name: 'Nguyên Anh Trung Kỳ',
+                            hanzi: '元婴',
+                            subLabel: 'Trung kỳ',
+                            x: 69, y: 40,
+                            realmInfo: 'Các cự đầu nắm quyền trong Chính Đạo Minh và Ma Đạo.',
+                            characters: [
+                                {
+                                    name: 'Thiên Hận',
+                                    monogram: 'Hận',
+                                    labelSide: 'left',
+                                    role: 'Cự đầu Chính Đạo Minh',
+                                    faction: 'Chính Đạo Minh (Thiên Nam)',
+                                    desc: 'Tu vi thâm hậu, tâm tính lão luyện, luôn tính toán lợi ích tối đa cho phe Chính Đạo.',
+                                    color: 'from-teal-700 to-slate-900', ox: -34, oy: -90, size: 48
+                                },
+                                {
+                                    name: 'Man Hồ Tử',
+                                    monogram: 'Man',
+                                    labelSide: 'right',
+                                    role: 'Cự đầu Ma Đạo • Thác Thiên Ma Công',
+                                    faction: 'Loạn Tinh Hải',
+                                    desc: 'Tu luyện Thác Thiên Ma Công với nhục thân cường hãn vô song.',
+                                    color: 'from-orange-800 to-stone-950', ox: 34, oy: -90, size: 48
+                                }
+                            ]
+                        },
+                        {
+                            name: 'Nguyên Anh Hậu Kỳ',
+                            hanzi: '元婴',
+                            subLabel: 'Hậu kỳ · Đỉnh cao',
+                            x: 86, y: 29,
+                            isPeak: true,
+                            realmInfo: 'Đỉnh cao lúc này: Tứ Đại Tu Sĩ Thiên Nam & Thần Sư Mộ Lan.',
+                            characters: [
+                                {
+                                    name: 'Hợp Hoan Lão Ma',
+                                    monogram: 'Hoan',
+                                    labelSide: 'left',
+                                    role: 'Tứ Đại Thiên Nam • Ma Đạo',
+                                    faction: 'Hợp Hoan Tông',
+                                    desc: 'Cự đầu Ma Đạo đỉnh cấp Thiên Nam, mưu lược thâm sâu khó lường.',
+                                    color: 'from-fuchsia-900 to-stone-950', ox: -36, oy: -92, size: 46
+                                },
+                                {
+                                    name: 'Trọng Thần Sư',
+                                    monogram: 'Trọng',
+                                    labelSide: 'right',
+                                    role: 'Thần Sư Mộ Lan • Thánh Thú',
+                                    faction: 'Mộ Lan Thảo Nguyên',
+                                    desc: 'Thủ lĩnh tối cao của đại quân Mộ Lan Pháp Sĩ, có thể triệu hồi Thánh Thú.',
+                                    color: 'from-yellow-700 to-slate-950', ox: 36, oy: -92, size: 46
+                                },
+                                {
+                                    name: 'Ngụy Vô Nhai',
+                                    monogram: 'Ngụy',
+                                    labelSide: 'left',
+                                    role: 'Tứ Đại Thiên Nam • Cửu Quốc Minh',
+                                    faction: 'Cửu Quốc Minh',
+                                    desc: 'Minh chủ Cửu Quốc Minh, bậc đại năng tối cao đối kháng Mộ Lan.',
+                                    color: 'from-emerald-700 to-slate-950', ox: -36, oy: -178, size: 46
+                                },
+                                {
+                                    name: 'Chí Dương Thượng Nhân',
+                                    monogram: 'Dương',
+                                    labelSide: 'right',
+                                    role: 'Tứ Đại Thiên Nam • Chí Dương Thần Hỏa',
+                                    faction: 'Thái Nhất Môn',
+                                    desc: 'Đứng đầu Thái Nhất Môn, sở hữu Chí Dương Thần Hỏa khắc chế tà ma.',
+                                    color: 'from-amber-600 to-stone-950', ox: 36, oy: -178, size: 46
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    id: 'hoa-than',
+                    tabName: 'Hóa Thần',
+                    peak: 'Hóa Thần',
+                    nodes: [
+                        {
+                            name: 'Kết Đan',
+                            hanzi: '结丹',
+                            subLabel: 'Kết Đan',
+                            x: 13, y: 72,
+                            realmInfo: 'Khí linh thân thiết bên cạnh Hàn Lập.',
+                            characters: [
+                                {
+                                    name: 'Ngân Nguyệt',
+                                    monogram: 'Nguyệt',
+                                    labelSide: 'right',
+                                    role: 'Khí linh • Thiên Hồ Tộc',
+                                    faction: 'Linh Giới (Lưu lạc)',
+                                    desc: 'Đồng hành cùng Hàn Lập suốt những năm tháng tại Nhân Giới.',
+                                    color: 'from-slate-300 to-indigo-900', ox: 0, oy: -88, size: 52
+                                }
+                            ]
+                        },
+                        {
+                            name: 'Nguyên Anh Sơ/Trung',
+                            hanzi: '元婴',
+                            subLabel: 'Sơ / Trung kỳ',
+                            x: 35, y: 59,
+                            realmInfo: 'Đạo lữ kiên cường chờ đợi Hàn Lập bế quan.',
+                            characters: [
+                                {
+                                    name: 'Nam Cung Uyển',
+                                    monogram: 'Uyển',
+                                    labelSide: 'right',
+                                    role: 'Đạo lữ duy nhất',
+                                    faction: 'Lạc Vân Tông',
+                                    desc: 'Luôn vững tâm tu luyện bên cạnh Hàn Lập.',
+                                    color: 'from-rose-400/80 to-emerald-900', ox: 0, oy: -88, size: 54
+                                }
+                            ]
+                        },
+                        {
+                            name: 'Nguyên Anh Hậu Kỳ',
+                            hanzi: '元婴',
+                            subLabel: 'Hậu kỳ',
+                            x: 58, y: 45,
+                            realmInfo: 'Những bá chủ Thiên Nam nay đã kính nể bậc Hóa Thần.',
+                            characters: [
+                                {
+                                    name: 'Hợp Hoan Lão Ma',
+                                    monogram: 'Hoan',
+                                    labelSide: 'left',
+                                    role: 'Cự đầu Ma Đạo',
+                                    faction: 'Hợp Hoan Tông',
+                                    desc: 'Đỉnh phong Nguyên Anh nhưng trước Hóa Thần vẫn phải kính sợ.',
+                                    color: 'from-fuchsia-900 to-stone-950', ox: -36, oy: -92, size: 52
+                                },
+                                {
+                                    name: 'Ngụy Vô Nhai',
+                                    monogram: 'Ngụy',
+                                    labelSide: 'right',
+                                    role: 'Minh chủ Cửu Quốc Minh',
+                                    faction: 'Cửu Quốc Minh',
+                                    desc: 'Trấn giữ cục diện Thiên Nam trong lúc Hàn Lập bế quan đột phá.',
+                                    color: 'from-emerald-700 to-slate-950', ox: 36, oy: -92, size: 52
+                                }
+                            ]
+                        },
+                        {
+                            name: 'Hóa Thần',
+                            hanzi: '化神',
+                            subLabel: 'Đỉnh cao Nhân Giới',
+                            x: 82, y: 31,
+                            isHeroNode: true,
+                            isPeak: true,
+                            realmInfo: 'Đỉnh cao lúc này: Các tồn tại tối cường đứng đầu Nhân Giới.',
+                            characters: [
+                                {
+                                    name: 'Hàn Lập',
+                                    monogram: 'Hàn',
+                                    labelSide: 'left',
+                                    isHero: true,
+                                    role: 'Mốc Hiện Tại • Thông Thiên Linh Bảo',
+                                    faction: 'Nhân Giới Đỉnh Phong',
+                                    desc: 'Đột phá Hóa Thần giữa thời mạt pháp, chuẩn bị tìm Không Gian Tiết Điểm phi thăng Linh Giới.',
+                                    color: 'from-amber-400 via-emerald-500 to-teal-900', ox: -42, oy: -108, size: 74
+                                },
+                                {
+                                    name: 'Hướng Chi Lễ',
+                                    monogram: 'Lễ',
+                                    labelSide: 'right',
+                                    role: 'Cổ tu Hóa Thần ẩn thế',
+                                    faction: 'Nhân Giới',
+                                    desc: 'Ẩn thân làm đệ tử Luyện Khí du ngoạn nhân gian, sớm tìm đường phi thăng.',
+                                    color: 'from-yellow-600 to-stone-950', ox: 46, oy: -90, size: 52
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    id: 'luyen-hu',
+                    tabName: 'Luyện Hư',
+                    peak: 'Hợp Thể',
+                    nodes: [
+                        {
+                            name: 'Nguyên Anh',
+                            hanzi: '元婴',
+                            subLabel: 'Nguyên Anh',
+                            x: 13, y: 72,
+                            realmInfo: 'Người thương vẫn còn ở lại Nhân Giới.',
+                            characters: [
+                                {
+                                    name: 'Nam Cung Uyển',
+                                    monogram: 'Uyển',
+                                    labelSide: 'right',
+                                    role: 'Đạo lữ tại Nhân Giới',
+                                    faction: 'Nhân Giới',
+                                    desc: 'Động lực lớn nhất để Hàn Lập vươn tới đỉnh cao Linh Giới.',
+                                    color: 'from-rose-400/80 to-emerald-900', ox: 0, oy: -88, size: 52
+                                }
+                            ]
+                        },
+                        {
+                            name: 'Hóa Thần',
+                            hanzi: '化神',
+                            subLabel: 'Hóa Thần',
+                            x: 36, y: 60,
+                            realmInfo: 'Yêu tu đồng hành phi thăng sang Linh Giới.',
+                            characters: [
+                                {
+                                    name: 'Băng Phượng',
+                                    monogram: 'Phượng',
+                                    labelSide: 'right',
+                                    role: 'Yêu tu đồng hành',
+                                    faction: 'Linh Giới',
+                                    desc: 'Cùng Hàn Lập vượt qua Không Gian Tiết Điểm tiến vào Linh Giới.',
+                                    color: 'from-cyan-500 to-indigo-950', ox: 0, oy: -88, size: 52
+                                }
+                            ]
+                        },
+                        {
+                            name: 'Luyện Hư',
+                            hanzi: '炼虚',
+                            subLabel: 'Luyện Hư Kỳ',
+                            x: 60, y: 46,
+                            isHeroNode: true,
+                            realmInfo: 'Mốc hiện tại: Đặt chân tới Thiên Uyên Thành, đột phá Luyện Hư.',
+                            characters: [
+                                {
+                                    name: 'Hàn Lập',
+                                    monogram: 'Hàn',
+                                    labelSide: 'left',
+                                    isHero: true,
+                                    role: 'Mốc Hiện Tại • Nguyên Hợp Ngũ Cực Sơn',
+                                    faction: 'Thiên Uyên Thành',
+                                    desc: 'Sở hữu nhiều pháp bảo nghịch thiên, nhanh chóng nổi danh tại Thiên Uyên Thành.',
+                                    color: 'from-amber-400 via-emerald-500 to-teal-900', ox: -40, oy: -108, size: 76
+                                },
+                                {
+                                    name: 'Lũng Đông',
+                                    monogram: 'Đông',
+                                    labelSide: 'right',
+                                    role: 'Cao thủ Thiên Uyên Thành',
+                                    faction: 'Linh Giới',
+                                    desc: 'Bạn đồng hành trong nhiều nhiệm vụ nguy hiểm của Nhân Tộc.',
+                                    color: 'from-teal-700 to-slate-950', ox: 46, oy: -86, size: 52
+                                }
+                            ]
+                        },
+                        {
+                            name: 'Hợp Thể',
+                            hanzi: '合体',
+                            subLabel: 'Đỉnh cao lúc này',
+                            x: 84, y: 31,
+                            isPeak: true,
+                            realmInfo: 'Đỉnh cao lúc này: Những tồn tại đứng đầu Thiên Uyên Thành.',
+                            characters: [
+                                {
+                                    name: 'Thanh Nguyên Tử',
+                                    monogram: 'Nguyên',
+                                    labelSide: 'left',
+                                    role: 'Đỉnh cao lúc này • Tiền bối',
+                                    faction: 'Linh Giới',
+                                    desc: 'Tiền bối ân nhân từng chỉ điểm và giao hảo sâu sắc với Hàn Lập.',
+                                    color: 'from-emerald-600 to-stone-950', ox: -38, oy: -94, size: 54
+                                },
+                                {
+                                    name: 'Mộc Thanh',
+                                    monogram: 'Mộc',
+                                    labelSide: 'right',
+                                    role: 'Đỉnh cao lúc này • Mộc Tộc',
+                                    faction: 'Mộc Tộc Linh Giới',
+                                    desc: 'Hợp Thể kỳ đại năng của Mộc Tộc.',
+                                    color: 'from-amber-600 to-stone-950', ox: 38, oy: -94, size: 54
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    id: 'hop-the',
+                    tabName: 'Hợp Thể',
+                    peak: 'Đại Thừa',
+                    nodes: [
+                        {
+                            name: 'Hóa Thần',
+                            hanzi: '化神',
+                            subLabel: 'Hóa Thần',
+                            x: 13, y: 72,
+                            realmInfo: 'Công chúa Thiên Hồ Tộc thức tỉnh huyết mạch tại Linh Giới.',
+                            characters: [
+                                {
+                                    name: 'Ngân Nguyệt',
+                                    monogram: 'Nguyệt',
+                                    labelSide: 'right',
+                                    role: 'Thiên Hồ Tộc',
+                                    faction: 'Yêu Tộc Linh Giới',
+                                    desc: 'Khí linh theo Hàn Lập từ Nhân Giới, luôn nhớ về cố nhân.',
+                                    color: 'from-slate-300 to-indigo-900', ox: 0, oy: -88, size: 52
+                                }
+                            ]
+                        },
+                        {
+                            name: 'Luyện Hư',
+                            hanzi: '炼虚',
+                            subLabel: 'Luyện Hư',
+                            x: 36, y: 60,
+                            realmInfo: 'Đệ tử thân truyền trung thành của Hàn Lập.',
+                            characters: [
+                                {
+                                    name: 'Hải Đại Thiếu',
+                                    monogram: 'Hải',
+                                    labelSide: 'right',
+                                    role: 'Đệ tử của Hàn Lập',
+                                    faction: 'Thanh Nguyên Cung',
+                                    desc: 'Đệ tử đắc lực luôn theo sát bảo vệ cơ nghiệp của sư phụ.',
+                                    color: 'from-cyan-700 to-slate-950', ox: 0, oy: -88, size: 52
+                                }
+                            ]
+                        },
+                        {
+                            name: 'Hợp Thể',
+                            hanzi: '合体',
+                            subLabel: 'Hợp Thể Kỳ',
+                            x: 60, y: 46,
+                            isHeroNode: true,
+                            realmInfo: 'Mốc hiện tại: Bước vào hàng ngũ cường giả đỉnh cấp Nhân - Yêu tộc.',
+                            characters: [
+                                {
+                                    name: 'Hàn Lập',
+                                    monogram: 'Hàn',
+                                    labelSide: 'left',
+                                    isHero: true,
+                                    role: 'Mốc Hiện Tại • Phạn Thánh Chân Ma Công',
+                                    faction: 'Nhân Tộc Linh Giới',
+                                    desc: 'Đại Diễn Quyết & Phạn Thánh Chân Ma Công đại thành, tung hoành Linh Giới.',
+                                    color: 'from-amber-400 via-emerald-500 to-teal-900', ox: -40, oy: -108, size: 76
+                                },
+                                {
+                                    name: 'Lam Bộc',
+                                    monogram: 'Lam',
+                                    labelSide: 'right',
+                                    role: 'Cường giả Linh Giới',
+                                    faction: 'Nhân Tộc',
+                                    desc: 'Chiến hữu cùng sát cánh trong nhiều đại chiến chống dị tộc.',
+                                    color: 'from-blue-700 to-slate-950', ox: 46, oy: -86, size: 52
+                                }
+                            ]
+                        },
+                        {
+                            name: 'Đại Thừa',
+                            hanzi: '大乘',
+                            subLabel: 'Đỉnh cao lúc này',
+                            x: 84, y: 31,
+                            isPeak: true,
+                            realmInfo: 'Đỉnh cao lúc này: Những vị thần sống trấn áp cả một giới diện.',
+                            characters: [
+                                {
+                                    name: 'Mạc Giản Ly',
+                                    monogram: 'Mạc',
+                                    labelSide: 'left',
+                                    role: 'Đỉnh cao lúc này • Nhân Tộc',
+                                    faction: 'Nhân Tộc Linh Giới',
+                                    desc: 'Chỗ dựa vững chắc nhất của Nhân Tộc trước đại kiếp Ma Giới.',
+                                    color: 'from-amber-500 to-stone-950', ox: -38, oy: -94, size: 54
+                                },
+                                {
+                                    name: 'Ngao Khiếu',
+                                    monogram: 'Ngao',
+                                    labelSide: 'right',
+                                    role: 'Đỉnh cao lúc này • Yêu Tộc',
+                                    faction: 'Yêu Tộc Linh Giới',
+                                    desc: 'Đại Thừa kỳ lão tổ đứng đầu Yêu Tộc.',
+                                    color: 'from-emerald-600 to-black', ox: 38, oy: -94, size: 54
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    id: 'dai-thua',
+                    tabName: 'Đại Thừa',
+                    peak: 'Độ Kiếp / Chân Tiên',
+                    nodes: [
+                        {
+                            name: 'Luyện Hư',
+                            hanzi: '炼虚',
+                            subLabel: 'Luyện Hư',
+                            x: 13, y: 72,
+                            realmInfo: 'Bằng hữu kiên cường đi cùng Hàn Lập suốt chặng đường dài.',
+                            characters: [
+                                {
+                                    name: 'Băng Phượng',
+                                    monogram: 'Phượng',
+                                    labelSide: 'right',
+                                    role: 'Cố nhân Linh Giới',
+                                    faction: 'Yêu Tộc',
+                                    desc: 'Luôn đứng sau ủng hộ Hàn Lập từ thuở mới phi thăng.',
+                                    color: 'from-cyan-500 to-indigo-950', ox: 0, oy: -88, size: 52
+                                }
+                            ]
+                        },
+                        {
+                            name: 'Hợp Thể',
+                            hanzi: '合体',
+                            subLabel: 'Hợp Thể',
+                            x: 36, y: 60,
+                            realmInfo: 'Đạo lữ tái ngộ sau bao năm xa cách.',
+                            characters: [
+                                {
+                                    name: 'Nam Cung Uyển',
+                                    monogram: 'Uyển',
+                                    labelSide: 'right',
+                                    role: 'Đạo lữ duy nhất',
+                                    faction: 'Linh Giới',
+                                    desc: 'Trùng phùng với Hàn Lập và cùng nhau bước lên đỉnh cao tu đạo.',
+                                    color: 'from-rose-400/80 to-emerald-900', ox: 0, oy: -88, size: 54
+                                }
+                            ]
+                        },
+                        {
+                            name: 'Đại Thừa',
+                            hanzi: '大乘',
+                            subLabel: 'Đại Thừa Kỳ',
+                            x: 60, y: 46,
+                            isHeroNode: true,
+                            realmInfo: 'Mốc hiện tại: Chính thức đứng trên đỉnh cao vạn tộc tại Linh Giới.',
+                            characters: [
+                                {
+                                    name: 'Hàn Lập',
+                                    monogram: 'Hàn',
+                                    labelSide: 'left',
+                                    isHero: true,
+                                    role: 'Mốc Hiện Tại • Huyền Thiên Trảm Linh Kiếm',
+                                    faction: 'Đệ Nhất Đại Thừa Nhân Tộc',
+                                    desc: 'Vượt qua thiên kiếp Đại Thừa, chuẩn bị nghênh chiến kiếp nạn phi thăng Tiên Giới.',
+                                    color: 'from-amber-400 via-emerald-500 to-teal-900', ox: -40, oy: -108, size: 76
+                                },
+                                {
+                                    name: 'Bảo Hoa',
+                                    monogram: 'Hoa',
+                                    labelSide: 'right',
+                                    role: 'Đệ nhất nữ tu Ma Giới',
+                                    faction: 'Ma Giới',
+                                    desc: 'Thánh tổ mạnh nhất Ma Giới với tuyệt học Huyền Thiên.',
+                                    color: 'from-rose-600 to-black', ox: 46, oy: -88, size: 52
+                                }
+                            ]
+                        },
+                        {
+                            name: 'Độ Kiếp / Chân Tiên',
+                            hanzi: '渡劫',
+                            subLabel: 'Đỉnh cao lúc này',
+                            x: 84, y: 31,
+                            isPeak: true,
+                            realmInfo: 'Đỉnh cao lúc này: Những tồn tại giáng lâm từ Chân Tiên Giới.',
+                            characters: [
+                                {
+                                    name: 'Cổ Ma Thánh Tổ',
+                                    monogram: 'Ma',
+                                    labelSide: 'left',
+                                    role: 'Đỉnh cao lúc này • Thủy Tổ',
+                                    faction: 'Ma Giới Thượng Cổ',
+                                    desc: 'Tồn tại truyền thuyết đứng sau mọi đại biến của Ma Giới.',
+                                    color: 'from-red-900 to-black', ox: -38, oy: -94, size: 54
+                                },
+                                {
+                                    name: 'Mã Lương',
+                                    monogram: 'Lương',
+                                    labelSide: 'right',
+                                    role: 'Đỉnh cao lúc này • Chân Tiên',
+                                    faction: 'Chân Tiên Giới',
+                                    desc: 'Chân Tiên hạ giới với sức mạnh hủy thiên diệt địa, đối thủ tối thượng của Hàn Lập.',
+                                    color: 'from-yellow-400 to-amber-900', ox: 38, oy: -94, size: 54
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ];
+
+            // Mặc định active tab: Nguyên Anh
+            let activeEraId = 'nguyen-anh';
+
+            const realmTabsEl = document.getElementById('realmTabs');
+            const ceilingTextEl = document.getElementById('ceilingText');
+            const prevEraBtn = document.getElementById('prevEraBtn');
+            const nextEraBtn = document.getElementById('nextEraBtn');
+            const pathBg = document.getElementById('pathBg');
+            const pathGlow = document.getElementById('pathGlow');
+            const pathCore = document.getElementById('pathCore');
+            const timelineNodes = document.getElementById('timelineNodes');
+            const infoModal = document.getElementById('infoModal');
+            const modalCard = document.getElementById('modalCard');
+            const modalCloseBtn = document.getElementById('modalCloseBtn');
+            const modalConfirmBtn = document.getElementById('modalConfirmBtn');
+
+            function renderTabs() {
+                realmTabsEl.innerHTML = '';
+                eras.forEach(era => {
+                    const isActive = era.id === activeEraId;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.dataset.eraId = era.id;
+                    btn.className = `shrink-0 px-3.5 py-1.5 rounded-xl text-xs sm:text-[13px] font-medium transition-all duration-200 ${
+                        isActive
+                        ? 'bg-gradient-to-r from-emerald-500 via-emerald-400 to-yellow-400 text-stone-950 font-bold shadow-[0_0_12px_rgba(250,204,21,0.4)]'
+                        : 'text-emerald-100/80 hover:text-yellow-200 hover:bg-emerald-500/15'
+                    }`;
+                    btn.textContent = era.tabName;
+                    btn.addEventListener('click', () => selectEra(era.id));
+                    realmTabsEl.appendChild(btn);
+
+                    if (isActive) {
+                        requestAnimationFrame(() => {
+                            btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+                        });
+                    }
+                });
+
+                const idx = eras.findIndex(e => e.id === activeEraId);
+                prevEraBtn.disabled = idx <= 0;
+                nextEraBtn.disabled = idx >= eras.length - 1;
+            }
+
+            function selectEra(eraId) {
+                if (activeEraId === eraId) return;
+                activeEraId = eraId;
+                renderTabs();
+                renderChart();
+            }
+
+            function stepEra(direction) {
+                const idx = eras.findIndex(e => e.id === activeEraId);
+                const nextIdx = idx + direction;
+                if (nextIdx >= 0 && nextIdx < eras.length) {
+                    activeEraId = eras[nextIdx].id;
+                    renderTabs();
+                    renderChart();
+                }
+            }
+
+            prevEraBtn.addEventListener('click', () => stepEra(-1));
+            nextEraBtn.addEventListener('click', () => stepEra(1));
+
+            function buildSvgPath(nodes) {
+                const w = 1200;
+                const h = 600;
+                const pts = nodes.map(n => ({ x: (n.x / 100) * w, y: (n.y / 100) * h }));
+
+                let d = `M ${Math.max(20, pts[0].x - 95)} ${Math.min(h - 20, pts[0].y + 24)}`;
+                for (let i = 0; i < pts.length; i++) {
+                    const p = pts[i];
+                    const prev = i === 0 ? { x: Math.max(20, p.x - 95), y: Math.min(h - 20, p.y + 24) } : pts[i - 1];
+                    const cx = (prev.x + p.x) / 2;
+                    d += ` C ${cx} ${prev.y}, ${cx} ${p.y}, ${p.x} ${p.y}`;
+                }
+                const last = pts[pts.length - 1];
+                d += ` Q ${Math.min(w - 25, last.x + 65)} ${last.y - 24}, ${Math.min(w - 15, last.x + 110)} ${Math.max(28, last.y - 52)}`;
+                return d;
+            }
+
+            function renderChart() {
+                const era = eras.find(e => e.id === activeEraId);
+                if (!era) return;
+
+                ceilingTextEl.textContent = era.peak;
+
+                const heroIdx = era.nodes.findIndex(n => n.isHeroNode);
+                const heroNode = era.nodes[heroIdx] || era.nodes[0];
+
+                const d = buildSvgPath(era.nodes);
+                pathBg.setAttribute('d', d);
+                pathGlow.setAttribute('d', d);
+                pathCore.setAttribute('d', d);
+
+                const totalLen = pathBg.getTotalLength();
+                const ratio = heroIdx === -1 ? 1 : (heroNode.x / 100) + 0.04;
+                const targetOffset = totalLen * (1 - Math.min(1, ratio));
+
+                pathGlow.style.transition = 'none';
+                pathCore.style.transition = 'none';
+                pathGlow.style.strokeDasharray = `${totalLen}`;
+                pathCore.style.strokeDasharray = `${totalLen}`;
+                pathGlow.style.strokeDashoffset = `${totalLen}`;
+                pathCore.style.strokeDashoffset = `${totalLen}`;
+
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                        pathGlow.style.transition = 'stroke-dashoffset 0.9s cubic-bezier(0.22, 1, 0.36, 1)';
+                        pathCore.style.transition = 'stroke-dashoffset 0.9s cubic-bezier(0.22, 1, 0.36, 1)';
+                        pathGlow.style.strokeDashoffset = `${targetOffset}`;
+                        pathCore.style.strokeDashoffset = `${targetOffset}`;
+                    });
+                });
+
+                timelineNodes.innerHTML = '';
+
+                era.nodes.forEach((node, idx) => {
+                    const isPassed = idx < heroIdx;
+                    const isActive = Boolean(node.isHeroNode);
+                    const isPeak = Boolean(node.isPeak);
+
+                    const wrap = document.createElement('div');
+                    wrap.className = 'node-enter absolute flex flex-col items-center';
+                    wrap.style.left = `${node.x}%`;
+                    wrap.style.top = `${node.y}%`;
+                    wrap.style.animationDelay = `${idx * 55}ms`;
+
+                    node.characters.forEach((char, cIdx) => {
+                        const charDiv = document.createElement('div');
+                        charDiv.className = 'char-node absolute cursor-pointer flex flex-col items-center z-30';
+                        charDiv.style.transform = `translate(${char.ox}px, ${char.oy}px)`;
+                        charDiv.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            openCharacterModal(char, node, era);
+                        });
+
+                        const sz = char.size;
+                        const auraHtml = char.isHero
+                            ? `
+                                <div class="aura-spinner-gold absolute -inset-2.5 rounded-full border border-dashed border-yellow-300/85 pointer-events-none"></div>
+                                <div class="aura-spinner-jade absolute -inset-4 rounded-full border border-dotted border-emerald-400/60 pointer-events-none"></div>
+                              `
+                            : '';
+
+                        const side = char.labelSide || (node.characters.length >= 2 ? (cIdx % 2 === 0 ? 'left' : 'right') : (isPeak ? 'left' : 'right'));
+                        const labelSideClass = side === 'left' ? 'label-left' : 'label-right';
+
+                        const verticalNameHtml = char.name
+                            .split(/\s+/)
+                            .map(word => `<span>${word}</span>`)
+                            .join('');
+
+                        const ringBorderClass = char.isHero
+                            ? 'from-yellow-200 via-emerald-400 to-yellow-500 shadow-[0_0_24px_rgba(250,204,21,0.7)]'
+                            : isPeak
+                            ? 'from-amber-300 to-yellow-700 shadow-[0_0_14px_rgba(245,158,11,0.45)]'
+                            : 'from-emerald-300/85 to-amber-700/65 shadow-lg';
+
+                        const nameColorClass = char.isHero
+                            ? 'text-yellow-300 text-xs font-bold'
+                            : isPeak
+                            ? 'text-amber-200 text-[11px] font-semibold'
+                            : 'text-emerald-100 text-[11px] font-medium';
+
+                        charDiv.innerHTML = `
+                            <div class="relative flex items-center justify-center">
+                                ${auraHtml}
+                                <div class="rounded-full p-[2.5px] bg-gradient-to-b ${ringBorderClass}"
+                                     style="width: ${sz}px; height: ${sz}px;">
+                                    <div class="w-full h-full rounded-full bg-gradient-to-br ${char.color} flex items-center justify-center border border-black/50 relative overflow-hidden">
+                                        <span class="font-calligraphy font-bold ${char.isHero ? 'text-2xl text-yellow-100' : 'text-[15px] text-emerald-50'}">${char.monogram}</span>
+                                    </div>
+                                </div>
+                                <div class="vertical-vi-name ${labelSideClass} ${nameColorClass}">
+                                    ${verticalNameHtml}
+                                </div>
+                            </div>
+                        `;
+                        wrap.appendChild(charDiv);
+                    });
+
+                    // Vòng tròn Đạo Vòng
+                    const ring = document.createElement('button');
+                    ring.type = 'button';
+                    const ringSize = isActive ? 'w-14 h-14' : isPeak ? 'w-11 h-11' : 'w-9 h-9';
+                    ring.className = `dao-ring ${ringSize} flex items-center justify-center cursor-pointer z-20 ${
+                        isActive ? 'active-ring' : isPassed ? 'passed-ring' : isPeak ? 'peak-ring' : ''
+                    }`;
+                    ring.title = `Xem thông tin ${node.name}`;
+                    ring.addEventListener('click', () => openNodeModal(node, era));
+                    ring.innerHTML = `
+                        <div class="${isActive ? 'w-6 h-6 bg-gradient-to-tr from-emerald-300 to-yellow-200' : isPeak ? 'w-4 h-4 bg-amber-300/85' : isPassed ? 'w-3.5 h-3.5 bg-emerald-400/80' : 'w-3 h-3 bg-emerald-500/45'} rounded-full blur-[1px]"></div>
+                    `;
+                    wrap.appendChild(ring);
+
+                    // Cờ trắng thư pháp dọc cổ điển (Chữ Hán)
+                    const banner = document.createElement('div');
+                    banner.className = `silk-banner mt-3.5 px-2.5 pt-3 pb-7 text-stone-900 font-calligraphy text-2xl sm:text-[26px] tracking-[0.2em] cursor-pointer ${
+                        isActive ? 'active-banner' : isPeak ? 'peak-banner' : ''
+                    }`;
+                    banner.textContent = node.hanzi;
+                    banner.addEventListener('click', () => openNodeModal(node, era));
+                    wrap.appendChild(banner);
+
+                    // Phụ chú tiểu cảnh giới tiếng Việt
+                    const label = document.createElement('div');
+                    label.className = `mt-1 text-center text-[11px] font-semibold whitespace-nowrap ${
+                        isActive ? 'text-yellow-300' : isPeak ? 'text-amber-300' : 'text-emerald-100/90'
+                    }`;
+                    label.innerHTML = `${node.subLabel}${isPeak ? '<div class="text-[10px] font-normal text-amber-200/85 mt-0.5">★ Đỉnh cao</div>' : isActive ? '<div class="text-[10px] font-normal text-yellow-200/85 mt-0.5">● Hiện tại</div>' : ''}`;
+                    wrap.appendChild(label);
+
+                    timelineNodes.appendChild(wrap);
+                });
+            }
+
+            function openCharacterModal(char, node, era) {
+                document.getElementById('modalBadge').textContent = `${era.tabName} • ${node.name}`;
+                document.getElementById('modalTitle').textContent = char.name;
+                document.getElementById('modalSub').textContent = char.faction;
+                document.getElementById('modalMonogram').textContent = char.monogram;
+                document.getElementById('modalFaction').textContent = `${node.name} • ${char.faction}`;
+                document.getElementById('modalRole').textContent = char.role;
+                document.getElementById('modalDesc').textContent = char.desc;
+                showModal();
+            }
+
+            function openNodeModal(node, era) {
+                document.getElementById('modalBadge').textContent = `Giai đoạn ${era.tabName}`;
+                document.getElementById('modalTitle').textContent = node.name;
+                document.getElementById('modalSub').textContent = `${node.hanzi} • Cảnh giới tu tiên`;
+                document.getElementById('modalMonogram').textContent = node.hanzi.charAt(0);
+                document.getElementById('modalFaction').textContent = `Trần chiến lực tab này: ${era.peak}`;
+                document.getElementById('modalRole').textContent = node.characters.map(c => c.name).join(', ');
+                document.getElementById('modalDesc').textContent = node.realmInfo;
+                showModal();
+            }
+
+            function showModal() {
+                infoModal.classList.remove('hidden');
+                infoModal.classList.add('flex');
+                setTimeout(() => {
+                    modalCard.classList.remove('scale-95');
+                    modalCard.classList.add('scale-100');
+                }, 10);
+            }
+
+            function closeModal() {
+                modalCard.classList.remove('scale-100');
+                modalCard.classList.add('scale-95');
+                setTimeout(() => {
+                    infoModal.classList.add('hidden');
+                    infoModal.classList.remove('flex');
+                }, 180);
+            }
+
+            modalCloseBtn.addEventListener('click', closeModal);
+            modalConfirmBtn.addEventListener('click', closeModal);
+            infoModal.addEventListener('click', (e) => {
+                if (e.target === infoModal) closeModal();
+            });
+
+            // --- Canvas Hạt Linh Khí Vàng & Ngọc Bích ---
+            const canvas = document.getElementById('particleCanvas');
+            const ctx = canvas.getContext('2d');
+            let particles = [];
+
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+
+            class QiParticle {
+                constructor() { this.reset(); }
+                reset() {
+                    this.x = Math.random() * canvas.width;
+                    this.y = Math.random() * canvas.height;
+                    this.size = Math.random() * 2 + 0.6;
+                    this.speedY = -Math.random() * 0.4 - 0.1;
+                    this.speedX = (Math.random() - 0.5) * 0.25;
+                    this.alpha = Math.random() * 0.45 + 0.2;
+                    this.fadeDir = Math.random() > 0.5 ? 0.005 : -0.005;
+                    this.isGold = Math.random() > 0.55;
+                }
+                update() {
+                    this.x += this.speedX;
+                    this.y += this.speedY;
+                    this.alpha += this.fadeDir;
+                    if (this.alpha >= 0.78 || this.alpha <= 0.12) this.fadeDir *= -1;
+                    if (this.y < -10 || this.x < -10 || this.x > canvas.width + 10) {
+                        this.reset();
+                        this.y = canvas.height + 10;
+                    }
+                }
+                draw() {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fillStyle = this.isGold
+                        ? `rgba(253, 224, 71, ${this.alpha})`
+                        : `rgba(52, 211, 153, ${this.alpha})`;
+                    ctx.shadowBlur = 8;
+                    ctx.shadowColor = this.isGold ? '#f59e0b' : '#10b981';
+                    ctx.fill();
+                }
+            }
+
+            function initParticles() {
+                particles = [];
+                const count = Math.min(72, Math.floor(window.innerWidth / 20));
+                for (let i = 0; i < count; i++) {
+                    particles.push(new QiParticle());
+                }
+            }
+
+            function animateParticles() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particles.forEach(p => {
+                    p.update();
+                    p.draw();
+                });
+                requestAnimationFrame(animateParticles);
+            }
+
+            window.addEventListener('resize', () => {
+                resizeCanvas();
+                initParticles();
+            });
+
+            // Khởi chạy ứng dụng
+            resizeCanvas();
+            initParticles();
+            animateParticles();
+            renderTabs();
+            renderChart();
+        });
+    </script>
+</body>
+</html>
