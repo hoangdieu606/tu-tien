@@ -41,6 +41,8 @@ el("logout").onclick = () =>
 function accounts(people) {
   el("accounts").hidden = false;
   el("people").replaceChildren();
+  const pending = people.filter((p) => !p.approved).length;
+  el("pending").textContent = pending ? pending + " chờ duyệt" : "";
   if (!people.length) el("people").textContent = "Chưa có tài khoản khác.";
   for (const person of people) {
     const row = document.createElement("div"),
@@ -61,22 +63,60 @@ function accounts(people) {
   }
 }
 let current,
-  dirty = false,
-  uploads = 0;
-function field(parent, item, key, text, max, optional = false) {
-  const label = document.createElement("label");
-  const input = document.createElement(max > 300 ? "textarea" : "input");
-  label.textContent = text;
-  input.name = key;
-  input.value = key === "levels" ? item.levels.join(", ") : item[key];
-  input.required = !optional;
-  input.maxLength = max;
-  if (key === "slug") {
-    input.pattern = "[a-z0-9]+(-[a-z0-9]+)*";
-    input.readOnly = current.revision > 0;
+  realmIndex = 0,
+  flagIndex = 0,
+  person,
+  dirty = false;
+const tabs = [...document.querySelectorAll(".editorTabs button")];
+const guideForm = el("guideForm");
+function changed() {
+  dirty = true;
+  message("");
+  updateState();
+}
+function updateState() {
+  el("state").textContent = dirty ? "Có thay đổi chưa lưu" : "Đã lưu";
+  el("save").disabled = !dirty;
+}
+function busy(value) {
+  guideForm.inert = value;
+  el("choose").disabled = value;
+}
+function show(id) {
+  for (const tab of tabs) {
+    const section = el(tab.getAttribute("aria-controls"));
+    section.hidden = section.id !== id;
+    tab.setAttribute("aria-pressed", String(!section.hidden));
   }
+}
+function openSection(id) {
+  if (id === "realms") renderRealm();
+  if (id === "portraits") renderPerson();
+  show(id);
+}
+tabs.forEach((tab) => (tab.onclick = () => openSection(tab.getAttribute("aria-controls"))));
+function element(parent, tag, cls = "", text = "") {
+  const node = document.createElement(tag);
+  node.className = cls;
+  node.textContent = text;
+  parent.append(node);
+  return node;
+}
+function action(parent, text, fn, cls = "") {
+  const b = element(parent, "button", cls, text);
+  b.type = "button";
+  b.onclick = fn;
+  return b;
+}
+function field(parent, item, key, title, limit, optional = false) {
+  const label = element(parent, "label", "", title);
+  const input = element(label, limit > 300 ? "textarea" : "input");
+  input.name = key;
+  input.value = key === "levels" ? item.levels.join(", ") : item[key] || "";
+  input.maxLength = limit;
+  input.required = !optional;
   input.oninput = () => {
-    dirty = true;
+    changed();
     item[key] =
       key === "levels"
         ? input.value
@@ -85,282 +125,413 @@ function field(parent, item, key, text, max, optional = false) {
             .filter(Boolean)
         : input.value;
   };
-  label.append(input);
-  parent.append(label);
   return input;
 }
-function button(parent, text, action) {
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.textContent = text;
-  btn.onclick = action;
-  parent.append(btn);
-  return btn;
+function picker(parent, title, labels, selected, select) {
+  const row = element(parent, "div", "picker");
+  const input = element(row, "select");
+  input.setAttribute("aria-label", title);
+  labels.forEach((label, i) => input.add(new Option(label, String(i))));
+  input.selectedIndex = selected;
+  input.onchange = () => select(input.selectedIndex);
+  return row;
 }
-function picture(parent, item, key, labelText, people) {
-  const box = document.createElement("label"),
-    preview = document.createElement("span"),
-    input = document.createElement("input");
-  box.textContent = labelText + " · JPEG, PNG, WebP, tối đa 2 MB";
+function picture(parent, items, kind) {
+  const key = kind === "cover" ? "cover" : "image";
+  const box = element(parent, "div", "picture " + kind);
+  const preview = element(box, "span");
+  const controls = element(box, "div");
+  const title = { cover: "Ảnh bìa", avatar: "Ảnh nhân vật", realm: "Minh họa" }[kind];
+  const picker = element(controls, "label", "fileButton", "Đổi ảnh");
+  const input = element(picker, "input");
   input.type = "file";
   input.accept = "image/png,image/jpeg,image/webp";
-  box.append(preview, input);
-  parent.append(box);
-  const reset =
-    people &&
-    button(parent, "Dùng chữ", () => {
-      input.value = "";
-      change("");
-      message("Đã chuyển sang chữ. Bấm Lưu và xuất bản để áp dụng.");
-    });
-  function change(keyValue) {
-    for (const target of people || [item]) target[key] = keyValue;
-    dirty = true;
-    show();
-  }
-  function show() {
-    const image = item[key];
-    if (people) {
-      preview.className = "portraitPreview";
-      preview.textContent = item.monogram || item.name[0];
-      if (image) {
-        const img = new Image();
-        img.alt = "";
-        img.onload = () => img.classList.add("loaded");
-        img.onerror = () => img.remove();
-        img.src = root + "media/" + image;
-        preview.append(img);
-      }
-      reset.hidden = !people.some((p) => p.image);
+  input.setAttribute("aria-label", title);
+  const remove = action(controls, "Gỡ ảnh", () => apply(""), "remove");
+  element(controls, "small", "", "JPEG, PNG, WebP · Tối đa 2 MB");
+  function refresh() {
+    const image = items[0][key];
+    preview.className =
+      kind === "cover" ? "coverPreview" : kind === "avatar" ? "portraitPreview" : "orb";
+    preview.replaceChildren();
+    remove.hidden = kind !== "avatar" || !image;
+    if (kind === "avatar") preview.textContent = items[0].name.trim().split(/\s+/).at(-1);
+    if (!image) return;
+    if (image.startsWith("orb-")) {
+      preview.classList.add(image);
       return;
     }
-    preview.className = key === "cover" ? "coverPreview" : "orb";
-    if (image.startsWith("orb-")) preview.classList.add(image);
-    else
-      preview.style.backgroundImage =
-        'url("' + root + (image.length > 36 ? "media/" : "assets/") + image + '")';
+    const img = new Image();
+    img.alt = "";
+    img.onload = () => {
+      if (items[0][key] === image) preview.replaceChildren(img);
+    };
+    img.src = root + (image.length > 36 ? "media/" : "assets/") + image;
   }
-  show();
+  function apply(value) {
+    for (const target of items) target[key] = value;
+    changed();
+    refresh();
+  }
   input.onchange = async () => {
     const file = input.files[0];
     if (!file) return;
-    uploads++;
-    el("choose").disabled = el("save").disabled = true;
-    input.disabled = true;
-    if (people) reset.disabled = el("who").disabled = true;
+    busy(true);
+    message("Đang tải ảnh…");
     try {
-      change(await uploadImage(file));
+      apply(await uploadImage(file));
       message("Đã tải ảnh. Bấm Lưu và xuất bản để áp dụng.");
     } catch (e) {
-      input.value = "";
       fail(e);
     } finally {
-      input.disabled = false;
-      if (people) reset.disabled = el("who").disabled = false;
-      uploads--;
-      el("choose").disabled = el("save").disabled = uploads > 0;
-      if (!uploads) portraits();
+      input.value = "";
+      busy(false);
     }
   };
+  refresh();
+  return refresh;
 }
-function peopleInStory() {
-  return current.realms.flatMap((r) => (r.stages || []).flatMap((s) => s.characters));
-}
-function portraits(preferred = el("who").value) {
-  if (uploads) return;
-  const groups = new Map();
-  for (const person of peopleInStory()) {
-    if (!person.name.trim()) continue;
-    if (!groups.has(person.name)) groups.set(person.name, []);
-    groups.get(person.name).push(person);
-  }
-  const who = el("who");
-  el("portraits").hidden = !groups.size;
-  who.replaceChildren();
-  for (const name of [...groups.keys()].sort((a, b) => a.localeCompare(b, "vi")))
-    who.add(new Option(name, name));
-  if (groups.has(preferred)) who.value = preferred;
-  else if (groups.has(current.hero)) who.value = current.hero;
-  who.onchange = () => {
-    const box = el("portraitField");
-    const people = groups.get(who.value);
-    box.replaceChildren();
-    if (people) picture(box, people[0], "image", "Chân dung", people);
-  };
-  who.onchange();
-}
-function collection(parent, items, title, max, newItem, edit) {
-  const list = document.createElement("div");
-  parent.append(list);
-  const add = button(parent, "+ Thêm " + title, () => {
-    const item = newItem();
-    items.push(item);
-    dirty = true;
-    const panel = append(item);
-    panel.open = true;
-    panel.querySelector("input").focus();
-    add.disabled = items.length >= max;
-    portraits();
-  });
-  function append(item) {
-    const panel = document.createElement("details");
-    const heading = document.createElement("summary");
-    heading.textContent = item.name || title;
-    panel.append(heading);
-    const name = edit(panel, item);
-    name.addEventListener("change", () => {
-      heading.textContent = item.name || title;
-      portraits();
-    });
-    button(panel, "Bỏ " + title, () => {
-      if (!confirm("Bỏ " + title + " khỏi bản đang sửa?")) return;
-      items.splice(items.indexOf(item), 1);
-      panel.remove();
-      add.disabled = false;
-      dirty = true;
-      portraits();
-    });
-    list.append(panel);
-    return panel;
-  }
-  items.forEach(append);
-  add.disabled = items.length >= max;
-}
-function editPerson(panel, p) {
-  const name = field(panel, p, "name", "Tên nhân vật", 80);
-  name.addEventListener("change", () => {
-    p.name = p.name.trim();
-    name.value = p.name;
-    p.image = peopleInStory().find((other) => other !== p && other.name === p.name)?.image || "";
-  });
-  field(panel, p, "monogram", "Chữ trong vòng tròn", 12, true).onchange = () => portraits();
-  field(panel, p, "faction", "Thế lực", 140, true);
-  field(panel, p, "role", "Vai trò và công pháp", 200, true);
-  field(panel, p, "desc", "Giới thiệu nhân vật", 1200, true);
-  return name;
-}
-function editFlag(panel, s) {
-  const name = field(panel, s, "name", "Tên cảnh giới dưới cờ", 55);
-  field(panel, s, "hanzi", "Chữ trên cờ (tối đa 2 ký tự)", 2, true);
-  field(panel, s, "info", "Mô tả", 1200, true);
-  collection(
-    panel,
-    s.characters,
-    "nhân vật",
-    4,
-    () => ({ name: "", monogram: "", role: "", faction: "", desc: "" }),
-    editPerson,
-  );
-  return name;
-}
-function blank() {
-  return { name: "", chapter: 0, event: "", summary: "", image: "orb-0", levels: [], source: "" };
-}
-function stages() {
-  el("realms").replaceChildren();
-  current.realms.forEach((r, i) => {
-    const panel = document.createElement("details"),
-      label = document.createElement("summary");
-    label.textContent = i + 1 + ". " + (r.name || "Cảnh giới mới");
-    panel.open = !r.name;
-    panel.append(label);
-    field(panel, r, "name", "Đại cảnh giới", 55);
-    field(panel, r, "levels", "Tiểu cảnh giới, ngăn cách bằng dấu phẩy", 1000, true);
-    field(panel, r, "summary", "Tóm tắt cảnh giới", 1200);
-    picture(panel, r, "image", "Minh họa mốc");
-    const flags = document.createElement("details");
-    const title = document.createElement("summary");
-    title.textContent = "Cờ và nhân vật trên biểu đồ";
-    flags.append(title);
-    panel.append(flags);
-    collection(
-      flags,
-      (r.stages ??= []),
-      "cờ",
-      10,
-      () => ({ name: "", hanzi: "", info: "", characters: [] }),
-      editFlag,
-    );
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.textContent = "Bỏ mốc này";
-    remove.onclick = () => {
-      if (current.realms.length === 1) return message("Cần ít nhất một mốc.");
-      if (confirm("Bỏ mốc này khỏi bản đang sửa?")) {
-        current.realms.splice(i, 1);
-        dirty = true;
-        stages();
-      }
-    };
-    panel.append(remove);
-    el("realms").append(panel);
-  });
-  portraits();
-}
-function render() {
+
+function renderStory() {
   const box = el("fields");
   box.replaceChildren();
-  field(box, current, "title", "Tên truyện", 120);
-  field(box, current, "slug", "Đường dẫn (chữ thường không dấu và dấu gạch ngang)", 80);
-  field(box, current, "author", "Tác giả", 80);
-  field(box, current, "hero", "Nhân vật chính", 80);
+  const grid = element(box, "div", "pair");
+  field(grid, current, "title", "Tên truyện", 120);
+  field(grid, current, "author", "Tác giả", 80);
+  field(grid, current, "hero", "Nhân vật chính", 80);
+  const slug = field(grid, current, "slug", "Đường dẫn", 80);
+  slug.readOnly = !!current.revision;
+  slug.pattern = "[a-z0-9]+(-[a-z0-9]+)*";
+  slug.placeholder = "ten-truyen";
   field(box, current, "intro", "Giới thiệu", 400);
-  field(box, current, "note", "Quy ước thống kê", 1200, true);
-  picture(box, current, "cover", "Ảnh bìa trong Thư viện");
-  el("advanced").open = !current.revision || el("advanced").open;
+  picture(box, [current], "cover");
+  const extra = element(box, "details");
+  element(extra, "summary", "", "Quy ước thống kê");
+  field(extra, current, "note", "Ghi chú", 1200, true);
+}
+function blank() {
+  return {
+    name: "",
+    chapter: 0,
+    event: "",
+    summary: "",
+    image: "orb-0",
+    levels: [],
+    source: "",
+    stages: [],
+  };
+}
+function renderRealm() {
+  const parent = el("realms");
+  parent.replaceChildren();
+  const list = current.realms;
+  const realm = list[realmIndex];
+  const row = picker(
+    parent,
+    "Chọn đại cảnh giới",
+    list.map((r, i) => i + 1 + ". " + (r.name || "Cảnh giới mới")),
+    realmIndex,
+    (i) => {
+      realmIndex = i;
+      flagIndex = 0;
+      renderRealm();
+    },
+  );
+  action(row, "+ Thêm bậc", () => {
+    realmIndex = list.push(blank()) - 1;
+    flagIndex = 0;
+    changed();
+    renderRealm();
+    parent.querySelector("input").focus();
+  }).disabled = list.length >= 30;
+  const grid = element(parent, "div", "pair");
+  field(grid, realm, "name", "Tên đại cảnh giới", 55).oninput = function () {
+    realm.name = this.value;
+    row.firstChild.selectedOptions[0].textContent = realmIndex + 1 + ". " + realm.name;
+    changed();
+  };
+  field(grid, realm, "levels", "Tiểu cảnh giới", 1000, true).placeholder =
+    "Sơ kỳ, Trung kỳ, Hậu kỳ";
+  field(parent, realm, "summary", "Mô tả", 1200);
+  picture(parent, [realm], "realm");
+  const flags = element(parent, "section", "flags");
+  element(flags, "h2", "", "Cờ trên biểu đồ");
+  const stages = (realm.stages ??= []);
+  const select = picker(
+    flags,
+    "Chọn cờ",
+    stages.map((s, i) => i + 1 + ". " + (s.name || "Cờ mới")),
+    flagIndex,
+    (i) => {
+      flagIndex = i;
+      renderRealm();
+    },
+  );
+  if (!stages.length) {
+    select.firstChild.add(new Option("Chưa có cờ", ""));
+    select.firstChild.disabled = true;
+  }
+  action(select, "+ Thêm cờ", () => {
+    flagIndex = stages.push({ name: "", hanzi: "", info: "", characters: [] }) - 1;
+    changed();
+    renderRealm();
+    parent.querySelector(".flags input").focus();
+  }).disabled = stages.length >= 10;
+  const stage = stages[flagIndex];
+  if (stage) {
+    const pair = element(flags, "div", "pair");
+    field(pair, stage, "name", "Tên cảnh giới dưới cờ", 55).oninput = function () {
+      stage.name = this.value;
+      select.firstChild.selectedOptions[0].textContent = flagIndex + 1 + ". " + stage.name;
+      changed();
+    };
+    field(pair, stage, "hanzi", "Chữ trên cờ", 2, true);
+    field(flags, stage, "info", "Mô tả cờ", 1200, true);
+    const group = element(flags, "div", "castLinks");
+    for (const c of stage.characters) {
+      action(group, c.name, () => {
+        person = c;
+        openSection("portraits");
+      });
+    }
+    if (stage.characters.length < 4)
+      action(group, "+ Thêm nhân vật", () => addPerson(realm, stage));
+  }
+  const tools = element(parent, "div", "dangerZone");
+  if (stage)
+    action(
+      tools,
+      "Bỏ cờ",
+      () => {
+        if (!confirm("Bỏ cờ này cùng các nhân vật trên cờ khỏi bản đang sửa?")) return;
+        stages.splice(flagIndex, 1);
+        flagIndex = 0;
+        changed();
+        renderRealm();
+      },
+      "remove",
+    );
+  if (list.length > 1)
+    action(
+      tools,
+      "Bỏ đại cảnh giới",
+      () => {
+        if (!confirm("Bỏ đại cảnh giới này cùng tất cả cờ bên trong khỏi bản đang sửa?")) return;
+        list.splice(realmIndex, 1);
+        realmIndex = flagIndex = 0;
+        changed();
+        renderRealm();
+      },
+      "remove",
+    );
+}
+
+function cleanName(text) {
+  return text.trim().replace(/\s+/g, " ");
+}
+function appearances() {
+  return current.realms.flatMap((realm) =>
+    (realm.stages || []).flatMap((stage) =>
+      stage.characters.map((character) => ({ realm, stage, character })),
+    ),
+  );
+}
+function renderPerson() {
+  const rows = appearances();
+  const who = el("who");
+  const box = el("personFields");
+  box.replaceChildren();
+  who.replaceChildren();
+  const names = [...new Set(rows.map((r) => r.character.name))].sort((a, b) =>
+    a.localeCompare(b, "vi"),
+  );
+  who.disabled = !names.length;
+  if (!names.length) {
+    who.add(new Option("Chưa có nhân vật", ""));
+    element(box, "p", "empty", "Thêm nhân vật đầu tiên cho truyện này.");
+    return;
+  }
+  for (const name of names) who.add(new Option(name, name));
+  if (!rows.some((r) => r.character === person))
+    person = (rows.find((r) => r.character.name === current.hero) || rows[0]).character;
+  who.value = person.name;
+  who.onchange = () => {
+    person = rows.find((r) => r.character.name === who.value).character;
+    renderPerson();
+  };
+  const matches = rows.filter((r) => r.character.name === person.name);
+  const group = matches.map((r) => r.character);
+  const refresh = picture(box, group, "avatar");
+  const name = field(box, person, "name", "Tên nhân vật", 80);
+  name.oninput = () => {
+    const next = cleanName(name.value);
+    const duplicate = rows.some((r) => !group.includes(r.character) && r.character.name === next);
+    name.setCustomValidity(
+      !next ? "Nhập tên nhân vật." : duplicate ? "Tên này đã có trong truyện." : "",
+    );
+    if (!name.validity.valid) return;
+    if (person.name === current.hero) {
+      current.hero = next;
+      el("fields").querySelector("[name=hero]").value = next;
+    }
+    for (const c of group) c.name = next;
+    who.selectedOptions[0].textContent = who.selectedOptions[0].value = next;
+    changed();
+    if (!person.image) refresh();
+  };
+  element(box, "small", "", "Tên và ảnh dùng chung ở mọi mốc trong truyện.");
+  const detail = element(box, "section", "appearance");
+  const label = element(detail, "label", "", "Cảnh giới");
+  const at = element(label, "select");
+  at.id = "appearance";
+  matches.forEach(({ realm, stage, character }, index) => {
+    at.add(
+      new Option(realm.name === stage.name ? stage.name : realm.name + " · " + stage.name, index),
+    );
+    if (character === person) at.selectedIndex = index;
+  });
+  at.onchange = () => {
+    person = matches[at.selectedIndex].character;
+    renderPerson();
+  };
+  field(detail, person, "faction", "Thế lực", 140, true).placeholder = "Không bắt buộc";
+  field(detail, person, "desc", "Mô tả", 1200, true).placeholder = "Không bắt buộc";
+  action(
+    detail,
+    "Gỡ khỏi mốc này",
+    () => {
+      if (!confirm("Gỡ " + person.name + " khỏi mốc đang chọn?")) return;
+      const { stage } = matches[at.selectedIndex];
+      stage.characters.splice(stage.characters.indexOf(person), 1);
+      person = group.find((c) => c !== person);
+      changed();
+      renderPerson();
+    },
+    "remove",
+  );
+}
+const addForm = el("personForm");
+function addPerson(activeRealm, activeFlag) {
+  addForm.reset();
+  addForm.querySelector("details").open = false;
+  el("addError").textContent = "";
+  const place = addForm.elements.place;
+  place.replaceChildren(new Option("Chọn cảnh giới", ""));
+  const choices = [];
+  current.realms.forEach((realm) => {
+    const group = element(place, "optgroup");
+    group.label = realm.name ? "Tab " + realm.name : "Đại cảnh giới mới";
+    for (const stage of realm.stages?.length ? realm.stages : [null]) {
+      const option = element(group, "option", "", stage?.name || realm.name || "Cảnh giới mới");
+      option.value = String(choices.push({ realm, stage }) - 1);
+      option.disabled = stage?.characters.length >= 4;
+      if (option.disabled) option.textContent += " (đã đủ 4)";
+      if (realm === activeRealm && stage === activeFlag) option.selected = true;
+    }
+  });
+  el("names").replaceChildren(
+    ...[...new Set(appearances().map((r) => r.character.name))].map(
+      (name) => new Option(name, name),
+    ),
+  );
+  el("addPerson").showModal();
+  addForm.onsubmit = (e) => {
+    e.preventDefault();
+    const { realm, stage } = choices[Number(place.value)];
+    const name = cleanName(addForm.elements.name.value);
+    if (!name) {
+      el("addError").textContent = "Nhập tên nhân vật.";
+      return;
+    }
+    if (stage?.characters.some((c) => c.name === name)) {
+      el("addError").textContent = "Nhân vật đã có ở mốc này.";
+      return;
+    }
+    const existing = appearances().find((r) => r.character.name === name)?.character;
+    person = {
+      name,
+      faction: addForm.elements.faction.value.trim() || undefined,
+      desc: addForm.elements.desc.value.trim() || undefined,
+      image: existing?.image,
+    };
+    if (!stage)
+      realm.stages = [{ name: realm.name, hanzi: "", info: realm.summary, characters: [] }];
+    (stage || realm.stages[0]).characters.push(person);
+    el("addPerson").close();
+    changed();
+    openSection("portraits");
+  };
+}
+el("newPerson").onclick = () => addPerson();
+el("cancelPerson").onclick = () => el("addPerson").close();
+
+function render() {
+  renderStory();
+  renderRealm();
+  renderPerson();
   el("view").hidden = !current.revision;
   el("view").href = root + current.slug;
-  stages();
+  updateState();
 }
-el("add").onclick = () => {
-  if (current.realms.length >= 30) return message("Tối đa 30 mốc.");
-  current.realms.push(blank());
-  dirty = true;
-  stages();
-  el("realms").lastElementChild.querySelector("input").focus();
-};
-el("guideForm").addEventListener(
+guideForm.addEventListener(
   "invalid",
   (e) => {
-    let panel = e.target.closest("details");
-    while (panel) {
-      panel.open = true;
-      panel = panel.parentElement.closest("details");
-    }
+    const section = e.target.closest(".sheet");
+    if (section) show(section.id);
   },
   true,
 );
-el("guideForm").onsubmit = async (e) => {
+function validateRealms() {
+  const names = new Set();
+  for (const [i, r] of current.realms.entries()) {
+    const missing = (r.stages || []).findIndex((s) => !s.name.trim());
+    if (!r.name.trim() || !r.summary.trim() || names.has(r.name.trim()) || missing >= 0) {
+      realmIndex = i;
+      flagIndex = Math.max(0, missing);
+      openSection("realms");
+      message("Kiểm tra tên, mô tả và cờ của đại cảnh giới thứ " + (i + 1) + ".");
+      return false;
+    }
+    names.add(r.name.trim());
+  }
+  return true;
+}
+guideForm.onsubmit = async (e) => {
   e.preventDefault();
-  if (uploads) return;
-  el("save").disabled = true;
+  if (!dirty || !validateRealms()) return;
+  busy(true);
   try {
     const result = await request("guide", current);
+    const choose = el("choose");
     if (!current.revision)
-      el("choose").add(new Option(current.title, current.slug), el("choose").options.length - 1);
+      choose.add(new Option(current.title, current.slug), choose.options.length - 1);
     current.revision = result.revision;
-    el("choose").value = current.slug;
-    el("choose").selectedOptions[0].textContent = current.title;
+    choose.value = current.slug;
+    choose.selectedOptions[0].textContent = current.title;
     dirty = false;
     render();
     message("Đã lưu phiên bản " + current.revision + ".");
   } catch (e) {
     fail(e);
   } finally {
-    el("save").disabled = false;
+    busy(false);
   }
 };
 async function load() {
   const slug = el("choose").value;
+  const previous = current?.slug || "";
   if (dirty && !confirm("Bỏ thay đổi chưa lưu?")) {
-    el("choose").value = current.revision ? current.slug : "";
+    el("choose").value = current.revision ? previous : "";
     return;
   }
-  const r = slug ? await fetch(root + "api/stories/" + slug) : null;
-  if (r && !r.ok) throw Error("Không tải được truyện.");
-  current = r
-    ? await r.json()
-    : {
+  busy(true);
+  try {
+    if (slug) {
+      const response = await fetch(root + "api/stories/" + slug);
+      if (!response.ok) throw Error("Không tải được truyện.");
+      current = await response.json();
+    } else
+      current = {
         slug: "",
         revision: 0,
         title: "",
@@ -371,10 +542,18 @@ async function load() {
         note: "",
         realms: [blank()],
       };
-  dirty = false;
-  el("who").replaceChildren();
-  message("");
-  render();
+    dirty = !current.revision;
+    realmIndex = flagIndex = 0;
+    person = null;
+    message("");
+    render();
+    show("fields");
+  } catch (e) {
+    el("choose").value = previous;
+    throw e;
+  } finally {
+    busy(false);
+  }
 }
 window.addEventListener("beforeunload", (e) => {
   if (dirty) e.preventDefault();

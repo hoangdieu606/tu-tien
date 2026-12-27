@@ -6,10 +6,8 @@ export type Bindings = {
 };
 export type Character = {
   name: string;
-  monogram: string;
-  faction: string;
-  role: string;
-  desc: string;
+  faction?: string;
+  desc?: string;
   image?: string;
 };
 export type Stage = {
@@ -65,6 +63,19 @@ export async function getStories(db: D1Database, q: string, after: string) {
     }>();
   return { items: results.slice(0, 20), next: results.length > 20 ? results[19].slug : null };
 }
+// Only expose the current profile fields, including for guides saved by older editors.
+function projectCharacters(realms: Realm[]) {
+  for (const realm of realms)
+    for (const stage of realm.stages ?? []) {
+      stage.characters = stage.characters.map(({ name, faction, desc, image }) => ({
+        name,
+        faction,
+        desc,
+        image,
+      }));
+    }
+  return realms;
+}
 export async function getGuide(db: D1Database, slug: string) {
   const row = await db
     .prepare(
@@ -73,7 +84,7 @@ export async function getGuide(db: D1Database, slug: string) {
     .bind(slug)
     .first<Omit<Guide, "realms"> & { realms: string }>();
   if (!row) return null;
-  const realms: Realm[] = JSON.parse(row.realms);
+  const realms = projectCharacters(JSON.parse(row.realms));
   return {
     ...row,
     realms,
@@ -159,10 +170,8 @@ export function validGuide(g: Guide) {
           if (
             !person ||
             !field(person.name, 80) ||
-            !field(person.monogram, 12, true) ||
-            !field(person.faction, 140, true) ||
-            !field(person.role, 200, true) ||
-            !field(person.desc, 1200, true) ||
+            (person.faction !== undefined && !field(person.faction, 140, true)) ||
+            (person.desc !== undefined && !field(person.desc, 1200, true)) ||
             (person.image !== undefined &&
               (!field(person.image, 80, true) ||
                 (person.image !== "" && !mediaKey.test(person.image))))
@@ -185,7 +194,7 @@ export async function saveGuide(db: D1Database, g: Guide, id: number) {
     g.intro,
     g.cover,
     g.note,
-    JSON.stringify(g.realms),
+    JSON.stringify(projectCharacters(g.realms)),
     id,
     g.slug,
   ];

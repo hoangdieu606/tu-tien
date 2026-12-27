@@ -478,7 +478,7 @@
 .sky:has(.stage:nth-of-type(6)) .char-node:nth-child(even) {
   --x: 32px;
 }
-.sky:has(.stage:nth-of-type(6)) .stage:not(.peak, .current) .char-node {
+.sky:has(.stage:nth-of-type(6)) .stage:not(.peak, .current) .char-node:nth-child(-n + 2) {
   --y: -86px;
 }
 .sky:has(.stage:nth-of-type(6)) .char-node.protagonist {
@@ -513,7 +513,9 @@
     serif;
 }
 .portrait .long-mark {
-  font-size: 12px;
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   max-width: 100%;
   max-height: 100%;
   overflow: hidden;
@@ -791,15 +793,10 @@
   width: 13px;
   height: 13px;
 }
-.char-node .pencil,
 .flag .pencil {
   position: absolute;
   top: -8px;
   right: -6px;
-}
-.char-node:nth-child(even) .pencil {
-  left: -6px;
-  right: auto;
 }
 .flag .pencil {
   top: 0;
@@ -840,36 +837,11 @@
   color: var(--mute);
   margin-top: 12px;
 }
-.photoRow,
 .editActions {
   display: flex;
   align-items: center;
   gap: 18px;
   margin-top: 20px;
-}
-.photoRow .portrait {
-  --tone: #06514e;
-}
-.photoRow label {
-  position: relative;
-  cursor: pointer;
-  overflow: hidden;
-  padding: 10px 0;
-  color: #fde047;
-}
-.photoRow label:focus-within {
-  outline: 2px solid var(--gold);
-}
-.photoRow input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: pointer;
-  padding: 0;
-}
-.photoRow button,
-.photoRow label {
-  font-size: 14px;
 }
 .editActions {
   justify-content: end;
@@ -896,14 +868,4 @@
 .tone-amber-700,
 .tone-emerald-900 {
   --end: #0c0a09;
-}
-#quickEdit .portrait {
-  overflow: hidden;
-}
-#quickEdit .photoRow {
-  flex-wrap: wrap;
-}
-#quickEdit .photoRow input {
-  height: 100%;
-  margin: 0;
 }

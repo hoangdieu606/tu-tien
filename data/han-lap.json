@@ -7,9 +7,7 @@
       "characters": [
         {
           "name": "Mặc Đại Phu",
-          "monogram": "Mặc",
           "faction": "Thần Thủ Cốc (Thất Huyền Môn)",
-          "role": "Người dẫn lối • Trường Xuân Công",
           "desc": "Truyền thụ Trường Xuân Công cho Hàn Lập nhưng mưu đồ đoạt xá, mở ra cánh cửa bước vào tu tiên giới."
         }
       ]
@@ -21,16 +19,12 @@
       "characters": [
         {
           "name": "Hàn Lập",
-          "monogram": "Hàn",
           "faction": "Thất Huyền Môn → Hoàng Phong Cốc",
-          "role": "Chưởng Thiên Bình",
           "desc": "Sở hữu Chưởng Thiên Bình thúc chín linh dược, vượt qua âm mưu Mặc Đại Phu và chính thức nhập môn tu tiên."
         },
         {
           "name": "Lệ Phi Vũ",
-          "monogram": "Lệ",
           "faction": "Thất Huyền Môn",
-          "role": "Tri kỷ • Trát Long Châm",
           "desc": "Tính tình hào sảng, trọng nghĩa khí. Hàn Lập thường mượn tên Lệ Phi Vũ khi hành tẩu giang hồ."
         }
       ]
@@ -42,9 +36,7 @@
       "characters": [
         {
           "name": "Lý Hóa Nguyên",
-          "monogram": "Lý",
           "faction": "Hoàng Phong Cốc",
-          "role": "Tiền bối",
           "desc": "Vị sư phụ tương lai của Hàn Lập tại Hoàng Phong Cốc, tu vi vượt xa hoàn toàn tầng lớp Luyện Khí."
         }
       ]
@@ -58,9 +50,7 @@
       "characters": [
         {
           "name": "Lệ Phi Vũ",
-          "monogram": "Lệ",
           "faction": "Thất Huyền Môn",
-          "role": "Tri kỷ chốn phàm trần",
           "desc": "Người bạn sâu đậm nhất thời niên thiếu của Hàn Lập."
         }
       ]
@@ -72,16 +62,12 @@
       "characters": [
         {
           "name": "Hàn Lập",
-          "monogram": "Hàn",
           "faction": "Hoàng Phong Cốc",
-          "role": "Thanh Nguyên Kiếm Quyết",
           "desc": "Dùng linh dược nghìn năm luyện Trúc Cơ Đan, chính thức bái Lý Hóa Nguyên làm sư phụ."
         },
         {
           "name": "Nam Cung Uyển",
-          "monogram": "Uyển",
           "faction": "Yểm Nguyệt Tông",
-          "role": "Đạo lữ • Chu Tước Hoàn",
           "desc": "Gặp gỡ Hàn Lập tại Huyết Sắc Cấm Địa, mở ra mối nhân duyên sâu đậm nhất đời tu tiên."
         }
       ]
@@ -93,16 +79,12 @@
       "characters": [
         {
           "name": "Lý Hóa Nguyên",
-          "monogram": "Lý",
           "faction": "Hoàng Phong Cốc",
-          "role": "Sư phụ • Chân Hỏa Đan",
           "desc": "Chân nhân Kết Đan Kỳ, bảo hộ Hàn Lập trước khi Ma Đạo xâm lấn Việt Quốc."
         },
         {
           "name": "Lôi Vạn Hạc",
-          "monogram": "Lôi",
           "faction": "Hoàng Phong Cốc",
-          "role": "Sư bá trong tông môn",
           "desc": "Bậc tiền bối thẳng thắn, nhiều lần trao đổi tài nguyên với Hàn Lập."
         }
       ]
@@ -114,9 +96,7 @@
       "characters": [
         {
           "name": "Lệnh Hồ Lão Tổ",
-          "monogram": "Hồ",
           "faction": "Hoàng Phong Cốc",
-          "role": "Lão tổ",
           "desc": "Thái Thượng Trưởng Lão Nguyên Anh Kỳ, chỗ dựa tối cao của Hoàng Phong Cốc tại Việt Quốc."
         }
       ]
@@ -130,9 +110,7 @@
       "characters": [
         {
           "name": "Tử Linh",
-          "monogram": "Tử",
           "faction": "Diệu Âm Môn",
-          "role": "Đệ nhất mỹ nhân Loạn Tinh Hải",
           "desc": "Sở hữu dung mạo tuyệt thế và tâm tư thông tuệ, kết giao sâu đậm với Hàn Lập."
         }
       ]
@@ -144,16 +122,12 @@
       "characters": [
         {
           "name": "Hàn Lập",
-          "monogram": "Hàn",
           "faction": "Loạn Tinh Hải (Tán tu)",
-          "role": "Tịch Tà Thần Lôi",
           "desc": "Hành tẩu khắp Ngoại Tinh Hải săn yêu đan, bồi dưỡng Phệ Kim Trùng và Thanh Trúc Phong Vân Kiếm."
         },
         {
           "name": "Huyền Cốt",
-          "monogram": "Cốt",
           "faction": "Hư Thiên Điện",
-          "role": "Cự đầu Ma Đạo • Huyền Âm Kinh",
           "desc": "Tâm cơ thâm trầm, nắm giữ Huyền Âm Kinh nhưng cuối cùng bại dưới Tịch Tà Thần Lôi."
         }
       ]
@@ -165,9 +139,7 @@
       "characters": [
         {
           "name": "Ô Sửu",
-          "monogram": "Ô",
           "faction": "Cực Âm Đảo",
-          "role": "Truyền nhân Cực Âm Đảo",
           "desc": "Tôn tử của Cực Âm Tổ Sư, nhiều lần truy sát Hàn Lập tranh đoạt Hư Thiên Đỉnh."
         }
       ]
@@ -179,16 +151,12 @@
       "characters": [
         {
           "name": "Thiên Hận",
-          "monogram": "Hận",
           "faction": "Thiên Nam",
-          "role": "Chính Đạo",
           "desc": "Cự đầu Nguyên Anh kỳ uy danh hiển hách, thực lực thâm sâu."
         },
         {
           "name": "Man Hồ Tử",
-          "monogram": "Man",
           "faction": "Loạn Tinh Hải",
-          "role": "Thác Thiên Ma Công",
           "desc": "Tu luyện Thác Thiên Ma Công với nhục thân cường hãn vô song."
         }
       ]
@@ -202,16 +170,12 @@
       "characters": [
         {
           "name": "Lệ Phi Vũ",
-          "monogram": "Lệ",
           "faction": "Thất Huyền Môn",
-          "role": "Tri kỷ thời phàm nhân",
           "desc": "Cái tên luôn được Hàn Lập trân trọng và sử dụng mỗi khi ẩn danh hành tẩu."
         },
         {
           "name": "Mặc Đại Phu",
-          "monogram": "Mặc",
           "faction": "Thần Thủ Cốc",
-          "role": "Người dẫn lối đầu tiên",
           "desc": "Truyền Trường Xuân Công và dạy Hàn Lập bài học đầu đời về sự tàn khốc của tu tiên giới."
         }
       ]
@@ -223,16 +187,12 @@
       "characters": [
         {
           "name": "Lôi Vạn Hạc",
-          "monogram": "Lôi",
           "faction": "Hoàng Phong Cốc",
-          "role": "Sư bá Hoàng Phong Cốc",
           "desc": "Bậc tiền bối thẳng thắn, nhiều lần giao dịch linh dược với Hàn Lập."
         },
         {
           "name": "Lý Hóa Nguyên",
-          "monogram": "Lý",
           "faction": "Hoàng Phong Cốc",
-          "role": "Sư phụ tại Hoàng Phong Cốc",
           "desc": "Chân nhân Kết Đan Kỳ từng hết lòng che chở cho đệ tử."
         }
       ]
@@ -244,16 +204,12 @@
       "characters": [
         {
           "name": "Huyền Cốt",
-          "monogram": "Cốt",
           "faction": "Hư Thiên Điện",
-          "role": "Cự đầu Ma Đạo • Huyền Âm Kinh",
           "desc": "Lão quái cổ tu đầy mưu mô tại Hư Thiên Điện."
         },
         {
           "name": "Ô Sửu",
-          "monogram": "Ô",
           "faction": "Cực Âm Đảo",
-          "role": "Thiếu đảo chủ Cực Âm Đảo",
           "desc": "Kẻ truy sát Hàn Lập gắt gao suốt hành trình tại Loạn Tinh Hải."
         }
       ]
@@ -265,16 +221,12 @@
       "characters": [
         {
           "name": "Hàn Lập",
-          "monogram": "Hàn",
           "faction": "Lạc Vân Tông (Thiên Nam)",
-          "role": "Thanh Trúc Phong Vân Kiếm",
           "desc": "Bản mệnh pháp bảo Thanh Trúc Phong Vân Kiếm & Tịch Tà Thần Lôi đại thành, thực lực sánh ngang trung kỳ."
         },
         {
           "name": "Nam Cung Uyển",
-          "monogram": "Uyển",
           "faction": "Yểm Nguyệt Tông",
-          "role": "Đạo lữ • Tố Nữ Luân Hồi Công",
           "desc": "Thiên tư tuyệt thế, tu luyện Tố Nữ Luân Hồi Công sớm đột phá Nguyên Anh Kỳ."
         }
       ]
@@ -286,16 +238,12 @@
       "characters": [
         {
           "name": "Thiên Hận",
-          "monogram": "Hận",
           "faction": "Chính Đạo Minh (Thiên Nam)",
-          "role": "Cự đầu Chính Đạo Minh",
           "desc": "Tu vi thâm hậu, tâm tính lão luyện, luôn tính toán lợi ích tối đa cho phe Chính Đạo."
         },
         {
           "name": "Man Hồ Tử",
-          "monogram": "Man",
           "faction": "Loạn Tinh Hải",
-          "role": "Cự đầu Ma Đạo • Thác Thiên Ma Công",
           "desc": "Tu luyện Thác Thiên Ma Công với nhục thân cường hãn vô song."
         }
       ]
@@ -307,30 +255,22 @@
       "characters": [
         {
           "name": "Hợp Hoan Lão Ma",
-          "monogram": "Hoan",
           "faction": "Hợp Hoan Tông",
-          "role": "Tứ Đại Thiên Nam • Ma Đạo",
           "desc": "Cự đầu Ma Đạo đỉnh cấp Thiên Nam, mưu lược thâm sâu khó lường."
         },
         {
           "name": "Trọng Thần Sư",
-          "monogram": "Trọng",
           "faction": "Mộ Lan Thảo Nguyên",
-          "role": "Thần Sư Mộ Lan • Thánh Thú",
           "desc": "Thủ lĩnh tối cao của đại quân Mộ Lan Pháp Sĩ, có thể triệu hồi Thánh Thú."
         },
         {
           "name": "Ngụy Vô Nhai",
-          "monogram": "Ngụy",
           "faction": "Cửu Quốc Minh",
-          "role": "Tứ Đại Thiên Nam • Cửu Quốc Minh",
           "desc": "Minh chủ Cửu Quốc Minh, bậc đại năng tối cao đối kháng Mộ Lan."
         },
         {
           "name": "Chí Dương Thượng Nhân",
-          "monogram": "Dương",
           "faction": "Thái Nhất Môn",
-          "role": "Tứ Đại Thiên Nam • Chí Dương Thần Hỏa",
           "desc": "Đứng đầu Thái Nhất Môn, sở hữu Chí Dương Thần Hỏa khắc chế tà ma."
         }
       ]
@@ -344,9 +284,7 @@
       "characters": [
         {
           "name": "Ngân Nguyệt",
-          "monogram": "Nguyệt",
           "faction": "Linh Giới (Lưu lạc)",
-          "role": "Khí linh • Thiên Hồ Tộc",
           "desc": "Đồng hành cùng Hàn Lập suốt những năm tháng tại Nhân Giới."
         }
       ]
@@ -358,9 +296,7 @@
       "characters": [
         {
           "name": "Nam Cung Uyển",
-          "monogram": "Uyển",
           "faction": "Lạc Vân Tông",
-          "role": "Đạo lữ duy nhất",
           "desc": "Luôn vững tâm tu luyện bên cạnh Hàn Lập."
         }
       ]
@@ -372,16 +308,12 @@
       "characters": [
         {
           "name": "Hợp Hoan Lão Ma",
-          "monogram": "Hoan",
           "faction": "Hợp Hoan Tông",
-          "role": "Cự đầu Ma Đạo",
           "desc": "Đỉnh phong Nguyên Anh nhưng trước Hóa Thần vẫn phải kính sợ."
         },
         {
           "name": "Ngụy Vô Nhai",
-          "monogram": "Ngụy",
           "faction": "Cửu Quốc Minh",
-          "role": "Minh chủ Cửu Quốc Minh",
           "desc": "Trấn giữ cục diện Thiên Nam trong lúc Hàn Lập bế quan đột phá."
         }
       ]
@@ -393,16 +325,12 @@
       "characters": [
         {
           "name": "Hàn Lập",
-          "monogram": "Hàn",
           "faction": "Nhân Giới Đỉnh Phong",
-          "role": "Thông Thiên Linh Bảo",
           "desc": "Đột phá Hóa Thần giữa thời mạt pháp, chuẩn bị tìm Không Gian Tiết Điểm phi thăng Linh Giới."
         },
         {
           "name": "Hướng Chi Lễ",
-          "monogram": "Lễ",
           "faction": "Nhân Giới",
-          "role": "Cổ tu Hóa Thần ẩn thế",
           "desc": "Ẩn thân làm đệ tử Luyện Khí du ngoạn nhân gian, sớm tìm đường phi thăng."
         }
       ]
@@ -416,9 +344,7 @@
       "characters": [
         {
           "name": "Nam Cung Uyển",
-          "monogram": "Uyển",
           "faction": "Nhân Giới",
-          "role": "Đạo lữ tại Nhân Giới",
           "desc": "Động lực lớn nhất để Hàn Lập vươn tới đỉnh cao Linh Giới."
         }
       ]
@@ -430,9 +356,7 @@
       "characters": [
         {
           "name": "Băng Phượng",
-          "monogram": "Phượng",
           "faction": "Linh Giới",
-          "role": "Yêu tu đồng hành",
           "desc": "Cùng Hàn Lập vượt qua Không Gian Tiết Điểm tiến vào Linh Giới."
         }
       ]
@@ -444,16 +368,12 @@
       "characters": [
         {
           "name": "Hàn Lập",
-          "monogram": "Hàn",
           "faction": "Thiên Uyên Thành",
-          "role": "Nguyên Hợp Ngũ Cực Sơn",
           "desc": "Sở hữu nhiều pháp bảo nghịch thiên, nhanh chóng nổi danh tại Thiên Uyên Thành."
         },
         {
           "name": "Lũng Đông",
-          "monogram": "Đông",
           "faction": "Linh Giới",
-          "role": "Cao thủ Thiên Uyên Thành",
           "desc": "Bạn đồng hành trong nhiều nhiệm vụ nguy hiểm của Nhân Tộc."
         }
       ]
@@ -465,16 +385,12 @@
       "characters": [
         {
           "name": "Thanh Nguyên Tử",
-          "monogram": "Nguyên",
           "faction": "Linh Giới",
-          "role": "Tiền bối",
           "desc": "Tiền bối ân nhân từng chỉ điểm và giao hảo sâu sắc với Hàn Lập."
         },
         {
           "name": "Mộc Thanh",
-          "monogram": "Mộc",
           "faction": "Mộc Tộc Linh Giới",
-          "role": "Mộc Tộc",
           "desc": "Hợp Thể kỳ đại năng của Mộc Tộc."
         }
       ]
@@ -488,9 +404,7 @@
       "characters": [
         {
           "name": "Ngân Nguyệt",
-          "monogram": "Nguyệt",
           "faction": "Yêu Tộc Linh Giới",
-          "role": "Thiên Hồ Tộc",
           "desc": "Khí linh theo Hàn Lập từ Nhân Giới, luôn nhớ về cố nhân."
         }
       ]
@@ -502,9 +416,7 @@
       "characters": [
         {
           "name": "Hải Đại Thiếu",
-          "monogram": "Hải",
           "faction": "Thanh Nguyên Cung",
-          "role": "Đệ tử của Hàn Lập",
           "desc": "Đệ tử đắc lực luôn theo sát bảo vệ cơ nghiệp của sư phụ."
         }
       ]
@@ -516,16 +428,12 @@
       "characters": [
         {
           "name": "Hàn Lập",
-          "monogram": "Hàn",
           "faction": "Nhân Tộc Linh Giới",
-          "role": "Phạn Thánh Chân Ma Công",
           "desc": "Đại Diễn Quyết & Phạn Thánh Chân Ma Công đại thành, tung hoành Linh Giới."
         },
         {
           "name": "Lam Bộc",
-          "monogram": "Lam",
           "faction": "Nhân Tộc",
-          "role": "Cường giả Linh Giới",
           "desc": "Chiến hữu cùng sát cánh trong nhiều đại chiến chống dị tộc."
         }
       ]
@@ -537,16 +445,12 @@
       "characters": [
         {
           "name": "Mạc Giản Ly",
-          "monogram": "Mạc",
           "faction": "Nhân Tộc Linh Giới",
-          "role": "Nhân Tộc",
           "desc": "Chỗ dựa vững chắc nhất của Nhân Tộc trước đại kiếp Ma Giới."
         },
         {
           "name": "Ngao Khiếu",
-          "monogram": "Ngao",
           "faction": "Yêu Tộc Linh Giới",
-          "role": "Yêu Tộc",
           "desc": "Đại Thừa kỳ lão tổ đứng đầu Yêu Tộc."
         }
       ]
@@ -560,9 +464,7 @@
       "characters": [
         {
           "name": "Băng Phượng",
-          "monogram": "Phượng",
           "faction": "Yêu Tộc",
-          "role": "Cố nhân Linh Giới",
           "desc": "Luôn đứng sau ủng hộ Hàn Lập từ thuở mới phi thăng."
         }
       ]
@@ -574,9 +476,7 @@
       "characters": [
         {
           "name": "Nam Cung Uyển",
-          "monogram": "Uyển",
           "faction": "Linh Giới",
-          "role": "Đạo lữ duy nhất",
           "desc": "Trùng phùng với Hàn Lập và cùng nhau bước lên đỉnh cao tu đạo."
         }
       ]
@@ -588,16 +488,12 @@
       "characters": [
         {
           "name": "Hàn Lập",
-          "monogram": "Hàn",
           "faction": "Đệ Nhất Đại Thừa Nhân Tộc",
-          "role": "Huyền Thiên Trảm Linh Kiếm",
           "desc": "Vượt qua thiên kiếp Đại Thừa, chuẩn bị nghênh chiến kiếp nạn phi thăng Tiên Giới."
         },
         {
           "name": "Bảo Hoa",
-          "monogram": "Hoa",
           "faction": "Ma Giới",
-          "role": "Đệ nhất nữ tu Ma Giới",
           "desc": "Thánh tổ mạnh nhất Ma Giới với tuyệt học Huyền Thiên."
         }
       ]
@@ -609,16 +505,12 @@
       "characters": [
         {
           "name": "Cổ Ma Thánh Tổ",
-          "monogram": "Ma",
           "faction": "Ma Giới Thượng Cổ",
-          "role": "Thủy Tổ",
           "desc": "Tồn tại truyền thuyết đứng sau mọi đại biến của Ma Giới."
         },
         {
           "name": "Mã Lương",
-          "monogram": "Lương",
           "faction": "Chân Tiên Giới",
-          "role": "Chân Tiên",
           "desc": "Chân Tiên hạ giới với sức mạnh hủy thiên diệt địa, đối thủ tối thượng của Hàn Lập."
         }
       ]
@@ -638,8 +530,6 @@
       "characters": [
         {
           "name": "Hàn Lập",
-          "monogram": "Hàn",
-          "role": "Vượt thiên kiếp",
           "faction": "Linh giới",
           "desc": "Hàn Lập vượt qua thiên kiếp phi thăng, bước vào Tiên giới ở cuối chính truyện."
         }

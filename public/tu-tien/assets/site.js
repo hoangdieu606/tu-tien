@@ -90,7 +90,7 @@ if (byId("chart")) {
   });
   select(active);
 
-  // A failed or still-loading image leaves the monogram in place.
+  // A failed or still-loading image leaves the last word of the name in place.
   for (const img of chart.querySelectorAll(".portrait img")) {
     const loaded = () => img.classList.toggle("loaded", img.naturalWidth > 0);
     img.onload = img.onerror = loaded;
@@ -111,11 +111,11 @@ if (byId("chart")) {
       image.onload = () => image.classList.add("loaded");
     }
     byId("modalMark").replaceChildren(mark);
-    const { faction, role, info } = button.dataset;
-    byId("modalFacts").hidden = !faction && !role;
+    const { faction, info } = button.dataset;
+    byId("modalFacts").hidden = !faction?.trim();
     byId("modalFaction").textContent = faction || "—";
-    byId("modalRole").textContent = role || "—";
-    byId("modalDesc").textContent = info;
+    byId("modalDesc").hidden = !info?.trim();
+    byId("modalDesc").textContent = info || "";
     modal.showModal();
   };
   modal.addEventListener("click", (e) => {

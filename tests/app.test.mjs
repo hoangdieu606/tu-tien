@@ -119,13 +119,15 @@ test("Nâng cấp bổ sung cờ còn thiếu và giữ dữ liệu đã sửa",
   delete old.realms[3].stages;
   old.realms[3].summary = "Lời bình đã sửa";
   old.realms[0].stages[0].characters[0].monogram = "M";
+  old.realms[0].stages[0].characters[0].role = "Vai trò cũ";
   old.realms[1].stages = [];
   await seed(db, old);
   const update = { ...guide, slug: old.slug };
   await seed(db, update);
   const upgraded = await read("api/stories/" + old.slug);
   assert.equal(upgraded.realms[3].summary, "Lời bình đã sửa");
-  assert.equal(upgraded.realms[0].stages[0].characters[0].monogram, "M");
+  assert.equal(upgraded.realms[0].stages[0].characters[0].monogram, undefined);
+  assert.equal(upgraded.realms[0].stages[0].characters[0].role, undefined);
   assert.deepEqual(upgraded.realms[1].stages, []);
   assert.deepEqual(upgraded.realms[3].stages, guide.realms[3].stages);
   await seed(db, update);
@@ -251,7 +253,7 @@ test(
             const box = await avatar.boundingBox();
             assert.ok(box.y >= chartTop && box.x >= 0 && box.x + box.width <= width);
           }
-          assert.equal(await sky.locator(".protagonist .portrait").innerText(), "Hàn");
+          assert.equal(await sky.locator(".protagonist .portrait").innerText(), "Lập");
           await sky.locator(".protagonist").click();
           assert.equal(await p.innerText("#modalTitle"), "Hàn Lập");
           assert.ok((await p.innerText("#modalDesc")).length > 10);
@@ -274,61 +276,112 @@ test(
           assert.deepEqual(errors, []);
           await p.close();
         });
-      await t.test("Chỉnh nhân vật, cờ và mô tả ngay trên biểu đồ", async () => {
-        const p = await browser.newPage({
-          viewport: { width: 390, height: 844 },
-          reducedMotion: "reduce",
-        });
-        p.setDefaultTimeout(5000);
-        const { ticket } = await issue("editor");
-        await p.goto(base + "admin");
-        await p.fill("input[name=ticket]", ticket);
-        await p.click("#local button");
-        await p.getByText("Tài khoản chưa được phê duyệt.").waitFor();
-        await p.goto(base + "truyen-thu");
-        assert.equal(await p.locator(".pencil").count(), 0);
-        const user = await issue("editor");
-        const admin = await login("admin");
-        const approve = (approved) => post("approve", { id: user.id, approved }, admin.cookie);
-        assert.equal((await approve(true)).status, 200);
-        await p.reload();
-        const man = p.locator('.sky:visible .char-node[aria-label="Man Hồ Tử"]');
-        await man.locator(".pencil").waitFor();
-        await man.click();
-        assert.equal(await p.inputValue("#editForm [name=name]"), "Man Hồ Tử");
-        await p.fill("#editForm [name=name]", "Tên thử");
-        await p.fill("#editForm [name=monogram]", "Thử");
-        await p.setInputFiles("#editForm input[type=file]", "public/tu-tien/assets/han-lap.webp");
-        const save = async () => {
-          await Promise.all([p.waitForEvent("load"), p.click("#publish")]);
-          await p.locator(".sky:visible .pencil").first().waitFor();
-        };
-        await save();
-        const renamed = p.locator('.sky:visible .char-node[aria-label="Tên thử"]');
-        await renamed.locator("img.loaded").waitFor();
-        assert.equal(await p.locator('.char-node[aria-label="Tên thử"] img').count(), 2);
-        await renamed.click();
-        await p.click(".photoRow button");
-        await save();
-        assert.equal(await renamed.locator(".portrait").innerText(), "Thử");
-        await p.click(".detail:visible .pencil");
-        await p.fill("#editForm [name=summary]", "Mô tả thử");
-        await p.fill("#editForm [name=levels]", "Sơ, Trung, Hậu");
-        await save();
-        assert.equal(await p.innerText(".detail:visible p"), "Mô tả thử");
-        assert.equal(await p.locator(".detail:visible li").count(), 3);
-        await p.click(".sky:visible .peak .flag");
-        await p.fill("#editForm [name=name]", "Cờ thử");
-        await save();
-        assert.equal(await p.innerText(".sky:visible .peak .stage-name"), "Cờ thử");
-        await p.click(".detail:visible .pencil");
-        await p.fill("#editForm [name=summary]", "Sửa sau khi bị thu quyền");
-        assert.equal((await approve(false)).status, 200);
-        await p.click("#publish");
-        await p.locator("#editError:not(:empty)").waitFor();
-        assert.equal((await read("api/stories/truyen-thu")).realms[3].summary, "Mô tả thử");
-        await p.close();
-      });
+      await t.test(
+        "Vòng tròn chỉ xem thông tin, biên tập viên có thể sửa cờ và mô tả",
+        async () => {
+          const p = await browser.newPage({
+            viewport: { width: 390, height: 844 },
+            reducedMotion: "reduce",
+          });
+          p.setDefaultTimeout(5000);
+          const { ticket } = await issue("editor");
+          await p.goto(base + "admin");
+          await p.fill("input[name=ticket]", ticket);
+          await p.click("#local button");
+          await p.getByText("Tài khoản chưa được phê duyệt.").waitFor();
+          await p.goto(base + "truyen-thu");
+          assert.equal(await p.locator(".pencil").count(), 0);
+          const user = await issue("editor");
+          const admin = await login("admin");
+          const approve = (approved) => post("approve", { id: user.id, approved }, admin.cookie);
+          assert.equal((await approve(true)).status, 200);
+          await p.reload();
+          const man = p.locator('.sky:visible .char-node[aria-label="Man Hồ Tử"]');
+          await p.locator(".sky:visible .flag .pencil").first().waitFor();
+          assert.equal(await p.locator(".char-node .pencil").count(), 0);
+          assert.equal(await man.locator(".portrait").innerText(), "Tử");
+          await man.click();
+          assert.equal(await p.innerText("#modalTitle"), "Man Hồ Tử");
+          assert.equal(await p.locator("#modalRole").count(), 0);
+          assert.doesNotMatch(await p.innerText("#infoModal"), /Vai trò|công pháp/i);
+          await p.keyboard.press("Escape");
+          const save = async () => {
+            await Promise.all([p.waitForEvent("load"), p.click("#publish")]);
+            await p.locator(".sky:visible .pencil").first().waitFor();
+          };
+          await p.click(".detail:visible .pencil");
+          await p.fill("#editForm [name=summary]", "Mô tả thử");
+          await p.fill("#editForm [name=levels]", "Sơ, Trung, Hậu");
+          await save();
+          assert.equal(await p.innerText(".detail:visible p"), "Mô tả thử");
+          assert.equal(await p.locator(".detail:visible li").count(), 3);
+          await p.click(".sky:visible .peak .flag");
+          await p.fill("#editForm [name=name]", "Cờ thử");
+          await save();
+          assert.equal(await p.innerText(".sky:visible .peak .stage-name"), "Cờ thử");
+          await p.click(".detail:visible .pencil");
+          await p.fill("#editForm [name=summary]", "Sửa sau khi bị thu quyền");
+          assert.equal((await approve(false)).status, 200);
+          await p.click("#publish");
+          await p.locator("#editError:not(:empty)").waitFor();
+          assert.equal((await read("api/stories/truyen-thu")).realms[3].summary, "Mô tả thử");
+          await p.close();
+        },
+      );
+      await t.test(
+        "Thêm chỉ với tên và cảnh giới, đổi tên đồng bộ, hồ sơ không có mục trống",
+        async () => {
+          const p = await browser.newPage({
+            viewport: { width: 360, height: 800 },
+            reducedMotion: "reduce",
+          });
+          p.setDefaultTimeout(5000);
+          const { ticket } = await issue("admin");
+          await p.goto(base + "admin");
+          await p.fill("input[name=ticket]", ticket);
+          await p.click("#local button");
+          await p.selectOption("#choose", "truyen-thu");
+          await p.waitForFunction(
+            () => document.querySelector("input[name=slug]")?.value === "truyen-thu",
+          );
+          await p.click('[aria-controls="portraits"]');
+          await p.click("#newPerson");
+          assert.equal(await p.locator("#personForm :required").count(), 2);
+          assert.equal(await p.locator("#personForm").evaluate((f) => f.checkValidity()), false);
+          await p.fill("#personForm [name=name]", "  An   Nhiên  ");
+          assert.equal(await p.locator("#personForm").evaluate((f) => f.checkValidity()), false);
+          await p.selectOption("#personForm [name=place]", { label: "Nguyên Anh Sơ" });
+          await p.click("#personForm .primary");
+          assert.equal(await p.inputValue("#who"), "An Nhiên");
+          assert.equal(await p.innerText(".portraitPreview"), "Nhiên");
+          await p.click("#newPerson");
+          await p.fill("#personForm [name=name]", "An Nhiên");
+          await p.selectOption("#personForm [name=place]", { label: "Nguyên Anh Sơ" });
+          await p.click("#personForm .primary");
+          assert.match(await p.innerText("#addError"), /đã có/);
+          await p.click("#cancelPerson");
+          await p.selectOption("#who", "Man Hồ Tử");
+          await p.fill("#personFields [name=name]", "Tên thử");
+          await p.click("#save");
+          await p.locator("#status").getByText("Đã lưu phiên bản", { exact: false }).waitFor();
+          const data = await read("api/stories/truyen-thu");
+          const people = data.realms.flatMap((r) => r.stages.flatMap((s) => s.characters));
+          assert.equal(people.filter((c) => c.name === "Tên thử").length, 2);
+          assert.deepEqual(
+            people.find((c) => c.name === "An Nhiên"),
+            { name: "An Nhiên" },
+          );
+          assert.ok(people.every((c) => !("monogram" in c) && !("role" in c)));
+          assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 360);
+          await p.goto(base + "truyen-thu");
+          const added = p.locator('.sky:visible .char-node[aria-label="An Nhiên"]');
+          assert.equal(await added.locator(".portrait").innerText(), "Nhiên");
+          await added.click();
+          assert.equal(await p.isVisible("#modalFacts"), false);
+          assert.equal(await p.isVisible("#modalDesc"), false);
+          await p.close();
+        },
+      );
       await t.test("Biên tập qua form với ảnh mới", async () => {
         const p = await browser.newPage({ viewport: { width: 390, height: 850 } });
         p.setDefaultTimeout(5000);
@@ -340,14 +393,15 @@ test(
         await p.waitForFunction(
           () => document.querySelector("input[name=slug]")?.value === "truyen-thu",
         );
-        await p.click("#advanced > summary");
+        assert.equal(await p.locator("[name=monogram],[name=role]").count(), 0);
         await p.locator("input[name=title]").fill("Đã biên tập");
         await p.setInputFiles("#fields input[type=file]", "public/tu-tien/assets/han-lap.webp");
         await p.getByText("Đã tải ảnh.", { exact: false }).waitFor();
+        await p.click('[aria-controls="portraits"]');
         assert.equal(await p.inputValue("#who"), "Hàn Lập");
-        assert.equal(await p.innerText(".portraitPreview"), "Hàn");
+        assert.equal(await p.innerText(".portraitPreview"), "Lập");
         await p.setInputFiles("#portraits input[type=file]", "public/tu-tien/assets/han-lap.webp");
-        await p.locator(".portraitPreview img.loaded").waitFor();
+        await p.locator(".portraitPreview img").waitFor();
         await p.click("#save");
         await p.getByText("Đã lưu phiên bản", { exact: false }).waitFor();
         const data = await read("api/stories/truyen-thu");
@@ -372,21 +426,18 @@ test(
         await reader.waitForFunction(
           () => document.querySelector(".sky:not([hidden]) .protagonist img")?.complete,
         );
-        assert.equal(await mark.locator("span").innerText(), "Hàn");
+        assert.equal(await mark.locator("span").innerText(), "Lập");
         assert.equal(await mark.locator("span").isVisible(), true);
-        await p.getByRole("button", { name: "Dùng chữ" }).click();
-        const realm = p.locator("#realms > details").nth(3);
-        await realm.locator(":scope > summary").click();
-        const flags = realm.locator(":scope > details");
-        await flags.locator(":scope > summary").click();
-        const peak = flags.locator(":scope > div > details").last();
-        await peak.locator(":scope > summary").click();
-        await peak.locator('input[name="name"]').first().fill("Nguyên Anh Hậu Kỳ");
+        await p.getByRole("button", { name: "Gỡ ảnh" }).click();
+        await p.click('[aria-controls="realms"]');
+        await p.selectOption('[aria-label="Chọn đại cảnh giới"]', "3");
+        await p.selectOption('[aria-label="Chọn cờ"]', "5");
+        await p.fill('.flags input[name="name"]', "Nguyên Anh Hậu Kỳ");
         await p.click("#save");
         await p.getByText("Đã lưu phiên bản " + (data.revision + 1), { exact: false }).waitFor();
         await reader.reload();
         assert.equal(await reader.locator(".protagonist img").count(), 0);
-        assert.equal(await mark.innerText(), "Hàn");
+        assert.equal(await mark.innerText(), "Lập");
         assert.equal(await reader.innerText(".sky:visible .peak .stage-name"), "Nguyên Anh Hậu Kỳ");
         await reader.close();
         await p.close();

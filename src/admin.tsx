@@ -3,7 +3,7 @@ import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import { bodyLimit } from "hono/body-limit";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { type Guide, type Bindings, validGuide, saveGuide } from "./db/catalog";
-import { Layout } from "./views/pages";
+import { Layout, Icon } from "./views/pages";
 
 type Account = { id: number; email: string; subject: string; approved: number };
 type Env = { Bindings: Bindings; Variables: { account: Account; isAdmin: boolean } };
@@ -32,7 +32,13 @@ admin.get("/", (c) =>
         data-client={c.env.GOOGLE_CLIENT_ID || ""}
         data-local={local(c) ? "yes" : "no"}
       >
-        <h1>Biên tập</h1>
+        <div class="editorHead">
+          <h1>Biên tập</h1>
+          <div id="profile" hidden>
+            <span id="email"></span>
+            <button id="logout">Đăng xuất</button>
+          </div>
+        </div>
         <p id="status" role="status"></p>
         <section class="panel" id="signIn" hidden>
           <h2>Đăng nhập</h2>
@@ -44,56 +50,87 @@ admin.get("/", (c) =>
                 Mã thử trên máy từ lệnh <code>npm run admin:local</code>
                 <input name="ticket" type="password" required autocomplete="off" />
               </label>
-              <button>Đăng nhập local</button>
+              <button class="primary">Đăng nhập local</button>
             </form>
           )}
           {!c.env.GOOGLE_CLIENT_ID && !local(c) && <p>Chưa cấu hình đăng nhập Google.</p>}
         </section>
-        <div id="profile" hidden>
-          <span id="email"></span>
-          <button id="logout">Đăng xuất</button>
-        </div>
-        <section class="panel" id="accounts" hidden>
-          <h2>Quyền biên tập</h2>
-          <div id="people"></div>
-        </section>
         <section id="workspace" hidden>
-          <label>
-            Chọn truyện<select id="choose"></select>
-          </label>
-          <a class="primary onChart" id="view">
-            Chỉnh trực tiếp trên biểu đồ ↗
-          </a>
+          <div class="bookPicker">
+            <select id="choose" aria-label="Chọn truyện"></select>
+            <a id="view" target="_blank" rel="noopener">
+              Xem truyện ↗
+            </a>
+          </div>
           <form id="guideForm">
-            <details id="advanced">
-              <summary>Quản lý truyện, thêm cờ và nhân vật</summary>
-              <div id="fields" class="panel"></div>
-              <section class="panel" id="portraits" hidden>
-                <h2>Ảnh nhân vật</h2>
-                <p>
-                  Ảnh áp dụng cho nhân vật cùng tên ở mọi mốc trong truyện này. Khi chưa có ảnh,
-                  vòng tròn hiển thị chữ.
-                </p>
-                <label>
-                  Nhân vật<select id="who"></select>
-                </label>
-                <div id="portraitField"></div>
-              </section>
-              <h2>Cảnh giới</h2>
-              <p>
-                Mỗi cảnh giới có một biểu đồ. Thêm cờ theo thứ tự từ thấp đến cao, cờ cuối là đỉnh
-                cao lúc này.
-              </p>
-              <div id="realms"></div>
-              <button type="button" id="add">
-                + Thêm cảnh giới
+            <div class="editorTabs" role="group" aria-label="Mục biên tập">
+              <button type="button" aria-controls="fields" aria-pressed="true">
+                <Icon i="book" /> Truyện
               </button>
-            </details>
+              <button type="button" aria-controls="realms" aria-pressed="false">
+                <Icon i="layers" /> Cảnh giới
+              </button>
+              <button type="button" aria-controls="portraits" aria-pressed="false">
+                <Icon i="person" /> Nhân vật
+              </button>
+            </div>
+            <section id="fields" class="sheet"></section>
+            <section id="realms" class="sheet" hidden></section>
+            <section id="portraits" class="sheet" hidden>
+              <div class="picker">
+                <select id="who" aria-label="Chọn nhân vật"></select>
+                <button type="button" id="newPerson">
+                  + Thêm nhân vật
+                </button>
+              </div>
+              <div id="personFields"></div>
+            </section>
             <div class="save">
-              <button id="save">Lưu và xuất bản</button>
+              <span id="state"></span>
+              <button id="save" class="primary">
+                Lưu và xuất bản
+              </button>
             </div>
           </form>
+          <dialog id="addPerson" aria-labelledby="addTitle">
+            <form id="personForm">
+              <h2 id="addTitle">Thêm nhân vật</h2>
+              <label>
+                Tên nhân vật
+                <input name="name" required maxlength={80} list="names" autocomplete="off" />
+              </label>
+              <datalist id="names"></datalist>
+              <label>
+                Cảnh giới<select name="place" required></select>
+              </label>
+              <details>
+                <summary>
+                  Thông tin thêm <small>(không bắt buộc)</small>
+                </summary>
+                <label>
+                  Thế lực
+                  <input name="faction" maxlength={140} />
+                </label>
+                <label>
+                  Mô tả<textarea name="desc" maxlength={1200}></textarea>
+                </label>
+              </details>
+              <p id="addError" role="alert"></p>
+              <div class="actions">
+                <button type="button" id="cancelPerson">
+                  Hủy
+                </button>
+                <button class="primary">Thêm nhân vật</button>
+              </div>
+            </form>
+          </dialog>
         </section>
+        <details id="accounts" hidden>
+          <summary>
+            Quyền biên tập <span id="pending"></span>
+          </summary>
+          <div id="people"></div>
+        </details>
       </div>
     </Layout>,
   ),

@@ -75,12 +75,7 @@ const positions: Record<number, number[][]> = {
 };
 function Portrait({ person, hero }: { person: Character; hero: boolean }) {
   const words = person.name.trim().split(/\s+/);
-  const mark =
-    person.monogram.trim() ||
-    words
-      .map((w) => w[0])
-      .slice(0, 2)
-      .join("");
+  const mark = words[words.length - 1];
   const tone = Object.hasOwn(tones, person.name) ? tones[person.name] : "emerald-900";
   return (
     <button
@@ -89,7 +84,6 @@ function Portrait({ person, hero }: { person: Character; hero: boolean }) {
       aria-label={person.name}
       aria-haspopup="dialog"
       data-faction={person.faction}
-      data-role={person.role}
       data-info={person.desc}
     >
       <span aria-hidden="true" class={"portrait tone-" + tone}>
@@ -122,6 +116,9 @@ function StageMarker({
   peak: boolean;
   active: boolean;
 }) {
+  const cast = [...stage.characters].sort(
+    (a, b) => Number(b.name === hero) - Number(a.name === hero),
+  );
   return (
     <div
       class={["stage", peak ? "peak" : "", active ? "current" : ""].join(" ")}
@@ -129,7 +126,7 @@ function StageMarker({
       data-realm={stage.name}
     >
       <div class="cast">
-        {stage.characters.map((p) => (
+        {cast.map((p) => (
           <Portrait person={p} hero={p.name === hero} />
         ))}
       </div>
@@ -180,7 +177,7 @@ function Sky({
           name: realm.name,
           hanzi: "",
           info: realm.summary,
-          characters: [{ name: hero, monogram: "", faction: "", role: "", desc: realm.summary }],
+          characters: [{ name: hero, faction: "", desc: realm.summary }],
         },
       ];
   const n = stages.length;
@@ -262,8 +259,7 @@ export function Timeline({ g, initial }: { g: Story; initial: number }) {
       </div>
       <div class="chart-caption">
         <span>
-          Nhấp vào từng <strong>vòng tròn nhân vật</strong> hoặc <strong>cờ trắng</strong> để xem
-          thông tin chi tiết cảnh giới, pháp bảo &amp; công pháp.
+          Chạm vào <strong>nhân vật</strong> hoặc <strong>cờ trắng</strong> để xem chi tiết.
         </span>
       </div>
       <dialog id="quickEdit" aria-labelledby="editHeading">
@@ -298,10 +294,6 @@ export function Timeline({ g, initial }: { g: Story; initial: number }) {
           <p>
             <b>Thế lực</b>
             <span id="modalFaction"></span>
-          </p>
-          <p>
-            <b>Vai trò và công pháp</b>
-            <span id="modalRole"></span>
           </p>
         </div>
         <p id="modalDesc"></p>

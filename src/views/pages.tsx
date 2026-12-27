@@ -6,6 +6,8 @@ const base = "/tu-tien/";
 const paths = {
   search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6",
   book: "M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21",
+  person: "M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0",
+  layers: "M2 7l10-5 10 5-10 5-10-5M2 12l10 5 10-5M2 17l10 5 10-5",
   edit: "M3 21l4-1 13-13a2.8 2.8 0 0 0-4-4L3 16zM14 5l4 4M12 21h9",
   next: "M9 5l7 7-7 7",
   close: "M6 6l12 12M6 18L18 6",
@@ -55,6 +57,7 @@ export function Layout({
           <link rel="icon" href={base + "assets/mark.svg"} />
           <link rel="stylesheet" href={base + "assets/fonts/fonts.css"} />
           <link rel="stylesheet" href={base + "assets/site.css"} />
+          {admin && <link rel="stylesheet" href={base + "assets/admin.css"} />}
           {slug && <link rel="stylesheet" href={base + "assets/timeline.css"} />}
           <script defer src={base + "assets/site.js"}></script>
           {slug && <script type="module" src={base + "assets/inline-edit.js"}></script>}

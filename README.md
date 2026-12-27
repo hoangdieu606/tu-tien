@@ -30,10 +30,11 @@ npm run admin:local
 
 1. Lệnh tạo hai mã ngẫu nhiên một lần, hết hạn sau 10 phút. Không chia sẻ mã. Mở [Biên tập](http://localhost:8787/tu-tien/admin) và nhập mã admin. Không cần tài khoản Google khi thử theo cách này.
 2. Dùng mã editor ở cửa sổ ẩn danh để kiểm tra trạng thái chờ. Admin phê duyệt hoặc thu hồi quyền tại mục Quyền biên tập. Tải lại cửa sổ ẩn danh sau khi thay đổi quyền. Server luôn kiểm tra quyền ở mỗi lần ghi. Chạy lại lệnh để cấp mã mới.
-3. Chọn truyện rồi bấm **Chỉnh trực tiếp trên biểu đồ**. Ở tab Nguyên Anh, vuốt sang trái để tìm vòng tròn **Man**, bấm vào đó, sửa tên, chữ hoặc chọn **Đổi ảnh**. Chọn **Dùng chữ** nếu muốn gỡ ảnh. Bấm **Lưu thay đổi** để cập nhật mọi mốc có nhân vật cùng tên trong truyện. Nút **Hủy** bỏ thay đổi. Dùng ảnh JPEG, PNG hoặc WebP tối đa 2 MB mà bạn có quyền sử dụng.
-4. Chọn cờ để sửa mốc. Bấm biểu tượng bút cạnh tên đại cảnh giới dưới biểu đồ để sửa mô tả và các tiểu cảnh. Sau khi lưu, trang mở lại đúng tab đang sửa.
-5. Ở trang Biên tập, mở **Quản lý truyện, thêm cờ và nhân vật** khi cần thêm truyện, đổi ảnh bìa hoặc sửa cấu trúc biểu đồ. Mỗi biểu đồ có tối đa 10 cờ, mỗi cờ có tối đa 4 nhân vật. Nhập đúng tên nhân vật chính để tô sáng vị trí của người đó. Bấm **Lưu và xuất bản** để ghi dữ liệu. Trên máy cá nhân, các thao tác sử dụng D1 và R2 local.
-6. Nếu hai người sửa cùng phiên bản, người lưu sau sẽ được báo xung đột. Sao chép phần đang chỉnh rồi tải lại truyện trước khi thử lại.
+3. Chọn truyện. Trong **Truyện** bạn có thể sửa thông tin chung và ảnh bìa. Trong **Cảnh giới** chọn đại cảnh giới, sửa mô tả, các tiểu cảnh giới hoặc thêm cờ. Mỗi biểu đồ có tối đa 10 cờ, mỗi cờ có tối đa 4 nhân vật.
+4. Trong **Nhân vật**, bấm **+ Thêm nhân vật**, nhập tên, chọn cảnh giới trong nhóm tab phù hợp rồi bấm **Thêm nhân vật**. Có thể để trống **Thế lực** và **Mô tả** trong **Thông tin thêm**. Hai mục này thay đổi theo từng mốc và được ẩn trên hồ sơ khi để trống.
+5. Chọn một nhân vật để sửa tên, **Đổi ảnh** hoặc **Gỡ ảnh** cho mọi mốc trùng tên trong truyện. Dùng ảnh JPEG, PNG hoặc WebP tối đa 2 MB mà bạn có quyền sử dụng. Khi chưa có ảnh hoặc ảnh lỗi, vòng tròn lấy từ cuối của tên, chẳng hạn Hàn Lập hiện **Lập**. Trên biểu đồ, bấm vòng tròn để xem hồ sơ.
+6. Bấm **Lưu và xuất bản** để ghi thay đổi. Khi chạy trên máy, dữ liệu được lưu ở D1 và R2 local. Bấm **Xem truyện** để kiểm tra. Khi có quyền, bạn cũng có thể sửa trực tiếp từng cờ và bấm bút cạnh tên đại cảnh giới dưới biểu đồ để sửa mô tả và các tiểu cảnh.
+7. Nếu hai người sửa cùng phiên bản, người lưu sau sẽ được báo xung đột. Sao chép phần đang chỉnh rồi tải lại truyện trước khi thử lại.
 
 ## Dữ liệu Phàm Nhân Tu Tiên
 
