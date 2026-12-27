@@ -1,3 +1,4 @@
+import { imageKind } from "./images";
 import { Hono } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import { bodyLimit } from "hono/body-limit";
@@ -342,17 +343,23 @@ admin.use("*", async (c, next) => {
   await next();
 });
 admin.post("/guide", bodyLimit({ maxSize: 200000 }), async (c) => {
-  const data = await c.req.json<Guide>().catch(() => null);
+  const data = await c.req.json<Guide & { originalSlug?: string }>().catch(() => null);
   if (!data || !validGuide(data))
     return c.json(
       { error: "Kiểm tra đường dẫn, tên cảnh giới, các tiểu cảnh và nội dung đã nhập." },
       400,
     );
-  if (!(await saveGuide(c.env.DB, data, c.get("account").id)))
+  const original = data.originalSlug ?? data.slug;
+  if (original !== data.slug) {
+    if (!c.get("isAdmin")) return c.json({ error: "Chỉ quản trị viên được đổi đường dẫn." }, 403);
+    if (!data.revision || typeof original !== "string" || !original || original.length > 80)
+      return c.json({ error: "Đường dẫn gốc không hợp lệ." }, 400);
+  }
+  if (!(await saveGuide(c.env.DB, data, c.get("account").id, original)))
     return c.json(
       {
         error:
-          "Đường dẫn đã có trong thư viện hoặc thùng rác, hoặc truyện vừa thay đổi. Hãy kiểm tra lại.",
+          "Đường dẫn đã được dùng, đã giữ chỗ cho liên kết cũ hoặc truyện vừa thay đổi. Hãy kiểm tra lại.",
       },
       409,
     );
@@ -366,18 +373,8 @@ admin.post(
   }),
   async (c) => {
     const bytes = new Uint8Array(await c.req.arrayBuffer());
-    const starts = (s: string, from = 0) =>
-      Array.from(s).every((v, i) => bytes[i + from] === v.charCodeAt(0));
-    const kind =
-      starts("RIFF") && starts("WEBPVP8", 8)
-        ? "webp"
-        : starts("\x89PNG\r\n\x1a\n") && starts("IHDR", 12)
-          ? "png"
-          : starts("\xff\xd8\xff")
-            ? "jpg"
-            : null;
-    if (!kind || bytes.length < 32)
-      return c.json({ error: "Chỉ nhận ảnh WebP, PNG và JPEG." }, 415);
+    const kind = imageKind(bytes);
+    if (!kind) return c.json({ error: "Chỉ nhận ảnh WebP, PNG và JPEG." }, 415);
     const key = crypto.randomUUID() + "." + kind;
     await c.env.IMAGES.put(key, bytes, {
       httpMetadata: { contentType: kind === "jpg" ? "image/jpeg" : "image/" + kind },

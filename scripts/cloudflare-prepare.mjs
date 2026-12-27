@@ -46,7 +46,7 @@ function bindings(config) {
   return result;
 }
 
-function runWrangler(args, json = false) {
+export function runWrangler(args, json = false) {
   const bin = join(
     dirname(fileURLToPath(import.meta.resolve("wrangler/package.json"))),
     "bin",

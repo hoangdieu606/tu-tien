@@ -1,6 +1,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { unstable_splitSqlQuery } from "wrangler";
 import { Miniflare } from "miniflare";
 import { chromium } from "playwright-core";
 import { seed } from "../scripts/seed.mjs";
@@ -42,8 +43,7 @@ async function migrate(db) {
   for (const file of readdirSync("migrations").sort()) {
     const migration = readFileSync("migrations/" + file, "utf8");
     await db.batch(
-      migration
-        .split(/;(?!\s*END;)/i)
+      unstable_splitSqlQuery(migration)
         .map((s) => s.trim())
         .filter(Boolean)
         .map((s) => db.prepare(s)),
@@ -471,6 +471,7 @@ test(
         await p.waitForFunction(
           () => document.querySelector("input[name=slug]")?.value === "truyen-thu",
         );
+        assert.equal(await p.locator("#fields [name=slug]").evaluate((el) => el.readOnly), true);
         await p.click('[aria-controls="realms"]');
         await p.selectOption('[aria-label="Chọn đại cảnh giới"]', "3");
         await p.selectOption('[aria-label="Chọn cờ"]', "5");
@@ -656,7 +657,18 @@ test(
         await p.getByText("Đã lưu phiên bản 1", { exact: false }).waitFor();
         assert.equal(await p.isVisible("#importStory"), false);
         await p.click('[aria-controls="fields"]');
-        assert.equal(await slug.evaluate((el) => el.readOnly), true);
+        assert.equal(await slug.evaluate((el) => el.readOnly), false);
+        await slug.fill("van-dai");
+        await title.fill(draft.title + " mới");
+        assert.equal(await slug.inputValue(), "van-dai");
+        await p.click("#save");
+        await p.getByText("Đã lưu phiên bản 2", { exact: false }).waitFor();
+        assert.equal(await p.inputValue("#choose"), "van-dai");
+        assert.equal(await p.getAttribute("#view", "href"), "/tu-tien/van-dai");
+        await slug.fill("duong-den-van-dai");
+        await title.fill(draft.title);
+        await p.click("#save");
+        await p.getByText("Đã lưu phiên bản 3", { exact: false }).waitFor();
         await p.goto(base);
         await p.locator('.book[href$="duong-den-van-dai"]').click();
         assert.equal(await p.innerText("#realmTitle"), "Cảnh giới trong " + draft.title);
@@ -665,7 +677,7 @@ test(
         assert.equal((await read(api)).title, guide.title);
         const created = await read("api/stories/duong-den-van-dai");
         assert.equal(created.cover, "van-hai.webp");
-        assert.equal(created.revision, 1);
+        assert.equal(created.revision, 3);
         await p.close();
       });
       await t.test("Biên tập qua form với ảnh mới", async () => {
@@ -828,4 +840,44 @@ test("Xếp hạng giảm theo tim, số thứ tự liên tục qua nhiều tran
   assert.equal(second.items[0].rank, 21);
   assert.equal(second.next, null);
   assert.equal(new Set([...first.items, ...second.items].map((s) => s.slug)).size, 23);
+});
+
+test("Đổi đường dẫn giữ tim, chống xung đột và chuyển thẳng liên kết cũ", async () => {
+  const { cookie } = await login("admin");
+  const editor = await login("editor");
+  await post("approve", { id: editor.id, approved: true }, cookie);
+  const first = "may-xanh";
+  const second = "may-tim";
+  const last = "may-vang";
+  const story = { ...guide, title: "Mây", revision: 0, slug: first };
+  assert.equal((await post("guide", story, cookie)).status, 200);
+  await setHeart(first, cookie, true);
+  const rename = (from, slug, revision, auth = cookie) =>
+    post("guide", { ...story, originalSlug: from, slug, revision }, auth);
+  assert.equal((await rename(first, second, 1, editor.cookie)).status, 403);
+  assert.equal((await rename(first, guide.slug, 1)).status, 409);
+  assert.equal((await rename(first, "admin", 1)).status, 400);
+  assert.equal((await rename(first, second, 1)).status, 200);
+  assert.equal((await rename(first, last, 1)).status, 409);
+  assert.equal((await rename(second, last, 2)).status, 200);
+  assert.equal((await post("guide", story, cookie)).status, 409);
+  const orig = await read(api);
+  assert.equal((await rename(orig.slug, first, orig.revision)).status, 409);
+  for (const slug of [first, second]) {
+    const response = await get(slug + "?moc=1", { redirect: "manual" });
+    assert.equal(response.status, 301);
+    assert.equal(response.headers.get("location"), "/tu-tien/" + last + "?moc=1");
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.equal((await read("api/stories/" + slug)).slug, last);
+  }
+  assert.equal((await read("api/stories/" + last)).hearts, 1);
+  assert.equal((await (await setHeart(last, cookie, true)).json()).hearts, 1);
+  assert.equal((await (await setHeart(last, cookie, false)).json()).hearts, 0);
+  assert.equal(
+    (await post("trash", { slug: last, revision: 3, remove: true }, cookie)).status,
+    200,
+  );
+  assert.equal((await get(first)).status, 404);
+  assert.equal((await get("api/stories/" + second)).status, 404);
+  assert.deepEqual((await db.prepare("PRAGMA foreign_key_check").all()).results, []);
 });

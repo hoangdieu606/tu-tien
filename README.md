@@ -4,6 +4,10 @@ Tra cứu hệ thống cảnh giới và hành trình đột phá của nhân v�
 
 [Hướng dẫn đăng nhập Google và cấu hình Cloudflare](docs/cloudflare.md)
 
+[Chuyển một lần từ localhost lên Cloudflare, bao gồm ảnh](docs/cloudflare.md#chuyen-thu-vien)
+
+Sau khi áp dụng migration `0006_guide_aliases.sql`, admin có thể mở **Biên tập → Truyện → Đường dẫn** để đổi phần sau `/tu-tien/`. Dùng chữ thường không dấu, số và dấu gạch ngang. Bấm **Lưu và xuất bản**. Đổi tiêu đề không tự đổi URL của truyện đã lưu. Các liên kết cũ chuyển thẳng đến URL hiện tại, kể cả sau nhiều lần đổi. Lượt tim được giữ nguyên.
+
 ## Tim và xếp hạng
 
 - Bấm biểu tượng trái tim trên thẻ truyện hoặc cạnh tiêu đề biểu đồ. Mỗi tài khoản Google có thể thả một tim cho mỗi truyện, bấm lại để bỏ. Thư viện sắp theo số tim giảm dần, cùng điểm thì xếp theo đường dẫn. Ba vị trí đầu có màu vàng, bạc và đồng. Tìm kiếm đánh số trong tập kết quả.

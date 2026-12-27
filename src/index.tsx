@@ -1,5 +1,5 @@
-import { Hono } from "hono";
-import { getGuide, getStories, mediaKey, type Bindings } from "./db/catalog";
+import { Hono, type Context } from "hono";
+import { aliasTarget, getGuide, getStories, mediaKey, type Bindings } from "./db/catalog";
 import { Overview, Missing, Library } from "./views/pages";
 import { hearts } from "./hearts";
 import { admin } from "./admin";
@@ -28,9 +28,16 @@ site.get("/api/stories", async (c) =>
     ),
   ),
 );
+async function oldLink(c: Context<{ Bindings: Bindings }>, slug: string, prefix: string) {
+  const target = await aliasTarget(c.env.DB, slug);
+  if (!target) return c.notFound();
+  // An admin can switch back to this slug later.
+  c.header("Cache-Control", "no-store");
+  return c.redirect(base + prefix + target + new URL(c.req.url).search, 301);
+}
 site.get("/api/stories/:slug", async (c) => {
   const guide = await getGuide(c.env.DB, c.req.param("slug"));
-  return guide ? c.json(guide) : c.notFound();
+  return guide ? c.json(guide) : oldLink(c, c.req.param("slug"), "/api/stories/");
 });
 site.get("/media/:key", async (c) => {
   const key = c.req.param("key");
@@ -68,7 +75,7 @@ app.on("GET", ["/tu-tien/", "/tu-tien/:slug"], async (c) => {
       !!page.next;
   } else {
     const guide = await getGuide(c.env.DB, slug);
-    if (!guide) return c.notFound();
+    if (!guide) return oldLink(c, slug, "/");
     key.search = "?timeline=7&guideVersion=" + guide.revision + "&hearts=" + guide.hearts;
     render = () => c.html(<Overview g={guide} />);
   }

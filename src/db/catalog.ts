@@ -185,7 +185,15 @@ export function validGuide(g: Guide) {
   }
   return true;
 }
-export async function saveGuide(db: D1Database, g: Guide, id: number) {
+export async function aliasTarget(db: D1Database, slug: string) {
+  return db
+    .prepare(
+      "SELECT g.slug FROM guide_aliases a JOIN guides g ON g.slug=a.slug WHERE a.alias=? AND g.deleted_at IS NULL",
+    )
+    .bind(slug)
+    .first<string>("slug");
+}
+export async function saveGuide(db: D1Database, g: Guide, id: number, originalSlug = g.slug) {
   const values = [
     normalize(g.title),
     g.title,
@@ -206,8 +214,10 @@ export async function saveGuide(db: D1Database, g: Guide, id: number) {
           .bind(...values)
       : db
           .prepare(
-            `UPDATE guides SET search_key=?,title=?,author=?,hero=?,intro=?,cover=?,realms=?,updated_by=?,revision=revision+1 WHERE slug=? AND revision=? AND deleted_at IS NULL`,
+            `UPDATE guides SET search_key=?,title=?,author=?,hero=?,intro=?,cover=?,realms=?,updated_by=?,revision=revision+1,slug=?
+             WHERE slug=? AND revision=? AND deleted_at IS NULL
+               AND NOT EXISTS (SELECT 1 FROM guides WHERE slug=? AND slug<>?)`,
           )
-          .bind(...values, g.revision);
-  return (await query.run()).meta.changes === 1;
+          .bind(...values, originalSlug, g.revision, g.slug, originalSlug);
+  return (await query.run()).meta.changes > 0;
 }

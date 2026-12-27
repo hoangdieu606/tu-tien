@@ -49,6 +49,7 @@ function accounts(people) {
   }
 }
 let current,
+  publishedSlug = "",
   realmIndex = 0,
   flagIndex = 0,
   person,
@@ -192,19 +193,26 @@ function renderStory() {
   field(grid, current, "author", "Tác giả", 80);
   field(grid, current, "hero", "Nhân vật chính", 80);
   const slug = field(grid, current, "slug", "Đường dẫn", 80);
-  slug.readOnly = !!current.revision;
+  slug.readOnly = !!current.revision && !isAdmin;
+  slug.autocapitalize = "none";
+  slug.spellcheck = false;
+  slug.title = "Dùng chữ thường không dấu, số và dấu gạch ngang.";
+  if (current.revision && isAdmin)
+    element(slug.parentElement, "small", "", "Liên kết cũ sẽ chuyển đến đường dẫn mới.");
   slug.pattern = "[a-z0-9]+(-[a-z0-9]+)*";
   slug.placeholder = "ten-truyen";
-  if (!current.revision) {
+  if (!slug.readOnly) {
     function validateSlug() {
       const reserved = ["admin", "api", "assets", "media"].includes(slug.value);
-      const duplicate = slug.value && [...el("choose").options].some((o) => o.value === slug.value);
+      const duplicate =
+        slug.value !== publishedSlug &&
+        [...el("choose").options].some((o) => o.value === slug.value);
       slug.setCustomValidity(
         reserved || duplicate ? "Đường dẫn đã được sử dụng. Hãy chọn đường dẫn khác." : "",
       );
     }
     title.addEventListener("input", () => {
-      if (!customSlug) current.slug = slug.value = slugify(title.value);
+      if (!current.revision && !customSlug) current.slug = slug.value = slugify(title.value);
       validateSlug();
     });
     slug.addEventListener("input", () => {
@@ -566,7 +574,7 @@ function render() {
   renderPerson();
   el("importStory").hidden = !!current.revision;
   el("view").hidden = !current.revision;
-  el("view").href = root + current.slug;
+  el("view").href = root + publishedSlug;
   updateState();
 }
 guideForm.addEventListener(
@@ -597,10 +605,15 @@ guideForm.onsubmit = async (e) => {
   if (!dirty || !validateRealms()) return;
   busy(true);
   try {
-    const result = await request("guide", current);
+    const result = await request(
+      "guide",
+      publishedSlug ? { ...current, originalSlug: publishedSlug } : current,
+    );
     const choose = el("choose");
     if (!current.revision)
       choose.add(new Option(current.title, current.slug), choose.options.length - 1);
+    else choose.selectedOptions[0].value = current.slug;
+    publishedSlug = current.slug;
     current.revision = result.revision;
     choose.value = current.slug;
     choose.selectedOptions[0].textContent = current.title;
@@ -615,7 +628,7 @@ guideForm.onsubmit = async (e) => {
 };
 async function load() {
   const slug = el("choose").value;
-  const previous = current?.slug || "";
+  const previous = publishedSlug;
   if (dirty && !confirm("Bỏ thay đổi chưa lưu?")) {
     el("choose").value = current.revision ? previous : "";
     return;
@@ -637,6 +650,7 @@ async function load() {
         cover: "van-hai.webp",
         realms: [blank()],
       };
+    publishedSlug = current.revision ? current.slug : "";
     customSlug = false;
     aiData.value = "";
     aiData.oninput();
@@ -665,7 +679,11 @@ async function moveStory(story, remove) {
   busy(true);
   el("trash").inert = true;
   try {
-    await request("trash", { slug: story.slug, revision: story.revision, remove });
+    await request("trash", {
+      slug: remove ? publishedSlug : story.slug,
+      revision: story.revision,
+      remove,
+    });
     dirty = false;
     location.reload();
   } catch (e) {

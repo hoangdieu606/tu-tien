@@ -10,7 +10,7 @@ npm run db:migrate:local
 npm run dev
 ```
 
-Nếu Wrangler hỏi xác nhận, kiểm tra `Resource location: local` rồi nhập Y. Migration `0005_hearts_and_trash.sql` bổ sung lượt tim và thùng rác. Không cần nhập lại dữ liệu cũ. Với máy mới, dùng Node.js 24, chạy `npm ci` và `npm run setup:local` trước `npm run dev`. Wrangler đi kèm dự án.
+Nếu Wrangler hỏi xác nhận, kiểm tra `Resource location: local` rồi nhập Y. Migration `0006_guide_aliases.sql` giữ liên kết cũ khi admin đổi đường dẫn và chuyển các lượt tim theo truyện. Không cần nhập lại dữ liệu cũ. Với máy mới, dùng Node.js 24, chạy `npm ci` và `npm run setup:local` trước `npm run dev`. Wrangler đi kèm dự án.
 
 Mở [thư viện](http://localhost:8787/tu-tien/). Để thử khi chưa có Google, mở terminal thứ hai, chạy `npm run admin:local`, bấm tim rồi dùng mã editor. Thử bỏ tim trên trang truyện. Dùng mã admin trong cửa sổ riêng để thử **Biên tập → Truyện → Xóa truyện**, sau đó **Thùng rác → Khôi phục**. Mã chỉ dùng một lần trên localhost và hết hạn sau 10 phút.
 
@@ -98,7 +98,34 @@ npx wrangler secret put GOOGLE_CLIENT_ID --config wrangler.production.jsonc
 npx wrangler secret put ADMIN_EMAIL --config wrangler.production.jsonc
 ```
 
-## 5. Dữ liệu và kiểm tra sau triển khai
+<a id="chuyen-thu-vien"></a>
+## 5. Chuyển thư viện một lần từ localhost
+
+Nếu đã có D1, R2 và website chạy trên Cloudflare, hãy dừng `npm run dev` và mở PowerShell trong chính thư mục đã dùng để biên tập. Giữ nguyên `.wrangler/state/v3`. Sao lưu D1 trên Cloudflare trước khi nâng cấp nếu đã có dữ liệu thật. Chạy từng lệnh, dừng nếu có lỗi.
+
+```powershell
+git pull --ff-only origin main
+npm run db:migrate:local
+npx wrangler d1 migrations apply DB --remote --config wrangler.production.jsonc
+npx wrangler deploy --config wrangler.production.jsonc
+npm run cloudflare:transfer
+```
+
+- Kiểm tra D1 đích là `tu-tien` và migration mới là `0006_guide_aliases.sql`. Lệnh deploy ở đây cập nhật Worker đã có hai secret. Lần triển khai đầu tiên dùng mục 4.
+- Lệnh cuối dùng phiên đăng nhập Wrangler trên máy để xem trước. Xem lại tên, đường dẫn từng truyện và số ảnh mới. Nếu thiếu cấu hình production, chạy `npm run cloudflare:prepare` trước. Không cần API key riêng.
+- Khi danh sách đúng, chạy lệnh sau để ghi lên Cloudflare.
+
+```powershell
+npm run cloudflare:transfer -- --apply
+```
+
+Lệnh chép các truyện đã xuất bản, các đường dẫn cũ, đại cảnh giới, tiểu cảnh giới, cờ và hồ sơ nhân vật. Ảnh bìa, ảnh cảnh giới và chân dung tự tải được đối chiếu nội dung trước khi ghi truyện. Ảnh mặc định đi kèm Worker. Ảnh dùng chung chỉ cần chép một lần. Dữ liệu local được giữ nguyên. Tài khoản, phiên, mã thử, tim, thùng rác và ảnh không còn sử dụng không được chuyển.
+
+Nếu đường dẫn hiện tại hoặc cũ đã được dùng ở đích, kể cả trong thùng rác, lệnh bỏ qua truyện đó. Khi thiếu ảnh nguồn hay gặp ảnh cùng khóa khác nội dung, lệnh dừng. Nếu mạng ngắt giữa chừng, những truyện đã chuyển vẫn được giữ. Chạy lại từ bước xem trước để tiếp tục. Đây là thao tác thêm mới, không đồng bộ hai chiều. Đừng nhập JSON trước cho cùng bộ truyện nếu muốn chuyển ảnh tự động.
+
+Sau khi chuyển, mở thư viện và kiểm tra từng truyện, ảnh và biểu đồ. Để đổi URL đã xuất bản, đăng nhập admin rồi chọn **Biên tập → Truyện → Đường dẫn → Lưu và xuất bản**.
+
+## 6. Nhập dữ liệu mẫu và kiểm tra sau triển khai
 
 - D1 và R2 local không tự đồng bộ. Trang chủ sẽ là thư viện trống nếu D1 mới chỉ có bảng. Đăng nhập admin, thêm truyện và tải ảnh. Để lấy mẫu Phàm Nhân Tu Tiên có sẵn trong repo, chạy lệnh sau trên máy tại thư mục dự án. Lệnh chỉ tạo tệp JSON nội dung trong thư mục dist sau build.
 
