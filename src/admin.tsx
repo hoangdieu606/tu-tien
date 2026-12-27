@@ -6,7 +6,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { type Guide, type Bindings, validGuide, saveGuide } from "./db/catalog";
 import { Layout, Icon } from "./views/pages";
 
-import { type Account, account, local, cookie, path, digest } from "./session";
+import { type Account, account, administrator, local, cookie, path, digest } from "./session";
 type Env = { Bindings: Bindings; Variables: { account: Account; isAdmin: boolean } };
 export const admin = new Hono<Env>();
 const genders = ["Nam", "Nữ", "Khác", "Không muốn chia sẻ"];
@@ -215,6 +215,14 @@ admin.get("/", (c) =>
             </form>
           </dialog>
         </section>
+        <details id="moderation" hidden>
+          <summary>Kiểm duyệt bình luận và đề xuất</summary>
+          <div id="queue"></div>
+        </details>
+        <details id="tuning" hidden>
+          <summary>Ngưỡng Tu vi của truyện đang chọn</summary>
+          <div id="thresholdForm"></div>
+        </details>
         <details id="trash" hidden>
           <summary>Thùng rác</summary>
           <div id="deletedBooks"></div>
@@ -295,11 +303,7 @@ admin.use("*", async (c, next) => {
   if (!user) {
     return c.json({ error: "Cần đăng nhập." }, 401);
   }
-  const isAdmin =
-    user.subject === "local:admin" ||
-    (user.subject.startsWith("google:") &&
-      !!user.trusted_email &&
-      user.email === c.env.ADMIN_EMAIL?.trim().toLowerCase());
+  const isAdmin = administrator(user, c.env);
   c.set("account", user);
   c.set("isAdmin", isAdmin);
   await next();
@@ -428,6 +432,19 @@ admin.use("*", async (c, next) => {
 });
 admin.post("/guide", bodyLimit({ maxSize: 200000 }), async (c) => {
   const data = await c.req.json<Guide & { originalSlug?: string }>().catch(() => null);
+  const crowded =
+    Array.isArray(data?.realms) &&
+    data.realms.find((r) => r?.stages?.length && r.stages.length > 6);
+  if (crowded)
+    return c.json(
+      {
+        error:
+          "Mỗi đại cảnh giới có tối đa 6 cờ. Hãy rút gọn tab " +
+          String(crowded.name).slice(0, 55) +
+          ".",
+      },
+      400,
+    );
   if (!data || !validGuide(data))
     return c.json(
       { error: "Kiểm tra đường dẫn, tên cảnh giới, các tiểu cảnh và nội dung đã nhập." },

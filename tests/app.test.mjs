@@ -119,6 +119,8 @@ test("Tên đường dẫn tiếng Việt và kiểm tra JSON từ AI", () => {
   source.realms[0].levels = [];
   source.realms[0].stages[0].characters = Array(5).fill({ name: "A" });
   assert.throws(asStory, /0 đến 4/);
+  source.realms[0].stages = Array(7).fill(source.realms[0].stages[1]);
+  assert.throws(asStory, /1 đến 6/);
   assert.throws(() => parseStory("{}"), /Tên truyện/);
   assert.throws(() => parseStory("sai JSON"), /JSON chưa hợp lệ/);
 });
@@ -411,7 +413,15 @@ test(
           assert.equal(await p.locator(".pencil").count(), 0);
           const hero = await sky.locator(".protagonist").boundingBox();
           assert.ok(hero.x >= 0 && hero.x + hero.width <= width);
-          if (width < 1260) await sky.locator(".peak .flag").scrollIntoViewIfNeeded();
+          assert.equal(await p.locator("#next,#prev").count(), 0);
+          assert.ok(
+            await sky.evaluate((panel) =>
+              [...panel.querySelectorAll(".flag,.portrait")].every((el) => {
+                const box = el.getBoundingClientRect();
+                return box.left >= 0 && box.right <= innerWidth;
+              }),
+            ),
+          );
           const flag = await sky.locator(".peak .stage-name").boundingBox();
           const hint = await sky.locator(".peak-text").boundingBox();
           assert.ok(flag.y + flag.height <= hint.y && hint.x >= 0 && hint.x + hint.width <= width);
@@ -432,9 +442,9 @@ test(
           assert.equal(await p.innerText(".node[aria-selected=true]"), "Luyện Khí");
           assert.equal(await p.locator(".detail").first().locator("li").count(), 13);
           if (width < 500) {
-            await p.click("#next");
+            await p.click("#tab-1");
             assert.equal(await p.innerText(".node[aria-selected=true]"), "Trúc Cơ");
-            await p.click("#prev");
+            await p.click("#tab-0");
           }
           await p.locator(".node").last().click();
           assert.equal(await p.innerText(".node[aria-selected=true]"), "Độ Kiếp");
@@ -458,7 +468,7 @@ test(
           });
           await p.goto(base);
           await p.locator(".book[href$='pham-nhan-tu-tien']").click();
-          await p.locator("#next").click();
+          await p.locator("#tab-4").click();
           await p.locator(".sky:visible .char-node").first().click();
           await p.locator("#infoModal").waitFor();
           assert.deepEqual(requests, ["", guide.slug]);
@@ -466,6 +476,123 @@ test(
           await p.locator("#local input").waitFor();
           assert.deepEqual(requests, ["", guide.slug, "admin"]);
           await p.close();
+        },
+      );
+      await t.test("Điện thoại nhỏ thấy đủ cờ, tim trắng và không tràn khi đổi tab", async () => {
+        const p = await browser.newPage({ reducedMotion: "reduce" });
+        for (const [width, height] of [
+          [320, 568],
+          [375, 667],
+          [390, 844],
+        ]) {
+          await p.setViewportSize({ width, height });
+          await p.goto(base);
+          const white = () =>
+            p
+              .locator(".heart")
+              .first()
+              .evaluate((b) => {
+                const style = getComputedStyle(b);
+                return [
+                  style.borderWidth,
+                  style.backgroundColor,
+                  getComputedStyle(b.querySelector("svg")).fill,
+                ];
+              });
+          assert.deepEqual(await white(), ["0px", "rgba(0, 0, 0, 0)", "rgb(255, 255, 255)"]);
+          await p.goto(base + guide.slug);
+          await p.evaluate(() => document.fonts.ready);
+          assert.equal((await white())[2], "rgb(255, 255, 255)");
+          for (let i = 0; i < 9; i++) {
+            await p.evaluate((index) => document.getElementById("tab-" + index).click(), i);
+            const out = await p.evaluate(() =>
+              [
+                ...document.querySelectorAll(
+                  ".sky:not([hidden]) :is(.stage-name,.portrait,.peak-text,.silk-banner)",
+                ),
+              ]
+                .filter((el) => {
+                  const rect = el.getBoundingClientRect();
+                  return (
+                    rect.x < 0 ||
+                    rect.right > innerWidth + 0.5 ||
+                    rect.bottom > innerHeight ||
+                    rect.top < 0
+                  );
+                })
+                .map((e) => e.textContent),
+            );
+            assert.deepEqual(out, [], width + "px tab " + i + " · " + out);
+          }
+        }
+        await p.close();
+      });
+      await t.test(
+        "Bình luận trên điện thoại, spoil, đột phá, đề xuất và hàng chờ admin",
+        async () => {
+          const p = await browser.newPage({
+            viewport: { width: 360, height: 780 },
+            reducedMotion: "reduce",
+          });
+          const a = await browser.newPage({ viewport: { width: 320, height: 700 } });
+          const errors = [];
+          for (const page of [a, p]) {
+            page.setDefaultTimeout(5000);
+            page.on("pageerror", (e) => errors.push(e.message));
+          }
+          const slug = "thu-cong-dong";
+          await seed(db, { ...guide, slug });
+          await p.goto(base + slug);
+          await p.click("#toggleComments");
+          await p.click("#postComment");
+          await p.fill("#readerLocal input", (await issue("mobile-user", 0)).ticket);
+          await p.click("#readerLocal button");
+          await p.locator("#readerLocal").waitFor({ state: "hidden" });
+          await p.locator('#account[aria-label="Tài khoản"]').waitFor();
+          await p.click("#postComment");
+          await p.fill("#messageText", "<b>Điều bí mật</b>");
+          await p.check("#spoiler");
+          await p.click("#submitMessage");
+          await p.locator(".reveal").waitFor();
+          assert.doesNotMatch(await p.innerText("#commentFeed"), /Điều bí mật/);
+          await p.click(".reveal");
+          assert.equal(await p.innerText(".comment-text"), "<b>Điều bí mật</b>");
+          assert.equal(await p.locator(".comment-text b").count(), 0);
+          await p.click("#storyPoints");
+          await p.locator(".breakthrough").waitFor();
+          assert.equal(
+            await p.locator(".breakthrough").evaluate((b) => b.getAnimations().length),
+            0,
+          );
+          assert.match(await p.innerText("#pointsBody"), /15 điểm Tu vi/);
+          await p.keyboard.press("Escape");
+          await p.click("#suggest");
+          await p.fill("#messageText", "Mô tả thử mới");
+          await p.click("#submitMessage");
+          await p.locator("#compose").waitFor({ state: "hidden" });
+          await a.goto(base + "admin");
+          await a.fill("#local input", (await issue("admin")).ticket);
+          await a.click("#local button");
+          await a.locator("#view").waitFor();
+          await a.selectOption("#choose", slug);
+          await a.waitForFunction((s) => document.getElementById("view").href.endsWith(s), slug);
+          await a.click("#moderation summary");
+          await a.locator("#queue blockquote").waitFor();
+          a.on("dialog", (d) => d.accept());
+          await a.getByText("Duyệt và xuất bản", { exact: true }).click();
+          await a.getByText("Không có mục chờ duyệt.").waitFor();
+          await a.click("#tuning summary");
+          await a.locator(".thresholds input").first().waitFor();
+          assert.equal(await a.locator(".thresholds input").count(), 10);
+          assert.equal(await a.evaluate(() => document.documentElement.scrollWidth), 320);
+          await p.reload();
+          assert.equal(await p.locator(".detail p").nth(3).innerText(), "Mô tả thử mới");
+          await p.click("#account");
+          await p.click("#myPoints");
+          await p.getByText("65 điểm Tu vi").waitFor();
+          assert.deepEqual(errors, []);
+          await p.close();
+          await a.close();
         },
       );
       await t.test("Người đọc gửi đơn và admin xem hồ sơ, duyệt trên điện thoại", async () => {
@@ -959,12 +1086,24 @@ test("Google mô phỏng xác minh token và tách người đọc khỏi danh s
             ...config.env,
             GOOGLE_CLIENT_ID: { type: "text", value: client },
             ADMIN_EMAIL: { type: "text", value: "admin@example.invalid" },
+            TURNSTILE_SITE_KEY: { type: "text", value: "test-public" },
+            TURNSTILE_SECRET: { type: "text", value: "test-private" },
           },
         },
         dev: {
           outboundService: {
             type: "fetcher",
             handler: async (req) => {
+              if (req.url === "https://challenges.cloudflare.com/turnstile/v0/siteverify") {
+                const form = await req.formData();
+                assert.equal(form.get("secret"), "test-private");
+                const token = form.get("response");
+                return WorkerResponse.json({
+                  success: token !== "bad",
+                  hostname: token === "other" ? "wrong.invalid" : "iqviet.net",
+                  action: "community",
+                });
+              }
               assert.equal(req.url, "https://www.googleapis.com/oauth2/v3/certs");
               return WorkerResponse.json({ keys: [jwk] });
             },
@@ -1009,6 +1148,24 @@ test("Google mô phỏng xác minh token và tách người đọc khỏi danh s
     const admin = await profile(await signin({ sub: "workspace-admin", hd: "example.invalid" }));
     assert.equal(admin.isAdmin, true);
     assert.deepEqual(admin.people, []);
+    await seed(await googleApp.getD1Database("DB"), guide);
+    const cookie = (await signin()).headers.get("set-cookie").split(";")[0];
+    const submit = (token) =>
+      googleApp.dispatchFetch("https://iqviet.net/tu-tien/api/community/submit/comment", {
+        method: "POST",
+        headers: { cookie, origin: "https://iqviet.net", "content-type": "application/json" },
+        body: JSON.stringify({
+          slug: guide.slug,
+          key: crypto.randomUUID(),
+          token,
+          body: "Kiểm tra",
+          spoiler: false,
+        }),
+      });
+    assert.equal((await submit("")).status, 403);
+    assert.equal((await submit("bad")).status, 403);
+    assert.equal((await submit("other")).status, 403);
+    assert.equal((await submit("valid")).status, 201);
   } finally {
     await googleApp.dispose();
   }
@@ -1113,4 +1270,211 @@ test("Ảnh R2 dùng tên miền riêng trên trang thật, local giữ đườn
   for (const i of [2, 3]) assert.ok(story.includes(origin + "/" + key(i)));
   assert.ok((await page("admin")).includes('data-media="' + origin + '/"'));
   assert.ok((await page("", "http://localhost:8787")).includes("/tu-tien/media/" + key(1)));
+});
+
+const communityPath = "api/community/";
+const call = (path, who, data, origin = new URL(base).origin) =>
+  get(communityPath + path, {
+    method: data ? "POST" : "GET",
+    headers: { origin, cookie: who?.cookie || "", "content-type": "application/json" },
+    body: data ? JSON.stringify(data) : undefined,
+  });
+const eventKey = () => crypto.randomUUID();
+const send = (who, body, other = {}) =>
+  call("submit/comment", who, {
+    slug: guide.slug,
+    body,
+    spoiler: false,
+    key: eventKey(),
+    ...other,
+  });
+async function balance(who, total) {
+  const state = await db
+    .prepare(
+      "SELECT total_points,(SELECT SUM(delta) FROM point_events WHERE user_id=editors.id) ledger FROM editors WHERE id=?",
+    )
+    .bind(who.id)
+    .first();
+  assert.deepEqual(state, { total_points: total, ledger: total });
+}
+
+test("Cộng đồng · phiên, phân trang, trả lời, kiểm duyệt và hoàn điểm", async () => {
+  const user = await login("a-reader"),
+    other = await login("b-reader"),
+    owner = await login("admin");
+  await balance(user, 10);
+  await login("a-reader");
+  await balance(user, 10);
+  assert.equal((await send(null, "Thử")).status, 401);
+  assert.equal((await call("submit/comment", user, {}, "https://example.org")).status, 403);
+  const key = eventKey();
+  const writes = await Promise.all(
+    [1, 2].map(() => send(user, "<script>abc</script>", { key, spoiler: true, points: 12345 })),
+  );
+  assert.deepEqual(writes.map((r) => r.status).sort(), [201, 409]);
+  const { id } = await writes.find((r) => r.status === 201).json();
+  await balance(user, 15);
+  const view = () => call("profile", user, { slug: guide.slug }).then((r) => r.json());
+  const profiles = await Promise.all([view(), view()]);
+  assert.equal(profiles.filter((r) => r.breakthrough).length, 1);
+  assert.equal(profiles[0].name, guide.realms[0].name);
+  const replies = await send(other, "Trả lời", { parent: id });
+  assert.equal(replies.status, 201);
+  assert.equal((await send(other, "Sai cấp", { parent: (await replies.json()).id })).status, 409);
+  assert.equal((await send(other, "Sai truyện", { parent: id, slug: "missing" })).status, 409);
+  const page = await call("comments/" + guide.slug);
+  assert.equal(page.headers.get("cache-control"), "private, no-store");
+  const item = (await page.json()).items[0];
+  assert.equal(item.replies, 1);
+  assert.equal(item.mine, false);
+  assert.equal(item.spoiler, 1);
+  assert.doesNotMatch(JSON.stringify(item), /test.invalid|total_points/);
+  assert.equal((await call("comment/delete", other, { id })).status, 403);
+  assert.equal((await call("comment/like", user, { id, key: eventKey() })).status, 400);
+  const like = () => call("comment/like", other, { id, key: eventKey() }).then((r) => r.json());
+  const first = await like();
+  assert.equal(first.likes, 1);
+  assert.deepEqual(await like(), first);
+  await balance(user, 17);
+  await balance(other, 15);
+  const unlike = () => call("comment/unlike", other, { id, likeId: first.likeId });
+  await Promise.all([unlike(), unlike()]);
+  await balance(user, 15);
+  await like();
+  await unlike();
+  await balance(user, 17);
+  assert.equal(
+    (await call("submit/report", other, { slug: guide.slug, key: eventKey(), body: "Spam", id }))
+      .status,
+    201,
+  );
+  assert.equal((await call("queue", other)).status, 403);
+  const report = (await (await call("queue", owner)).json()).reports[0];
+  const resolve = (who) => call("review", who, { id: report.id, type: "report", action: "remove" });
+  assert.equal((await resolve(other)).status, 403);
+  assert.equal((await resolve(owner)).status, 200);
+  assert.equal((await resolve(owner)).status, 409);
+  await balance(user, 10);
+  const removed = (await (await call("comments/" + guide.slug)).json()).items[0];
+  assert.deepEqual(removed, { id, removed: true, replies: 1 });
+  assert.equal(
+    (await (await call("comments/" + guide.slug + "?parent=" + id)).json()).items[0].body,
+    "Trả lời",
+  );
+  await balance(other, 15);
+});
+
+test("Tu vi · giới hạn ngày, cạnh tranh, xóa, con trỏ và thời gian Việt Nam", async () => {
+  const user = await login("quota");
+  const entries = await Promise.all(
+    Array.from({ length: 6 }, (_, i) => send(user, "Lời bình " + i).then((r) => r.json())),
+  );
+  assert.ok(entries.every((e) => e.id));
+  await balance(user, 35);
+  assert.equal((await send(user, "Quá nhanh")).status, 409);
+  const id = entries[0].id;
+  const readers = await Promise.all(Array.from({ length: 11 }, (_, i) => login("fan" + i)));
+  await Promise.all(readers.map((r) => call("comment/like", r, { id, key: eventKey() })));
+  await balance(user, 55);
+  const last = await db
+    .prepare("SELECT id,actor FROM comment_likes WHERE comment_id=? ORDER BY id DESC LIMIT 1")
+    .bind(id)
+    .first();
+  await call(
+    "comment/unlike",
+    readers.find((r) => r.id === last.actor),
+    { id, likeId: last.id },
+  );
+  await balance(user, 55);
+  await Promise.all(entries.map((e) => call("comment/delete", user, { id: e.id })));
+  await balance(user, 10);
+  await db.prepare("UPDATE comments SET created=created-61 WHERE author=?").bind(user.id).run();
+  await send(user, "Không hoàn hạn mức");
+  await balance(user, 10);
+  await Promise.all(readers.map((r, i) => send(r, "Lời chào " + i)));
+  const list = await (await call("comments/" + guide.slug)).json();
+  assert.equal(list.items.length, 10);
+  const second = await (await call("comments/" + guide.slug + "?before=" + list.next)).json();
+  assert.ok(second.items.length && second.items.every((x) => x.id < list.next));
+  const profile = await (await call("profile", user, { slug: "" })).json();
+  assert.equal(profile.events.length, 15);
+  const more = await (await call("profile", user, { slug: "", before: profile.nextPage })).json();
+  assert.ok(more.events.length && more.events.every((x) => x.id < profile.nextPage));
+  const days = await db
+    .prepare(
+      "SELECT date('2025-12-31 16:59:59','+7 hours') a,date('2025-12-31 17:00:00','+7 hours') b",
+    )
+    .first();
+  assert.deepEqual(days, { a: "2025-12-31", b: "2026-01-01" });
+});
+
+test("Đề xuất, duyệt đúng một lần, ngưỡng riêng và bảo vệ phiên bản", async () => {
+  const admin = await login("admin"),
+    writer = await login("suggest");
+  const slug = "ngưỡng".normalize("NFD").replace(/\p{M}/gu, "");
+  await seed(db, { ...guide, slug });
+  const propose = (body) =>
+    call("submit/suggestion", writer, { slug, key: eventKey(), body, position: 1, revision: 1 });
+  const a = await (await propose("Đề xuất mới")).json();
+  const b = await (await propose("Bản cũ")).json();
+  const approve = (user, id) => call("review", user, { id, type: "suggestion", action: "approve" });
+  assert.ok(!(await (await get(slug)).text()).includes("Đề xuất mới"));
+  assert.equal((await approve(writer, a.id)).status, 403);
+  const replies = await Promise.all([approve(admin, a.id), approve(admin, a.id)]);
+  assert.deepEqual(replies.map((r) => r.status).sort(), [200, 409]);
+  assert.equal((await approve(admin, b.id)).status, 409);
+  assert.ok((await (await get(slug)).text()).includes("Đề xuất mới"));
+  await balance(writer, 60);
+  const path = "thresholds/" + slug;
+  const config = await (await call(path, admin)).json();
+  config.thresholds[2] = 65;
+  assert.equal((await call(path, writer, config)).status, 403);
+  assert.equal((await call(path, admin, { ...config, thresholds: [0, 1] })).status, 400);
+  assert.equal((await call(path, admin, config)).status, 200);
+  assert.equal((await call(path, admin, config)).status, 409);
+  const check = (slug) => call("profile", writer, { slug }).then((r) => r.json());
+  assert.equal((await check(slug)).floor, 15);
+  assert.equal((await check(guide.slug)).floor, 50);
+  await balance(writer, 60);
+  assert.equal((await call("leaders")).status, 401);
+  const top = await (await call("leaders", writer)).json();
+  assert.ok(top.items.length <= 10);
+  assert.ok(top.items.every((item, i) => !i || top.items[i - 1].total >= item.total));
+  assert.doesNotMatch(JSON.stringify(top), /email|subject|test.invalid/);
+});
+
+test("Tu vi · phiên qua ngày, không bù ngày vắng và giao dịch lỗi không để lại điểm", async () => {
+  const user = await login("rollover");
+  // Simulate an existing session which last checked in several days ago.
+  await db
+    .prepare("UPDATE editors SET login_day=date('now','-5 days') WHERE id=?")
+    .bind(user.id)
+    .run();
+  const total = await db
+    .prepare("SELECT total_points FROM editors WHERE id=?")
+    .bind(user.id)
+    .first("total_points");
+  await Promise.all([1, 2].map(() => call("profile", user, { slug: "" })));
+  // Today's login already exists even though the account's last-day marker is stale.
+  assert.equal(total, 10);
+  await balance(user, total);
+  const day = await db
+    .prepare("SELECT login_day=date('now','+7 hours') ok FROM editors WHERE id=?")
+    .bind(user.id)
+    .first("ok");
+  assert.equal(day, 1);
+  const key = eventKey();
+  await assert.rejects(
+    db.batch([
+      db
+        .prepare("INSERT INTO comments(slug,author,body,spoiler,request_key) VALUES(?,?,?,0,?)")
+        .bind(guide.slug, user.id, "Rollback", key),
+      db.prepare("UPDATE editors SET total_points=-1 WHERE id=?").bind(user.id),
+    ]),
+  );
+  await balance(user, total);
+  assert.equal(
+    await db.prepare("SELECT id FROM comments WHERE request_key=?").bind(key).first(),
+    null,
+  );
 });

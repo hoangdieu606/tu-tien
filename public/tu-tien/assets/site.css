@@ -493,14 +493,11 @@ textarea {
   gap: 7px;
   justify-content: center;
   align-items: center;
-  border: 1px solid #ffd1c642;
-  background: #0b1a18de;
-  color: #ffd3c4;
+  color: #fff;
   font-size: 14px;
   min-height: 44px;
   min-width: 58px;
   padding: 6px 10px;
-  border-radius: 24px;
   flex: none;
   font-variant-numeric: tabular-nums;
 }
@@ -511,13 +508,12 @@ textarea {
   transform: translateY(-50%);
 }
 .heart svg {
-  color: #ff918b;
+  fill: currentColor;
+  color: #fff;
   width: 21px;
   height: 21px;
 }
 .heart[aria-pressed="true"] {
-  border-color: #ff8b8477;
-  background: #3a191b;
   color: #ffb5ab;
 }
 .heart[aria-pressed="true"] svg {

@@ -4,6 +4,8 @@ export type Bindings = {
   IMAGE_ORIGIN?: string;
   GOOGLE_CLIENT_ID?: string;
   ADMIN_EMAIL?: string;
+  TURNSTILE_SITE_KEY?: string;
+  TURNSTILE_SECRET?: string;
 };
 export type Character = {
   name: string;
@@ -162,7 +164,7 @@ export function validGuide(g: Guide) {
     if (!field(r.image, 80) || (!/^orb-[0-8]$/.test(r.image) && !mediaKey.test(r.image)))
       return false;
     if (r.stages !== undefined) {
-      if (!Array.isArray(r.stages) || r.stages.length > 10) return false;
+      if (!Array.isArray(r.stages) || r.stages.length > 6) return false;
       for (const stage of r.stages) {
         if (
           !stage ||

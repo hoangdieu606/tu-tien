@@ -1,7 +1,12 @@
 import { createContext, useContext } from "hono/jsx";
 import { mediaKey } from "../db/catalog";
 
-export const PublicSettings = createContext({ media: "/tu-tien/media/", client: "", local: false });
+export const PublicSettings = createContext({
+  media: "/tu-tien/media/",
+  client: "",
+  local: false,
+  turnstile: "",
+});
 
 export function StoryImage({ file, className }: { file: string; className?: string }) {
   const { media } = useContext(PublicSettings);

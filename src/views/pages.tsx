@@ -5,6 +5,8 @@ import { raw } from "hono/html";
 import { type Story, type Realm, type getStories } from "../db/catalog";
 const base = "/tu-tien/";
 const paths = {
+  chat: "M21 11a9 8 0 0 1-9 8H5l-3 2 1.5-6A9 8 0 1 1 21 11ZM8 10h8M8 13h4",
+  star: "M12 2c1 7 3 9 10 10-7 1-9 3-10 10-1-7-3-9-10-10 7-1 9-3 10-10Z",
   heart: "M12 21 3.8 13C-2 7 5.6-1 12 5.8 18.4-1 26 7 20.2 13Z",
   search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6",
   book: "M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21",
@@ -63,6 +65,8 @@ export function Layout({
           <link rel="icon" href={base + "assets/mark.svg"} />
           <link rel="stylesheet" href={base + "assets/fonts/fonts.css"} />
           <link rel="stylesheet" href={base + "assets/site.css"} />
+          <link rel="stylesheet" href={base + "assets/community.css"} />
+          {!admin && <script type="module" src={base + "assets/community.js"}></script>}
           {admin && <link rel="stylesheet" href={base + "assets/admin.css"} />}
           {slug && <link rel="stylesheet" href={base + "assets/timeline.css"} />}
           <script defer src={base + "assets/site.js"}></script>
@@ -125,10 +129,22 @@ export function Layout({
                   </label>
                   <button class="primary">Đăng nhập local</button>
                 </form>
+                <button hidden id="myPoints" class="primary">
+                  <Icon i="star" /> Tu vi của tôi
+                </button>
                 <button hidden id="readerLogout" class="primary">
                   Đăng xuất
                 </button>
                 <p role="alert" id="accountError"></p>
+              </dialog>
+              <dialog id="cultivation" aria-labelledby="cultivationTitle" class="community-modal">
+                <form method="dialog">
+                  <button class="close" aria-label="Đóng">
+                    <Icon i="close" />
+                  </button>
+                </form>
+                <h2 id="cultivationTitle">Tu vi của tôi</h2>
+                <div id="pointsBody" aria-live="polite"></div>
               </dialog>
               <div role="status" id="heartMessage"></div>
             </>
@@ -255,6 +271,68 @@ function Info({ r, i }: { r: Realm; i: number }) {
     </article>
   );
 }
+function Discussion({ g }: { g: Story }) {
+  const settings = useContext(PublicSettings);
+  return (
+    <section
+      id="community"
+      aria-label="Cộng đồng"
+      data-slug={g.slug}
+      data-revision={g.revision}
+      data-key={settings.turnstile}
+      data-local={settings.local ? "yes" : "no"}
+    >
+      <div class="community-tools">
+        <button id="toggleComments" aria-expanded="false" aria-controls="discussion">
+          <Icon i="chat" /> Bình luận
+        </button>
+        <button id="storyPoints">
+          <Icon i="star" /> Tu vi
+        </button>
+        <button id="suggest">Đề xuất sửa</button>
+      </div>
+      <div id="discussion" hidden>
+        <div class="comment-head">
+          <h2>Bình luận</h2>
+          <button class="primary" id="postComment">
+            Viết bình luận
+          </button>
+        </div>
+        <div id="commentFeed"></div>
+      </div>
+      <dialog id="compose" class="community-modal" aria-labelledby="composeTitle">
+        <form method="dialog">
+          <button class="close" aria-label="Đóng">
+            <Icon i="close" />
+          </button>
+        </form>
+        <h2 id="composeTitle">Bình luận</h2>
+        <form id="submitText">
+          <label hidden id="realmField">
+            Đại cảnh giới
+            <select id="proposalRealm">
+              {g.realms.map((r, i) => (
+                <option value={i}>{r.name}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span id="textLabel">Nội dung</span>
+            <textarea id="messageText" required rows={5} maxlength={1500}></textarea>
+          </label>
+          <label id="spoilerField">
+            <input type="checkbox" id="spoiler" /> Ẩn nội dung tiết lộ tình tiết
+          </label>
+          <div id="challenge"></div>
+          <p id="sendError" role="alert"></p>
+          <button class="primary" id="submitMessage">
+            Gửi
+          </button>
+        </form>
+      </dialog>
+    </section>
+  );
+}
 export function Overview({ g }: { g: Story }) {
   const initial = Math.max(
     0,
@@ -276,9 +354,6 @@ export function Overview({ g }: { g: Story }) {
             <Heart {...g} />
           </div>
           <div class="era-controls">
-            <button id="prev" aria-label="Cảnh giới trước" disabled={initial === 0}>
-              ←
-            </button>
             <div id="realmTabs" role="tablist" aria-label="Đại cảnh giới">
               {g.realms.map((r, i) => (
                 <button
@@ -294,17 +369,11 @@ export function Overview({ g }: { g: Story }) {
                 </button>
               ))}
             </div>
-            <button
-              id="next"
-              aria-label="Cảnh giới tiếp theo"
-              disabled={initial === g.realms.length - 1}
-            >
-              →
-            </button>
           </div>
         </div>
         <Timeline g={g} initial={initial} />
       </section>
+      <Discussion g={g} />
       <section class="wrap content" aria-labelledby="realmTitle">
         <h2 id="realmTitle">Cảnh giới trong {g.title}</h2>
         <div class="counts">

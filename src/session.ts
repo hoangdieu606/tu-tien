@@ -10,6 +10,7 @@ export type Account = {
   requested: number;
   trusted_email: number;
   liked?: string;
+  needs_login: number;
 };
 export const cookie = "tt_account";
 export const path = "/tu-tien";
@@ -29,11 +30,26 @@ export async function account<E extends { Bindings: Bindings }>(c: Context<E>, s
     WHERE account_id=e.id AND slug IN (SELECT value FROM json_each(?))) AS liked`
     : "";
   const user = await c.env.DB.prepare(
-    `SELECT e.id,e.subject,e.email,e.approved,e.requested,e.trusted_email${likes} FROM editors e
+    `SELECT e.id,e.subject,e.email,e.approved,e.requested,e.trusted_email,e.login_day IS NOT date('now','+7 hours') AS needs_login${likes} FROM editors e
       JOIN editor_sessions s ON e.id=s.editor_id WHERE s.digest=? AND s.expires>unixepoch()`,
   )
     .bind(...(stories ? [JSON.stringify(stories)] : []), await digest(token))
     .first<Account>();
   if (!user || (user.subject.startsWith("local:") && !local(c))) return null;
+  if (user.needs_login)
+    await c.env.DB.batch([
+      c.env.DB.prepare(
+        "UPDATE editors SET login_day=date('now','+7 hours') WHERE id=? AND login_day IS NOT date('now','+7 hours')",
+      ).bind(user.id),
+    ]);
   return user;
+}
+
+export function administrator(user: Account, env: Bindings) {
+  return (
+    user.subject === "local:admin" ||
+    (user.subject.startsWith("google:") &&
+      !!user.trusted_email &&
+      user.email === env.ADMIN_EMAIL?.trim().toLowerCase())
+  );
 }

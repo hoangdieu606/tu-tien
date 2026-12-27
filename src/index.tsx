@@ -15,6 +15,7 @@ import { local } from "./session";
 import { PublicSettings } from "./views/image";
 import { hearts } from "./hearts";
 import { admin } from "./admin";
+import { community } from "./community";
 const base = "/tu-tien";
 const app = new Hono<{ Bindings: Bindings }>();
 app.use("*", async (c, next) => {
@@ -30,6 +31,7 @@ app.use("*", async (c, next) => {
 });
 app.route(base + "/admin", admin);
 app.route(base + "/api", hearts);
+app.route(base + "/api/community", community);
 const site = app.basePath(base);
 site.get("/api/stories", async (c) =>
   c.json(
@@ -81,6 +83,7 @@ function publicSettings(c: Context<{ Bindings: Bindings }>) {
     media: imageBase(c.req.url, c.env.IMAGE_ORIGIN),
     local: local(c),
     client: c.env.GOOGLE_CLIENT_ID || "",
+    turnstile: local(c) ? "" : c.env.TURNSTILE_SITE_KEY || "",
   };
 }
 app.on("GET", ["/tu-tien/", "/tu-tien/:slug"], async (c) => {
@@ -98,18 +101,19 @@ app.on("GET", ["/tu-tien/", "/tu-tien/:slug"], async (c) => {
     if (q || after) return render();
     // A new story, a changed cover or a new next page invalidates the library.
     key.search =
-      "?library=2&items=" +
+      "?library=3&items=" +
       page.items.map((s) => s.slug + "." + s.revision + "." + s.hearts).join(",") +
       "&next=" +
       !!page.next;
   } else {
     const guide = await getGuideRow(c.env.DB, slug);
     if (!guide) return oldLink(c, slug, "/");
-    key.search = "?timeline=7&guideVersion=" + guide.revision + "&hearts=" + guide.hearts;
+    key.search = "?timeline=8&guideVersion=" + guide.revision + "&hearts=" + guide.hearts;
     render = () => html(<Overview g={parseGuide(guide)} />);
   }
   key.searchParams.set("images", settings.media);
   key.searchParams.set("client", settings.client);
+  key.searchParams.set("challenge", settings.turnstile);
   const cache = caches.default;
   const hit = await cache.match(key.href);
   if (hit) return hit;

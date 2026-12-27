@@ -44,11 +44,10 @@ if (byId("chart")) {
   let active = initial;
   function align() {
     const tab = nodes[active];
-    tabs.scrollLeft = tab.offsetLeft + (tab.offsetWidth - tabs.clientWidth) / 2;
-    const panel = panels[active];
-    const focus = panel.querySelector(".current .protagonist") || panel.querySelector(".stage");
-    const box = focus.getBoundingClientRect();
-    scroll.scrollLeft = scroll.scrollLeft + box.left + box.width / 2 - scroll.clientWidth / 2;
+    tabs.scrollLeft =
+      innerWidth < 640
+        ? Math.max(0, active - 1) * tab.getBoundingClientRect().width
+        : tab.offsetLeft + (tab.offsetWidth - tabs.clientWidth) / 2;
   }
   function select(i) {
     active = i;
@@ -57,8 +56,6 @@ if (byId("chart")) {
       b.tabIndex = i === j ? 0 : -1;
       panels[j].hidden = i !== j;
     });
-    byId("prev").disabled = i === 0;
-    byId("next").disabled = i === nodes.length - 1;
     align();
   }
   nodes.forEach((b, i) => (b.onclick = () => select(i)));
@@ -75,8 +72,6 @@ if (byId("chart")) {
     select(index);
     nodes[index].focus({ preventScroll: true });
   };
-  byId("prev").onclick = () => select(active - 1);
-  byId("next").onclick = () => select(active + 1);
   let lastWidth = scroll.clientWidth;
   const resize = new ResizeObserver(() => {
     if (scroll.clientWidth !== lastWidth) {

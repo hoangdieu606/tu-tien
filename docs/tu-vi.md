@@ -1,51 +1,55 @@
-# Tu vi người dùng · Thiết kế D1
+# Bình luận, kiểm duyệt và Tu vi
 
-> Bản lưu của kế hoạch ban đầu. Dự án đã chuyển sang toàn truyện. Khi bắt đầu Tu vi, thay liên kết tới chương bằng thứ tự mốc trong guides, bỏ reading_progress và quy tắc ẩn cảnh giới. Chưa triển khai tính điểm.
+Áp dụng [0008_community.sql](../migrations/0008_community.sql) rồi [0009_cultivation.sql](../migrations/0009_cultivation.sql) trước khi triển khai. Xem [Turnstile và cách nâng cấp](cloudflare.md#cong-dong) và [cách thử trên máy](../README.md). Không nhập lại dữ liệu và không chạy lại migration bằng tay.
 
-Chưa triển khai. Giai đoạn 4 chuẩn bị chức năng thích và xóa mềm. Sau khi đăng nhập, bình luận và kiểm duyệt ổn định mới viết migration, mã tính điểm và giao diện Tu vi ở giai đoạn 5.
+## Cách tính
 
-## Dữ liệu và chỉ mục
+Một tài khoản có một số dư chung trên tất cả truyện. Thời điểm lưu bằng giây UTC, ngày tính thưởng dùng giờ Việt Nam, từ 00 giờ đến trước 00 giờ hôm sau. Người dùng không bị trừ điểm khi vắng mặt.
 
-Các khóa tham chiếu dùng FK. Thời điểm lưu số giây UTC. Dùng một thời điểm từ server cho cả batch. Ngày tính điểm tính theo Asia/Ho_Chi_Minh, từ 00:00 tới ngay trước 00:00 hôm sau, kể cả khi người dùng đổi múi giờ thiết bị.
+| Hoạt động | Điểm | Điều kiện |
+| --- | ---: | --- |
+| Đăng nhập | +10 | Một lần mỗi ngày. Phiên qua nửa đêm được tính khi máy chủ xác thực phiên ở ngày mới |
+| Bình luận hoặc trả lời | +5 | Tối đa 5 lần được tính mỗi ngày trên toàn thư viện |
+| Được tài khoản khác thích bình luận | +2 | Tối đa 10 lượt được tính mỗi ngày. Không cho tự thích |
+| Đề xuất sửa mô tả đại cảnh giới | +50 | Chỉ khi admin khác duyệt và nội dung được xuất bản |
+| Bỏ thích | −2 hoặc 0 | Chỉ thu hồi khoản đã thưởng cho lần thích đó |
+| Xóa bình luận | Tùy khoản gốc | Thu hồi điểm viết và các lượt thích còn hiệu lực của bình luận, giữ câu trả lời và điểm của chúng |
 
-| Bảng | Thiết kế |
-| --- | --- |
-| users | Thêm total_points INTEGER NOT NULL DEFAULT 0 CHECK ≥ 0. Một số dư cho mọi truyện. Nếu làm bảng xếp hạng, thêm index (status, total_points DESC, id) |
-| comments | Thêm deleted_at nullable. Xóa mềm giữ ID, chủ sở hữu và liên kết trả lời, ẩn nội dung. Không xóa dây chuyền lịch sử điểm |
-| comment_likes | id PK, comment_id, user_id người bấm, created_at, removed_at nullable, request_key UNIQUE. Mỗi lần thích mới là một ID mới. UNIQUE (comment_id, user_id) WHERE removed_at IS NULL. Index (user_id, created_at) |
-| point_events | id INTEGER PK, event_key TEXT UNIQUE NOT NULL, user_id người nhận, actor_id người gây ra sự kiện, kind, delta INTEGER khác 0, day_vn TEXT YYYY-MM-DD, created_at, comment_id, like_id, suggestion_id, reverses_id FK point_events(id) UNIQUE nullable. CHECK loại, đích và giá trị hợp lệ. Index (user_id, kind, day_vn), (user_id, id DESC), (comment_id, id), (like_id) |
-| cultivation_thresholds | id PK, story_id nullable, position, min_points INTEGER ≥ 0, major_id nullable, default_name nullable, updated_by, updated_at. Trong truyện dùng FK ghép (story_id, major_id) đến major_realms, ngoài truyện dùng default_name và cả hai ID NULL. CHECK hai trường hợp loại trừ nhau. UNIQUE (story_id, position), (story_id, min_points), (story_id, major_id) cho từng truyện. Bổ sung UNIQUE từng cột position và min_points WHERE story_id IS NULL vì SQLite cho phép nhiều NULL |
-| reading_progress | PK (user_id, story_id), highest_opened_position nullable, last_chapter_number, updated_at. FK ghép đến major_realms(story_id, position) và chapters(story_id, number). Chỉ nâng mốc theo dữ liệu của chương thực sự mở. Không suy ra mốc từ số điểm |
+Tim xếp hạng truyện và người bấm thích không nhận điểm. Hoàn điểm không trả lại suất trong ngày. Khi thích lại, hệ thống tạo lượt mới và kiểm tra lại hạn mức. Nếu khoản gốc không được thưởng, xóa sau nhiều ngày cũng không trừ điểm.
 
-## Sự kiện và tính nhất quán
+## Cảnh giới
 
-| Sự kiện | Điểm | Khóa do server sinh | Điều kiện |
-| --- | ---: | --- | --- |
-| Đăng nhập | +10 | login/user/day_vn | Phiên xác thực hợp lệ, một lần/ngày, không trừ khi vắng mặt |
-| Bình luận hoặc trả lời | +5 | comment/comment_id | Tối đa 5 lần mỗi ngày trên toàn site, chỉ tính bình luận hợp lệ đã đăng |
-| Nhận lượt thích | +2 | like/like_id | Người nhận là tác giả, khác người bấm. Tối đa 10 lượt được thưởng/ngày, tổng 20 điểm |
-| Đề xuất được duyệt | +50 | approval/suggestion_id | Chi trả cho người gửi khi admin chuyển pending sang approved đúng một lần |
-| Hoàn điểm | Đối dấu khoản gốc | reverse/original_event_id | Mỗi khoản dương chỉ được đảo một lần, bất kể lý do |
+- Mỗi truyện bắt đầu với Phàm Nhân 0 điểm rồi lần lượt theo danh sách đại cảnh giới đã xuất bản. Các mốc mặc định kế tiếp là 15, 50, 120, 250, 500, 950, 1700, 2900, 4800. Nếu còn bậc, nhân mốc trước với 1,5 và làm tròn lên. Ngoài truyện dùng bộ mặc định từ Luyện Khí đến Độ Kiếp.
+- Admin có thể đặt ngưỡng điểm trong **Biên tập** theo truyện đã chọn. Mốc đầu từ 10 đến 20, các khoảng sau tăng dần. Lưu cả dãy tại `guides.thresholds`, kiểm tra revision. Khi thêm, bớt, đổi tên hoặc đổi thứ tự đại cảnh giới, dãy tùy chỉnh trở về mặc định để tránh gán nhầm. Số dư và lịch sử được giữ nguyên.
+- Tên bên cạnh bình luận là danh xưng “Đạo hữu #…” kèm cấp trong truyện. **Tu vi** dưới biểu đồ hoặc **Tài khoản → Tu vi của tôi** mở hồ sơ. Thanh tiến độ tính trong khoảng giữa hai mốc. Khi có điểm mới vượt ngưỡng, hồ sơ thông báo đột phá một lần vào lần mở tiếp theo. Người đã bật giảm chuyển động chỉ thấy chữ tĩnh.
+- Lịch sử riêng hiển thị 15 sự kiện mỗi trang. Top 10 toàn thư viện chỉ tải khi mở, xếp tổng điểm giảm dần rồi mã tài khoản tăng dần. Chỉ tài khoản đăng nhập được xem danh xưng, điểm và cấp mặc định. Không đưa email hoặc thông tin đơn biên tập vào giao diện cộng đồng.
 
-- Chỉ server tra phiên, người nhận, trạng thái, thời gian, hạn mức, giá trị điểm và quyền admin. Chống CSRF, giới hạn tần suất. Mỗi yêu cầu tạo nội dung cần khóa thao tác duy nhất theo tài khoản để retry không sinh hai đối tượng. Lượt thích gắn với một lần kích hoạt, bỏ thích phải chỉ đúng ID đang hoạt động. Không cộng cho người bấm.
-- Dùng D1 batch nguyên tử gồm cập nhật nguồn có điều kiện và INSERT … SELECT từ nguồn vừa đổi với kiểm tra quota ngay trong câu lệnh. Gắn ID thao tác vào nguồn để retry hôm sau không tính lại sự kiện từng vượt trần. ON CONFLICT(event_key) DO NOTHING. Dùng trigger AFTER INSERT trên point_events cập nhật users.total_points bằng delta ngay trong batch, chỉ chạy khi có dòng mới. Nếu bất kỳ bước nào lỗi thì rollback cả batch. Không đọc tổng về Worker rồi ghi đè.
-- Khi bỏ thích, tìm khoản thưởng của chính lượt thích đó. Khi xóa bình luận, đảo cả khoản tạo bình luận và mọi khoản nhận thích còn hiệu lực của nó, vô hiệu hóa lượt thích đang hoạt động. INSERT … SELECT theo comment_id, loại các sự kiện đã đảo, không đảo khoản của bình luận trả lời còn tồn tại. Lưu reverses_id và delta bằng số đối của khoản gốc, kể cả khi trừ sang ngày khác. Xóa lại, bỏ thích đồng thời, tự thích hoặc khoản chưa được thưởng không làm giảm thêm.
-- Quy ước đề xuất chống lặp thưởng: hạn mức đếm các khoản dương đã cấp trong ngày, đảo điểm không trả lại suất. Thích lại hợp lệ có ID mới, chỉ được thưởng khi còn suất. Không thưởng bù cho bình luận hay lượt thích trước khi bật tính năng. Đăng nhập hằng ngày tính ở lần dùng phiên hợp lệ đầu tiên kể cả khi phiên Google còn hiệu lực. Không cấp điểm từ GET HTML có cache.
-- Lịch sử chỉ thêm, không sửa/xóa. Đối soát tổng với SUM(delta) theo người dùng trong tác vụ quản trị, không tính lại mỗi lần xem trang. Đọc lịch sử theo id giảm dần có giới hạn. Dùng truy vấn theo tập cho tên và tổng của tác giả trong một trang bình luận.
+## Giao dịch và bảo vệ dữ liệu
 
-## Ngưỡng và hiển thị
+- Dùng lại tài khoản Google trong `editors` và cookie HttpOnly của `editor_sessions`. Không tính điểm từ dữ liệu trình duyệt, cookie gợi ý hoặc HTML dùng chung. `login_day` được so sánh với ngày hiện tại trong truy vấn xác thực phiên. Việc chuyển ngày chỉ ghi một lần.
+- Ghi sự kiện nguồn bằng D1 batch. Trigger SQLite kiểm tra hạn mức, thêm `point_events` và cập nhật `editors.total_points` cùng giao dịch. Mỗi sự kiện có `event_key` duy nhất. Khi trừ, thêm khoản đối ứng có `reverses_id` duy nhất. Không chỉnh sửa hay xóa lịch sử. Không cấp điểm hồi tố cho tương tác cũ.
+- `comments` liên kết theo slug, tự chuyển khi đổi URL. Xóa mềm lưu thời gian và người xử lý. `comment_likes` có tối đa một lượt đang hoạt động cho mỗi cặp tài khoản và bình luận. Bỏ thích phải chỉ đúng ID của lần thích. Mỗi bình luận, lượt thích và đề xuất có khóa thao tác theo người gửi.
+- Báo cáo và đề xuất mặc định chờ duyệt. Tác giả hoặc admin được xóa bình luận. Chỉ admin được xử lý hàng chờ. Duyệt đề xuất sửa mô tả yêu cầu đúng revision, đúng truyện còn xuất bản và khác người gửi. Nội dung, trạng thái, revision và điểm thay đổi cùng giao dịch. Bản đã lỗi thời phải gửi lại. Xóa mềm truyện ẩn cả phần thảo luận, khôi phục truyện sẽ hiển thị lại.
+- Trên production, Worker xác minh Turnstile theo hostname và action cho bình luận, trả lời, báo cáo và đề xuất. Trong 60 giây, mỗi tài khoản được gửi tối đa 6 bình luận tính cả trả lời, 5 báo cáo, 3 đề xuất và 30 lượt thích bình luận. Đây là giới hạn thao tác, tách riêng với giới hạn điểm. Mỗi tài khoản báo cáo một lần cho mỗi bình luận.
 
-Mốc xuất phát 0 điểm. Ví dụ ngưỡng tích lũy 0, 15, 50, 120, 250, 500, 950, 1700, 2900, 4800. Đăng nhập và viết một bình luận đạt mốc đầu ngay ngày thứ nhất, chỉ đăng nhập thì ngày thứ hai. Admin sửa cả dãy theo truyện trong một batch, kiểm tra bắt đầu từ 0, đúng thứ tự cảnh giới, không trùng và khoảng cách tăng dần. Điều chỉnh ngưỡng không sửa số dư hay lịch sử. Tra ngưỡng cao nhất không vượt tổng điểm. Bộ ngoài truyện có tên riêng trung tính, không lấy tên mốc từ truyện chưa đọc.
+## API
 
-- Trong bình luận, đặt huy hiệu cạnh tên. Lọc theo **người xem**, kể cả khi tác giả có cấp cao hơn. Nếu cấp vượt mốc được phép, chỉ trả “???” và số thứ tự, không gửi tên thật trong JSON, HTML, aria-label, thông báo hay lịch sử. Ẩn cả tên mốc kế nếu chưa mở. Không hạ sai cấp thực của tác giả.
-- Sau khi mở chương, yêu cầu riêng có xác thực ghi tiến độ, server tự tra mốc cao nhất từ chương công khai. Không nhận rank tùy ý từ trình duyệt. Khách chỉ thấy tới mốc chương đang xem, khi chưa rõ dùng “???”. Nút chủ động hiện danh mục ở giai đoạn 1 không tự mở huy hiệu hoặc dữ liệu chương sau. HTML công khai tiếp tục cache độc lập. API cá nhân và phản hồi cá nhân hóa dùng private, no-store.
-- Trang cá nhân hiển thị tổng điểm, thanh tiến độ giữa hai ngưỡng, điểm còn thiếu, lịch sử cộng/trừ và lý do. Ở mốc cuối hiển thị hoàn tất, không chia cho 0. Khi sự kiện mới đưa người dùng vượt ngưỡng, thông báo “Đột phá” một lần, kể cả vượt nhiều mốc. Với prefers-reduced-motion chỉ hiện chữ tĩnh. Không phát lại khi tải trang, trừ điểm hoặc thay ngưỡng.
-- Tùy chọn bảng xếp hạng chung theo total_points DESC rồi id ASC. Phân trang theo cặp khóa, chỉ hiển thị tên công khai, huy hiệu mặc định và tổng. Không công khai lịch sử hoặc danh tính đăng nhập.
+Tiền tố `/tu-tien/api/community/`. Mọi phản hồi dùng `private, no-store`. Các yêu cầu POST cần phiên và Origin cùng trang. Chỉ gửi nội dung dạng văn bản, phía trình duyệt hiển thị bằng textContent. Nội dung spoil nằm trong JSON bình luận, chỉ hiện trên giao diện khi người đọc bấm xem.
 
-## Kiểm thử bắt buộc ở giai đoạn 5
+| Phương thức | Đường dẫn | Công dụng |
+| --- | --- | --- |
+| GET | `comments/:slug?before=…&parent=…` | Mỗi trang 10 mục mới nhất trước ID đã chọn. Bỏ parent để lấy bình luận gốc |
+| POST | `submit/comment`, `submit/report`, `submit/suggestion` | Gửi nội dung kèm slug, key, body và token Turnstile. Bình luận có spoiler và parent tùy chọn. Báo cáo có id. Đề xuất có position tính từ 0 và revision |
+| POST | `comment/like`, `comment/unlike`, `comment/delete` | Dùng id bình luận. Thích thêm key, bỏ thích thêm likeId |
+| POST | `profile` | Hồ sơ và lịch sử theo slug, chuỗi rỗng cho bộ mặc định. Có thể gửi before để lấy trang cũ hơn |
+| GET | `leaders` | Top 10 toàn thư viện |
+| GET, POST | `queue`, `review` | Admin lấy danh sách chờ bằng GET, xử lý bằng POST |
+| GET, POST | `thresholds/:slug` | Admin xem và lưu ngưỡng theo revision |
 
-1. Kiểm tra 16:59:59 UTC và 17:00:00 UTC, qua tháng/năm, phiên kéo dài và nhiều ngày vắng mặt.
-2. Gửi đồng thời 6 bình luận và 11 lượt thích hợp lệ trên nhiều truyện, chỉ nhận 25 và 20 điểm. Kiểm tra tự thích, người bấm và người nhận riêng biệt.
-3. Retry cùng thao tác, retry qua ngày, hai admin duyệt đồng thời, giao dịch lỗi giữa chừng. Tổng phải khớp lịch sử sau từng trường hợp.
-4. Bỏ thích, thích lại, xóa sau khi bỏ thích, xóa hai lần, xóa đồng thời với bỏ thích, xóa sang ngày khác, xóa khoản vượt trần, giữ trả lời còn hiệu lực.
-5. Một số dư, hai bảng ngưỡng khác nhau, thay ngưỡng, mốc cuối, cấp ẩn qua cache và API, thông báo vượt nhiều mốc và reduced motion.
+Đối soát khi cần bằng truy vấn chỉ đọc sau. Kết quả đúng là không có dòng nào. Chỉ chạy thủ công khi cần vì câu lệnh đọc toàn bộ lịch sử.
+
+```sql
+SELECT e.id, e.total_points, coalesce(sum(p.delta),0) AS ledger
+FROM editors e LEFT JOIN point_events p ON p.user_id=e.id
+GROUP BY e.id HAVING e.total_points<>coalesce(sum(p.delta),0);
+```

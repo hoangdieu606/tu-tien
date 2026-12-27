@@ -52,7 +52,7 @@ Quy tắc nhập
 - title tối đa 120 ký tự, author và hero tối đa 80 mỗi mục. intro tối đa 400 ký tự.
 - realms gồm đầy đủ các đại cảnh giới theo thứ tự thấp đến cao, tối đa 30, không trùng tên. Tên đại cảnh giới và tên cờ tối đa 55 ký tự. Mỗi summary viết 2–3 câu, tối đa 1200 ký tự.
 - levels liệt kê riêng từng tiểu cảnh hoặc tầng, thấp đến cao, không trùng, tối đa 50 mục, mỗi mục tối đa 50 ký tự. Nếu không phân chia thì dùng [].
-- Mỗi đại cảnh giới là một tab biểu đồ. Chọn thời điểm nhân vật chính vừa đạt bậc đó. Nếu chính truyện còn có bậc nhân vật chính chưa đạt, chỉ đưa các mốc có căn cứ, không tự đặt nhân vật chính vào bậc ấy. stages gồm 1–10 cờ xếp theo tu vi từ thấp đến cao ở cùng thời điểm. Cờ cuối là mốc cao nhất trong nhóm. Không dùng tu vi tương lai. hanzi là tối đa 2 chữ Hán nếu chắc chắn, nếu không dùng "". info là một câu ngắn hoặc "".
+- Mỗi đại cảnh giới là một tab biểu đồ. Chọn thời điểm nhân vật chính vừa đạt bậc đó. Nếu chính truyện còn có bậc nhân vật chính chưa đạt, chỉ đưa các mốc có căn cứ, không tự đặt nhân vật chính vào bậc ấy. stages gồm 1–6 cờ xếp theo tu vi từ thấp đến cao ở cùng thời điểm. Cờ cuối là mốc cao nhất trong nhóm. Không dùng tu vi tương lai. hanzi là tối đa 2 chữ Hán nếu chắc chắn, nếu không dùng "". info là một câu ngắn hoặc "".
 - Mỗi cờ có tối đa 4 nhân vật tiêu biểu, ưu tiên nhân vật chính. Với bậc nhân vật chính đã đạt, đặt đúng tên hero trên đúng một cờ của tab. Tên nhân vật nhất quán giữa các tab, tối đa 80 ký tự, không lặp trong một tab. Chỉ thêm người có căn cứ về tu vi tại thời điểm đó. Nếu không rõ, để characters là []. Không suy đoán người đã đạt bậc cao hơn.
 - Chỉ name là bắt buộc trong mỗi nhân vật. Có thể bỏ faction (tối đa 140 ký tự) và desc (1–2 câu, tối đa 1200 ký tự) khi chưa chắc chắn. Không thêm ảnh, đường dẫn, ký hiệu đại diện, vai trò hoặc công pháp riêng.
 - Kiểm tra thứ tự cảnh giới, tính nhất quán và cú pháp JSON trước khi trả lời. Nếu không thể xuất trọn vẹn, hãy báo giới hạn thay vì cắt dở hoặc tự bỏ bậc.`;
@@ -101,7 +101,7 @@ export function parseStory(raw) {
     );
     if (new Set(levels).size !== levels.length) throw Error("Trùng tiểu cảnh trong " + name + ".");
     const people = new Set();
-    const stages = list(r.stages, "Các cờ của " + name, 1, 10).map((s, j) => {
+    const stages = list(r.stages, "Các cờ của " + name, 1, 6).map((s, j) => {
       const flag = text(s?.name, "Cờ thứ " + (j + 1) + " của " + name, 55);
       const characters = list(
         s.characters,

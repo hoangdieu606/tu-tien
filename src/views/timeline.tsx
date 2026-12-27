@@ -106,12 +106,14 @@ function StageMarker({
   hero,
   x,
   y,
+  order,
   peak,
   active,
 }: {
   stage: Stage;
   caption?: string;
   hero: string;
+  order: number;
   x: number;
   y: number;
   peak: boolean;
@@ -123,7 +125,7 @@ function StageMarker({
   return (
     <div
       class={["stage", peak ? "peak" : "", active ? "current" : ""].join(" ")}
-      style={"left:" + x + "%;top:" + y + "%"}
+      style={"--x-pos:" + x + "%;--y-pos:" + y + "%;--order:" + order}
       data-realm={stage.name}
     >
       <div class="cast">
@@ -185,7 +187,7 @@ function Sky({
       ];
   const n = stages.length;
   const active = stages.findIndex((s) => s.characters.some((p) => p.name === hero));
-  // The path and markers use the same coordinates even when the timeline overflows.
+  // On wide screens the path and markers use the same coordinates.
   const points = stages.map((_, i) => {
     const [x, y] = positions[n]?.[i] ?? [
       ((i + 0.5) * 100) / n,
@@ -242,6 +244,7 @@ function Sky({
           stage={stage}
           caption={labels?.[stage.name]}
           hero={hero}
+          order={i}
           x={points[i].x}
           y={points[i].y}
           peak={i === n - 1}

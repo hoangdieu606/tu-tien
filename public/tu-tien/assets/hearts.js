@@ -157,6 +157,7 @@ async function login(data) {
   dialog.close();
   el("readerLocal").reset();
   await refresh();
+  document.dispatchEvent(new Event("account-change"));
   if (wanted && wanted.getAttribute("aria-pressed") === "false") await vote(wanted);
 }
 function showAccount(wanted) {
@@ -173,6 +174,7 @@ function showAccount(wanted) {
     (profile.client
       ? "Mỗi tài khoản có thể thả một tim cho mỗi truyện."
       : "Chưa cấu hình đăng nhập Google.");
+  el("myPoints").hidden = !signedIn;
   el("readerLogout").hidden = !signedIn;
   el("readerLocal").hidden = signedIn || !profile.local;
   el("readerGoogle").hidden = signedIn;
@@ -221,6 +223,7 @@ el("readerLogout").onclick = async () => {
     await request("logout", {});
     dialog.close();
     sync();
+    document.dispatchEvent(new Event("account-change"));
   } catch (e) {
     fail(e);
   }
@@ -242,5 +245,6 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden && marker !== hint()) {
     dialog.close();
     sync();
+    document.dispatchEvent(new Event("account-change"));
   }
 });

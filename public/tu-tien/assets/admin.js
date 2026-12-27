@@ -1,3 +1,4 @@
+import { community } from "./community-api.js";
 import { googleButton } from "./google.js";
 import { request, uploadImage } from "./editor-api.js";
 import { parseStory, slugify, storyPrompt } from "./story-import.js";
@@ -325,7 +326,7 @@ function renderRealm() {
   field(parent, realm, "summary", "Mô tả", 1200);
   picture(parent, [realm], "realm");
   const flags = element(parent, "section", "flags");
-  element(flags, "h2", "", "Cờ trên biểu đồ");
+  element(flags, "h2", "", "Cờ trên biểu đồ · Tối đa 6");
   const stages = (realm.stages ??= []);
   const select = picker(
     flags,
@@ -346,7 +347,7 @@ function renderRealm() {
     changed();
     renderRealm();
     parent.querySelector(".flags input").focus();
-  }).disabled = stages.length >= 10;
+  }).disabled = stages.length >= 6;
   const stage = stages[flagIndex];
   if (stage) {
     const pair = element(flags, "div", "pair");
@@ -639,6 +640,13 @@ guideForm.addEventListener(
 function validateRealms() {
   const names = new Set();
   for (const [i, r] of current.realms.entries()) {
+    if ((r.stages?.length || 0) > 6) {
+      realmIndex = i;
+      flagIndex = 0;
+      openSection("realms");
+      message("Hãy rút gọn tab " + r.name + " còn tối đa 6 cờ.");
+      return false;
+    }
     const missing = (r.stages || []).findIndex((s) => !s.name.trim());
     if (!r.name.trim() || !r.summary.trim() || names.has(r.name.trim()) || missing >= 0) {
       realmIndex = i;
@@ -669,6 +677,7 @@ guideForm.onsubmit = async (e) => {
     choose.value = current.slug;
     choose.selectedOptions[0].textContent = current.title;
     dirty = false;
+    el("tuning").open = false;
     render();
     message("Đã lưu phiên bản " + current.revision + ".");
   } catch (e) {
@@ -706,6 +715,7 @@ async function load() {
     aiData.value = "";
     aiData.oninput();
     dirty = false;
+    el("tuning").open = false;
     realmIndex = flagIndex = 0;
     person = null;
     message("");
@@ -736,6 +746,7 @@ async function moveStory(story, remove) {
       remove,
     });
     dirty = false;
+    el("tuning").open = false;
     location.reload();
   } catch (e) {
     busy(false);
@@ -774,6 +785,7 @@ async function start() {
   if (isAdmin) {
     accounts(profile.people);
     enableTrash();
+    communityTools(community);
   }
   if (!profile.canEdit) return application(profile);
   const select = el("choose");
@@ -791,3 +803,130 @@ async function start() {
   el("workspace").hidden = false;
 }
 start().catch(fail);
+
+// Admin-only data is fetched when the corresponding section is opened.
+function communityTools(api) {
+  const moderation = el("moderation"),
+    tuning = el("tuning");
+  moderation.hidden = tuning.hidden = false;
+  const queue = el("queue");
+  function notice(box, error) {
+    let message = box.querySelector(".review-error");
+    if (!message) {
+      message = element(box, "p", "review-error");
+      message.setAttribute("role", "alert");
+    }
+    message.textContent = error.message;
+  }
+  async function reviewList() {
+    queue.textContent = "Đang tải…";
+    const { reports, suggestions } = await api("queue");
+    queue.replaceChildren();
+    if (!reports.length && !suggestions.length) queue.textContent = "Không có mục chờ duyệt.";
+    for (const [items, type] of [
+      [reports, "report"],
+      [suggestions, "suggestion"],
+    ]) {
+      for (const item of items) {
+        const row = element(queue, "article", "review");
+        const report = type === "report";
+        element(row, "strong", "", (report ? "Báo cáo" : "Đề xuất sửa") + " · " + item.title);
+        if (report) {
+          element(row, "p", "", "Lý do · " + item.reason);
+          element(row, "blockquote", "", item.body);
+        } else {
+          element(
+            row,
+            "p",
+            "",
+            item.stale
+              ? "Truyện đã thay đổi, không thể duyệt bản cũ."
+              : item.name + " · " + item.original,
+          );
+          element(row, "blockquote", "", item.summary);
+        }
+        const actions = element(row, "div", "community-tools");
+        const review = async (decision) => {
+          const publish = decision === "approve";
+          if (publish && dirty) return message("Hãy lưu bản đang biên tập trước khi duyệt.");
+          if (
+            (publish || decision === "remove") &&
+            !confirm(publish ? "Xuất bản mô tả này?" : "Gỡ bình luận và thu hồi điểm?")
+          )
+            return;
+          actions.inert = true;
+          try {
+            await api("review", { type, id: item.id, action: decision });
+            if (publish && !dirty && publishedSlug) await load();
+            await reviewList();
+          } catch (e) {
+            notice(row, e);
+          } finally {
+            actions.inert = false;
+          }
+        };
+        if (!item.stale)
+          action(actions, report ? "Gỡ bình luận" : "Duyệt và xuất bản", () =>
+            review(report ? "remove" : "approve"),
+          );
+        action(actions, report ? "Bỏ qua" : "Từ chối", () => review(report ? "dismiss" : "reject"));
+      }
+    }
+  }
+  moderation.ontoggle = () => {
+    if (moderation.open) reviewList().catch((e) => notice(queue, e));
+  };
+  const box = el("thresholdForm");
+  async function editLevels() {
+    const slug = publishedSlug;
+    if (!slug) {
+      box.textContent = "Hãy lưu truyện trước khi đặt ngưỡng.";
+      return;
+    }
+    box.textContent = "Đang tải…";
+    const result = await api("thresholds/" + slug);
+    if (slug !== publishedSlug || !tuning.open) return;
+    box.replaceChildren();
+    element(box, "strong", "", current.title);
+    element(
+      box,
+      "p",
+      "",
+      "Điểm tích lũy. Mốc đầu từ 10 đến 20. Mỗi khoảng sau lớn hơn khoảng trước. Đổi tên hoặc thứ tự đại cảnh giới sẽ đặt lại ngưỡng mặc định.",
+    );
+    const grid = element(box, "div", "thresholds");
+    const fields = result.names.map((name, i) => {
+      const input = element(element(grid, "label", "", name), "input");
+      input.type = "number";
+      input.min = 0;
+      input.value = result.thresholds[i];
+      input.disabled = i === 0;
+      return input;
+    });
+    action(
+      box,
+      "Lưu ngưỡng",
+      async () => {
+        if (dirty || slug !== publishedSlug)
+          return message("Hãy lưu truyện rồi mở lại phần ngưỡng.");
+        box.inert = true;
+        try {
+          await api("thresholds/" + slug, {
+            revision: result.revision,
+            thresholds: fields.map((input) => input.valueAsNumber),
+          });
+          if (slug === publishedSlug && !dirty) await load();
+          message("Đã lưu ngưỡng Tu vi.");
+        } catch (e) {
+          notice(box, e);
+        } finally {
+          box.inert = false;
+        }
+      },
+      "primary",
+    );
+  }
+  tuning.ontoggle = () => {
+    if (tuning.open) editLevels().catch((e) => notice(box, e));
+  };
+}

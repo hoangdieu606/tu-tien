@@ -14,7 +14,7 @@ Sau khi áp dụng migration `0006_guide_aliases.sql`, admin có thể mở **Bi
 
 - Bấm biểu tượng trái tim trên thẻ truyện hoặc cạnh tiêu đề biểu đồ. Mỗi tài khoản Google có thể thả một tim cho mỗi truyện, bấm lại để bỏ. Thư viện sắp theo số tim giảm dần, cùng điểm thì xếp theo đường dẫn. Ba vị trí đầu có màu vàng, bạc và đồng. Tìm kiếm đánh số trong tập kết quả.
 - Admin có thể đưa truyện vào thùng rác ở cuối tab **Truyện** rồi khôi phục từ **Thùng rác**. Truyện trong thùng rác không xuất hiện trong thư viện và API công khai. Đường dẫn được giữ chỗ, ảnh và lượt tim được giữ lại.
-- Nếu đã có migration 0007, tối ưu ảnh và tài khoản không cần đổi D1. Đăng nhập lại một lần để phiên cũ có thể dùng bộ nhớ tạm cho tim. Khi chưa có Google, dùng mã do `npm run admin:local` cấp trên localhost.
+- Bản cộng đồng cần migration 0008 và 0009. Xem [cách bật Turnstile trên Cloudflare](docs/cloudflare.md#cong-dong). Khi chưa có Google, dùng mã do `npm run admin:local` cấp trên localhost.
 
 ## Nâng cấp hoặc chạy lần đầu
 
@@ -29,10 +29,17 @@ npm run dev
 
 Mở [trang chủ](http://localhost:8787/tu-tien/) hoặc [Phàm Nhân Tu Tiên](http://localhost:8787/tu-tien/pham-nhan-tu-tien). Nếu Wrangler chọn cổng khác, thay cổng theo terminal. Dừng bằng Ctrl+C. Các lần tiếp theo chỉ cần `npm run dev`.
 
-- Trang truyện mở sẵn tab **Nguyên Anh**. Chọn tab hoặc dùng hai mũi tên ở đầu trang để chuyển đại cảnh giới. Trên điện thoại, vuốt biểu đồ để di chuyển giữa các cờ. Chạm vòng tròn để xem nhân vật, chạm cờ để xem thông tin về mốc đó.
+- Trang truyện mở sẵn tab **Nguyên Anh**. Chọn đại cảnh giới trên dải tab, vuốt dải tab để xem thêm. Biểu đồ tự co để hiển thị tất cả cờ trong chiều rộng điện thoại. Chạm vòng tròn để xem nhân vật, chạm cờ để xem thông tin về mốc đó.
 - Cờ cuối hiển thị tên cảnh giới tiếng Việt và dòng **★ Đỉnh cao lúc này**. Cảnh giới của Hàn Lập có vòng sáng vàng. Cuộn xuống **Cảnh giới trong Phàm Nhân Tu Tiên** để xem đầy đủ 9 đại cảnh giới từ Luyện Khí đến Độ Kiếp và 31 tiểu cảnh giới. Đổi tab chỉ thay đổi biểu đồ. Số chương, sự kiện và nguồn cũ được giữ trong D1 để đối chiếu.
 - `npm run setup:local` áp dụng migration vào D1 local, sau đó thêm truyện mẫu nếu chưa có. Khi nâng cấp, bước này chỉ bổ sung biểu đồ cho những đại cảnh giới trùng tên chưa có trường `stages`. Dữ liệu 64 chương cũ, các mục đã biên tập và danh sách cờ đã chủ động xóa vẫn được giữ. Nếu Wrangler hỏi xác nhận migration, kiểm tra dòng `Resource location: local` và nhấn Y để tiếp tục trên máy. Trang chương cũ chuyển hướng về trang truyện.
 - `npm run build` kiểm tra kiểu và đóng gói dry-run. `npm test` tự chạy build và thử Worker, D1, cache, phân quyền, R2 với dữ liệu cô lập. Kiểm thử giao diện cần Chromium ở /usr/bin/chromium hoặc biến CHROMIUM_PATH trỏ đến Chrome/Chromium. Nếu thiếu, bộ kiểm thử báo bỏ qua phần trình duyệt.
+
+## Bình luận, kiểm duyệt và Tu vi
+
+1. Mở truyện, bấm **Bình luận** bên dưới biểu đồ để xem hoặc viết. Mỗi lần tải tối đa 10 bình luận. Có trả lời, che tình tiết, thích, bỏ thích, báo cáo và xóa. Chỉ tác giả và admin được xóa. Khi xóa bình luận gốc, câu trả lời còn lại vẫn đọc được.
+2. Đăng nhập bằng mã editor cấp bởi `npm run admin:local` trong terminal thứ hai. Dùng một cửa sổ ẩn danh với mã admin để kiểm tra tài khoản khác. Mỗi mã chỉ dùng một lần. Local bỏ bước xác minh Turnstile.
+3. Với tài khoản mới, đăng nhập rồi viết một bình luận để đạt 15 điểm. Mở **Tu vi** bên dưới biểu đồ để xem đột phá, tiến độ, lịch sử và Top 10. Trong thư viện, mở **Tài khoản → Tu vi của tôi** để xem theo bộ ngưỡng mặc định.
+4. Thử **Đề xuất sửa** để gửi mô tả thay thế cho một đại cảnh giới. Từ **Biên tập → Kiểm duyệt bình luận và đề xuất**, admin có thể duyệt, từ chối và xử lý báo cáo. Nếu truyện đã đổi phiên bản, cần gửi lại đề xuất mới. Admin đặt ngưỡng tại **Ngưỡng Tu vi của truyện đang chọn**.
 
 ## Thử biên tập trên máy
 
@@ -44,7 +51,7 @@ npm run admin:local
 
 1. Lệnh tạo hai mã ngẫu nhiên một lần, hết hạn sau 10 phút. Không chia sẻ mã. Mở [Biên tập](http://localhost:8787/tu-tien/admin) và nhập mã admin. Không cần tài khoản Google khi thử theo cách này.
 2. Dùng mã editor ở cửa sổ ẩn danh. Tài khoản mới cần vào **Biên tập**, điền họ tên, tuổi, giới tính và lý do rồi bấm **Gửi đơn xin quyền**. Có thể chọn **Không muốn chia sẻ** ở mục giới tính. Đăng nhập không tự gửi đơn. Tải lại trang admin, mở **Quyền biên tập** để xem hồ sơ và phê duyệt. Tải lại cửa sổ ẩn danh để kiểm tra. Người đã được duyệt vẫn giữ quyền. Chạy lại lệnh để cấp mã mới.
-3. Chọn truyện. Trong **Truyện** bạn có thể sửa thông tin chung và ảnh bìa. Trong **Cảnh giới** chọn đại cảnh giới, sửa mô tả, các tiểu cảnh giới hoặc thêm cờ. Mỗi biểu đồ có tối đa 10 cờ, mỗi cờ có tối đa 4 nhân vật.
+3. Chọn truyện. Trong **Truyện** bạn có thể sửa thông tin chung và ảnh bìa. Trong **Cảnh giới** chọn đại cảnh giới, sửa mô tả, các tiểu cảnh giới hoặc thêm cờ. Mỗi biểu đồ có tối đa 6 cờ, mỗi cờ có tối đa 4 nhân vật.
 4. Trong **Nhân vật**, bấm **+ Thêm nhân vật**, nhập tên, chọn cảnh giới trong nhóm tab phù hợp rồi bấm **Thêm nhân vật**. Có thể để trống **Thế lực** và **Mô tả** trong **Thông tin thêm**. Hai mục này thay đổi theo từng mốc và được ẩn trên hồ sơ khi để trống.
 5. Chọn một nhân vật để sửa tên, **Đổi ảnh** hoặc **Gỡ ảnh** cho mọi mốc trùng tên trong truyện. Dùng ảnh công khai JPEG, PNG hoặc WebP tối đa 12 MB và 32 megapixel mà bạn có quyền sử dụng. Trình duyệt tự thu nhỏ thành ảnh tĩnh, ưu tiên WebP, tối đa 2 MB sau khi nén. Khi chưa có ảnh hoặc ảnh lỗi, vòng tròn lấy từ cuối của tên, chẳng hạn Hàn Lập hiện **Lập**. Trên biểu đồ, bấm vòng tròn để xem hồ sơ.
 6. Bấm **Lưu và xuất bản** để ghi thay đổi. Khi chạy trên máy, dữ liệu được lưu ở D1 và R2 local. Bấm **Xem truyện** để kiểm tra. Mọi thay đổi đều thực hiện tại **Biên tập** trên thanh điều hướng đầu trang.
@@ -84,4 +91,4 @@ Giao diện dùng CSS và JavaScript thuần, phông chữ được phục vụ 
 - Hono + TypeScript, HTML bằng hono/jsx, JS/CSS thuần, Workers Static Assets. API công khai tại `/tu-tien/api/stories?q=...&after=...` và `/tu-tien/api/stories/:slug`. D1 lưu một bản tổng quan trong guides cho mỗi slug. Mảng realms có thứ tự, kèm các tầng và mốc. Một truy vấn lấy bản hướng dẫn, Cache API theo URL và phiên bản, TTL 5 phút. HTML công khai không chứa thông tin tài khoản.
 - Khi cài đặt lần đầu, sau khi tạo D1 và R2, chạy `npm run cloudflare:prepare` để kiểm tra và tạo cấu hình production. Xem [hướng dẫn](docs/cloudflare.md) trước khi chạy migration từ xa và triển khai. Dữ liệu local không tự đồng bộ lên Cloudflare.
 - Đăng nhập thật dùng Google Identity Services. Tạo OAuth Web Client với JavaScript origin https://iqviet.net. Đặt GOOGLE_CLIENT_ID là client ID công khai và dùng `wrangler secret put ADMIN_EMAIL` cho email quản trị đã xác minh. Worker xác thực chữ ký Google, audience, issuer, thời hạn, sub và email đã xác minh. Quyền admin theo email chỉ cấp cho Gmail hoặc Workspace. Phiên 8 giờ bằng cookie HttpOnly. Chỉ admin có quyền duyệt biên tập viên. Mã local chỉ nhận trên máy loopback, không dùng cho production.
-- Xem [AGENTS.md](AGENTS.md) trước khi thay đổi phạm vi. Kế hoạch Tu vi đang tạm hoãn.
+- Xem [AGENTS.md](AGENTS.md) trước khi thay đổi phạm vi. Quy tắc tính điểm và thiết kế D1 trong [Tu vi](docs/tu-vi.md).
