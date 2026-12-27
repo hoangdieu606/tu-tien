@@ -830,6 +830,7 @@ function communityTools(api) {
       for (const item of items) {
         const row = element(queue, "article", "review");
         const report = type === "report";
+        const note = item.scope === "story";
         element(row, "strong", "", (report ? "Báo cáo" : "Đề xuất sửa") + " · " + item.title);
         if (report) {
           element(row, "p", "", "Lý do · " + item.reason);
@@ -839,9 +840,11 @@ function communityTools(api) {
             row,
             "p",
             "",
-            item.stale
-              ? "Truyện đã thay đổi, không thể duyệt bản cũ."
-              : item.name + " · " + item.original,
+            note
+              ? "Góp ý cho bài viết · Chỉnh nội dung trong Biên tập rồi xác nhận."
+              : item.stale
+                ? "Truyện đã thay đổi, không thể duyệt bản cũ."
+                : item.name + " · " + item.original,
           );
           element(row, "blockquote", "", item.summary);
         }
@@ -851,13 +854,19 @@ function communityTools(api) {
           if (publish && dirty) return message("Hãy lưu bản đang biên tập trước khi duyệt.");
           if (
             (publish || decision === "remove") &&
-            !confirm(publish ? "Xuất bản mô tả này?" : "Gỡ bình luận và thu hồi điểm?")
+            !confirm(
+              note
+                ? "Duyệt góp ý và cộng 50 điểm cho người gửi? Nội dung bài do bạn chỉnh riêng."
+                : publish
+                  ? "Xuất bản mô tả này?"
+                  : "Gỡ bình luận và thu hồi điểm?",
+            )
           )
             return;
           actions.inert = true;
           try {
             await api("review", { type, id: item.id, action: decision });
-            if (publish && !dirty && publishedSlug) await load();
+            if (publish && !note && !dirty && publishedSlug) await load();
             await reviewList();
           } catch (e) {
             notice(row, e);
@@ -865,9 +874,24 @@ function communityTools(api) {
             actions.inert = false;
           }
         };
+        if (note)
+          action(actions, "Mở bài", async () => {
+            if (dirty) return notice(row, Error("Hãy lưu các thay đổi đang sửa trước."));
+            el("choose").value = item.slug;
+            if (!el("choose").value)
+              return notice(row, Error("Tải lại trang để cập nhật danh sách truyện."));
+            try {
+              await load();
+              el("choose").scrollIntoView({ block: "center" });
+            } catch (e) {
+              notice(row, e);
+            }
+          });
         if (!item.stale)
-          action(actions, report ? "Gỡ bình luận" : "Duyệt và xuất bản", () =>
-            review(report ? "remove" : "approve"),
+          action(
+            actions,
+            report ? "Gỡ bình luận" : note ? "Duyệt góp ý" : "Duyệt và xuất bản",
+            () => review(report ? "remove" : "approve"),
           );
         action(actions, report ? "Bỏ qua" : "Từ chối", () => review(report ? "dismiss" : "reject"));
       }

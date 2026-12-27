@@ -144,7 +144,7 @@ node --input-type=module -e "import {guide} from './data/pham-nhan-tu-tien.mjs';
 - **Nội dung**. Đăng nhập trên [trang Biên tập](https://iqviet.net/tu-tien/admin), thêm hoặc sửa truyện và ảnh, bấm **Lưu và xuất bản**. Worker ghi vào D1 và R2 production. Không cần Git, lệnh chuyển thư viện hay deploy. Bản local là dữ liệu độc lập.
 - **Quyền biên tập**. Đăng nhập Google không gửi đơn. Tài khoản mới phải chủ động điền và gửi đơn. Mỗi tài khoản có một đơn. Chỉ admin xem thông tin ở **Biên tập → Quyền biên tập**. Các yêu cầu cũ chưa có hồ sơ vẫn hiển thị và người đăng ký có thể bổ sung. Không chia sẻ bảng editor_applications hoặc bản sao D1 có chứa thông tin riêng.
 - **Giao diện và code**. Sau khi kéo code về, chạy `npm test` (có build), thử bằng `npm run dev` rồi chạy `npx wrangler deploy --config wrangler.production.jsonc`. Khi chỉ đổi CSS, JavaScript hoặc mẫu HTML thì không cần thay đổi D1. Nếu cập nhật các gói phụ thuộc, chạy `npm ci` trước khi kiểm thử.
-- **Nếu có migration**. Chạy `npm run db:migrate:local` trước khi thử local. Bản cộng đồng cần migration đến `0009_cultivation.sql` và [cấu hình Turnstile](#cong-dong). Nếu còn migration chưa chạy, sao lưu dữ liệu rồi áp dụng trước khi deploy Worker. Không nhập lại truyện.
+- **Nếu có migration**. Chạy `npm run db:migrate:local` trước khi thử local. Bản cộng đồng cần migration đến `0010_profiles_and_discussion.sql` và [cấu hình Turnstile](#cong-dong). Nếu còn migration chưa chạy, sao lưu dữ liệu rồi áp dụng trước khi deploy Worker. Không nhập lại truyện.
 
 ```powershell
 npx wrangler d1 migrations list DB --remote --config wrangler.production.jsonc
@@ -182,7 +182,7 @@ Nếu máy chủ chính ở APAC thì nên giữ nguyên cho độc giả Việt
 
 ### Bật trong cấu hình của website đã triển khai
 
-Mở PowerShell trong thư mục dự án trên máy đã đăng nhập Wrangler. Chạy từng lệnh, dừng nếu có lỗi. Nếu máy thiếu `wrangler.production.jsonc`, chạy `npm run cloudflare:prepare` sau khi kéo code. Nếu nâng cấp cùng bản cộng đồng, [áp dụng migration đến 0009](#cong-dong) trước khi deploy. Không cần nhập lại truyện.
+Mở PowerShell trong thư mục dự án trên máy đã đăng nhập Wrangler. Chạy từng lệnh, dừng nếu có lỗi. Nếu máy thiếu `wrangler.production.jsonc`, chạy `npm run cloudflare:prepare` sau khi kéo code. Nếu nâng cấp cùng bản cộng đồng, [áp dụng migration đến 0010](#cong-dong) trước khi deploy. Không cần nhập lại truyện.
 
 ```powershell
 git pull --ff-only origin main
@@ -209,11 +209,11 @@ Hai lệnh này chỉ chuyển website về đường dẫn Worker. Nếu muốn
 <a id="cong-dong"></a>
 ## 10. Bật bình luận, kiểm duyệt và Tu vi
 
-Website đang dùng Google, D1 và R2 giữ nguyên cấu hình đó. Đăng nhập Wrangler trên máy đã có `wrangler.production.jsonc`. Dừng nếu có lỗi ở bất kỳ bước nào. Không chia sẻ khóa hoặc nội dung tệp bí mật.
+Nếu đã chạy 0009 và cấu hình Turnstile, chỉ cần sao lưu và áp dụng 0010 theo bước 3 rồi chạy lệnh deploy ở bước 4. Giữ nguyên khóa hiện có. Đăng nhập Wrangler trên máy đã có `wrangler.production.jsonc`. Dừng nếu có lỗi ở bất kỳ bước nào. Không chia sẻ khóa hoặc nội dung tệp bí mật.
 
 1. Kéo code rồi thử local theo mục 1. Trên localhost chỉ cần mã thử hoặc Google. Kiểm tra giao diện và cách tính điểm theo [README](../README.md).
 2. Trong [Cloudflare Dashboard](https://dash.cloudflare.com/), mở **Turnstile → Add widget**. Đặt tên tùy ý, thêm hostname **iqviet.net** (không thêm giao thức, đường dẫn hoặc tên miền ảnh), chọn **Managed** và tạo widget. Lưu **Site key** và **Secret key** riêng. Xem [tài liệu tạo widget](https://developers.cloudflare.com/turnstile/get-started/widget-management/dashboard/).
-3. Ở thư mục repo, sao lưu D1 trong thư mục được Git bỏ qua, kiểm tra danh sách rồi chạy migration. Bản 0008 thêm bình luận, thích, báo cáo, đề xuất. Bản 0009 thêm Tu vi vào tài khoản và truyện hiện có. Không chạy lệnh seed trên production.
+3. Ở thư mục repo, sao lưu D1 trong thư mục được Git bỏ qua, kiểm tra danh sách rồi chạy migration. Bản 0008 thêm bình luận, thích, báo cáo, đề xuất. Bản 0009 thêm Tu vi vào tài khoản và truyện hiện có. Bản 0010 thêm hồ sơ Google, tính số bình luận hiện có và hỗ trợ góp ý toàn bài. Không chạy lệnh seed trên production.
 
 ```powershell
 New-Item -ItemType Directory -Force .wrangler/backups
@@ -230,7 +230,7 @@ npx wrangler secret put TURNSTILE_SECRET --config wrangler.production.jsonc
 npx wrangler deploy --config wrangler.production.jsonc
 ```
 
-5. Mở [thư viện](https://iqviet.net/tu-tien/), đăng nhập và thử trên một truyện. Mở biểu mẫu bình luận, đợi xác minh, gửi thử. Dùng tài khoản khác thử thích, bỏ thích và báo cáo. Trong **Biên tập**, admin xem hàng chờ và sửa ngưỡng cho truyện đang chọn. Xem **Tu vi** để kiểm tra lịch sử điểm. Tên hiển thị là danh xưng theo mã tài khoản, không dùng email đăng nhập.
+5. Mở [thư viện](https://iqviet.net/tu-tien/), đăng nhập và thử trên một truyện. Mở biểu mẫu bình luận, đợi xác minh, gửi thử. Dùng tài khoản khác thử thích, bỏ thích và báo cáo. Trong **Biên tập**, admin xem hàng chờ và sửa ngưỡng cho truyện đang chọn. Xem **Tài khoản → Tu vi** để kiểm tra lịch sử điểm. Đăng xuất rồi đăng nhập lại để lấy tên và ảnh Google cho cả bình luận cũ và bảng xếp hạng. Email không hiển thị công khai.
 6. Nếu chưa cấu hình đủ hai khóa hoặc Turnstile không xác minh được, production chặn việc gửi bình luận, trả lời, báo cáo và đề xuất. Đọc truyện, xem bình luận và thả tim truyện vẫn hoạt động. Kiểm tra hostname của widget và kiểm tra các tên khóa bằng `npx wrangler secret list --config wrangler.production.jsonc`.
 
 Sau khi nâng cấp, theo dõi Requests và CPU time của Worker, Rows read và Rows written của D1. Trang đọc không tự tải bình luận, lịch sử hay bảng xếp hạng. Thao tác ghi có thể cập nhật nhiều hàng và chỉ mục. Đếm lượt truy cập HTML riêng sẽ chưa phản ánh số lần ghi khi người dùng tương tác.

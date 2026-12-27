@@ -5,6 +5,7 @@ import { raw } from "hono/html";
 import { type Story, type Realm, type getStories } from "../db/catalog";
 const base = "/tu-tien/";
 const paths = {
+  edit: "M15 5l4 4M4 20l4-1L21 6l-4-4L4 15Z",
   chat: "M21 11a9 8 0 0 1-9 8H5l-3 2 1.5-6A9 8 0 1 1 21 11ZM8 10h8M8 13h4",
   star: "M12 2c1 7 3 9 10 10-7 1-9 3-10 10-1-7-3-9-10-10 7-1 9-3 10-10Z",
   heart: "M12 21 3.8 13C-2 7 5.6-1 12 5.8 18.4-1 26 7 20.2 13Z",
@@ -92,14 +93,10 @@ export function Layout({
                   <Icon i="search" />
                   <span>Tìm truyện</span>
                 </button>
-                <a href={base + "admin"} aria-label="Biên tập">
-                  <Icon i="controls" />
-                  <span>Biên tập</span>
-                </a>
                 {!admin && (
                   <button id="account" aria-label="Đăng nhập" aria-haspopup="dialog">
                     <Icon i="person" />
-                    <span>Đăng nhập</span>
+                    <span id="accountLabel">Đăng nhập</span>
                   </button>
                 )}
               </nav>
@@ -120,7 +117,12 @@ export function Layout({
                   </button>
                 </form>
                 <h2 id="accountTitle">Đăng nhập</h2>
-                <p id="accountInfo"></p>
+                <div id="accountIdentity">
+                  <div>
+                    <strong id="accountName"></strong>
+                    <p id="accountInfo"></p>
+                  </div>
+                </div>
                 <div id="readerGoogle"></div>
                 <form id="readerLocal" hidden>
                   <label>
@@ -129,13 +131,54 @@ export function Layout({
                   </label>
                   <button class="primary">Đăng nhập local</button>
                 </form>
-                <button hidden id="myPoints" class="primary">
-                  <Icon i="star" /> Tu vi của tôi
-                </button>
+                <div id="accountMenu" hidden>
+                  <button id="myPoints">
+                    <Icon i="star" />
+                    Tu vi
+                    <Icon i="next" />
+                  </button>
+                  <button id="suggest">
+                    <Icon i="edit" />
+                    Đề xuất sửa
+                    <Icon i="next" />
+                  </button>
+                  <a href={base + "admin"}>
+                    <Icon i="controls" />
+                    Biên tập
+                    <Icon i="next" />
+                  </a>
+                </div>
                 <button hidden id="readerLogout" class="primary">
                   Đăng xuất
                 </button>
                 <p role="alert" id="accountError"></p>
+              </dialog>
+              <dialog
+                id="compose"
+                class="community-modal"
+                aria-labelledby="composeTitle"
+                data-key={settings.turnstile}
+              >
+                <form method="dialog">
+                  <button class="close" aria-label="Đóng">
+                    <Icon i="close" />
+                  </button>
+                </form>
+                <h2 id="composeTitle">Đề xuất sửa</h2>
+                <form id="submitText">
+                  <label id="storyField">
+                    Chọn bài<select id="proposalStory" required></select>
+                  </label>
+                  <label>
+                    <span id="textLabel">Mô tả</span>
+                    <textarea id="messageText" required rows={5} maxlength={1200}></textarea>
+                  </label>
+                  <div id="challenge"></div>
+                  <p id="sendError" role="alert"></p>
+                  <button class="primary" id="submitMessage">
+                    Gửi đề xuất
+                  </button>
+                </form>
               </dialog>
               <dialog id="cultivation" aria-labelledby="cultivationTitle" class="community-modal">
                 <form method="dialog">
@@ -272,64 +315,54 @@ function Info({ r, i }: { r: Realm; i: number }) {
   );
 }
 function Discussion({ g }: { g: Story }) {
-  const settings = useContext(PublicSettings);
   return (
-    <section
-      id="community"
-      aria-label="Cộng đồng"
-      data-slug={g.slug}
-      data-revision={g.revision}
-      data-key={settings.turnstile}
-      data-local={settings.local ? "yes" : "no"}
-    >
-      <div class="community-tools">
-        <button id="toggleComments" aria-expanded="false" aria-controls="discussion">
-          <Icon i="chat" /> Bình luận
+    <section id="community" aria-label="Thông tin truyện" data-slug={g.slug}>
+      <div class="story-tabs" role="tablist" aria-label="Nội dung truyện">
+        <button role="tab" id="toggleDetails" aria-selected="true" aria-controls="realmDetails">
+          <Icon i="layers" />
+          Chi tiết cảnh giới
         </button>
-        <button id="storyPoints">
-          <Icon i="star" /> Tu vi
+        <button
+          role="tab"
+          id="toggleComments"
+          aria-selected="false"
+          tabindex={-1}
+          aria-controls="discussion"
+        >
+          <Icon i="chat" />
+          Bình luận
+          <span id="commentCount" hidden={g.commentCount <= 1}>
+            {g.commentCount > 1 ? g.commentCount : ""}
+          </span>
         </button>
-        <button id="suggest">Đề xuất sửa</button>
       </div>
-      <div id="discussion" hidden>
-        <div class="comment-head">
-          <h2>Bình luận</h2>
-          <button class="primary" id="postComment">
-            Viết bình luận
-          </button>
-        </div>
-        <div id="commentFeed"></div>
+      <div id="discussion" role="tabpanel" aria-labelledby="toggleComments" hidden>
+        <form id="commentForm">
+          <div id="replyBar" hidden>
+            <span id="replyLabel"></span>
+            <button type="button" id="cancelReply">
+              Hủy
+            </button>
+          </div>
+          <textarea
+            id="commentText"
+            aria-label="Nội dung bình luận"
+            placeholder="Viết bình luận…"
+            rows={3}
+            maxlength={1500}
+            required
+          ></textarea>
+          <div id="commentChallenge"></div>
+          <p id="commentError" role="alert"></p>
+          <div class="send-row">
+            <small id="commentAuthor"></small>
+            <button class="primary" id="postComment">
+              Gửi bình luận
+            </button>
+          </div>
+        </form>
+        <div id="commentFeed" aria-live="polite"></div>
       </div>
-      <dialog id="compose" class="community-modal" aria-labelledby="composeTitle">
-        <form method="dialog">
-          <button class="close" aria-label="Đóng">
-            <Icon i="close" />
-          </button>
-        </form>
-        <h2 id="composeTitle">Bình luận</h2>
-        <form id="submitText">
-          <label hidden id="realmField">
-            Đại cảnh giới
-            <select id="proposalRealm">
-              {g.realms.map((r, i) => (
-                <option value={i}>{r.name}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span id="textLabel">Nội dung</span>
-            <textarea id="messageText" required rows={5} maxlength={1500}></textarea>
-          </label>
-          <label id="spoilerField">
-            <input type="checkbox" id="spoiler" /> Ẩn nội dung tiết lộ tình tiết
-          </label>
-          <div id="challenge"></div>
-          <p id="sendError" role="alert"></p>
-          <button class="primary" id="submitMessage">
-            Gửi
-          </button>
-        </form>
-      </dialog>
     </section>
   );
 }
@@ -374,7 +407,12 @@ export function Overview({ g }: { g: Story }) {
         <Timeline g={g} initial={initial} />
       </section>
       <Discussion g={g} />
-      <section class="wrap content" aria-labelledby="realmTitle">
+      <section
+        id="realmDetails"
+        class="wrap content"
+        role="tabpanel"
+        aria-labelledby="toggleDetails"
+      >
         <h2 id="realmTitle">Cảnh giới trong {g.title}</h2>
         <div class="counts">
           {g.majorCount} đại cảnh giới · {g.minorCount} tiểu cảnh giới

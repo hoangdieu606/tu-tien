@@ -85,11 +85,11 @@ function projectCharacters(realms: Realm[]) {
     }
   return realms;
 }
-type GuideRow = Omit<Guide, "realms"> & { realms: string; hearts: number };
+type GuideRow = Omit<Guide, "realms"> & { realms: string; hearts: number; commentCount: number };
 export function getGuideRow(db: D1Database, slug: string) {
   return db
     .prepare(
-      "SELECT slug,title,hero,author,cover,intro,hearts,revision,realms FROM guides WHERE slug=? AND deleted_at IS NULL",
+      "SELECT slug,title,hero,author,cover,intro,hearts,revision,realms,comment_count AS commentCount FROM guides WHERE slug=? AND deleted_at IS NULL",
     )
     .bind(slug)
     .first<GuideRow>();

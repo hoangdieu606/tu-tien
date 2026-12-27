@@ -237,6 +237,19 @@ admin.get("/", (c) =>
     </Layout>,
   ),
 );
+function googleAvatar(value: unknown) {
+  if (typeof value !== "string" || value.length > 1024 || !URL.canParse(value)) return null;
+  const url = new URL(value);
+  if (
+    url.protocol !== "https:" ||
+    url.port ||
+    url.username ||
+    url.password ||
+    !/^lh[0-9]+\.googleusercontent\.com$/.test(url.hostname)
+  )
+    return null;
+  return url.href;
+}
 admin.post("/login", bodyLimit({ maxSize: 8192 }), async (c) => {
   const db = c.env.DB;
   const data = await c.req.json<{ ticket?: string; credential?: string }>().catch(() => null);
@@ -260,16 +273,21 @@ admin.post("/login", bodyLimit({ maxSize: 8192 }), async (c) => {
     const p = token?.payload;
     if (p?.email_verified === true && typeof p.email === "string" && p.sub) {
       const email = p.email.toLowerCase();
+      const name =
+        typeof p.name === "string" && !p.name.includes("@")
+          ? p.name.trim().replace(/\s+/g, " ").slice(0, 80)
+          : "";
       // Google is authoritative for Gmail or a verified Workspace domain.
       const trusted = email.endsWith("@gmail.com") || !!p.hd;
       id =
         (await db
           .prepare(
-            `INSERT INTO editors(subject,email,trusted_email,requested) VALUES(?,?,?,0)
-             ON CONFLICT(subject) DO UPDATE SET email=excluded.email,trusted_email=excluded.trusted_email
+            `INSERT INTO editors(subject,email,trusted_email,requested,display_name,avatar) VALUES(?,?,?,0,?,?)
+             ON CONFLICT(subject) DO UPDATE SET email=excluded.email,trusted_email=excluded.trusted_email,
+               display_name=excluded.display_name,avatar=excluded.avatar
              RETURNING id`,
           )
-          .bind("google:" + p.sub, email, +trusted)
+          .bind("google:" + p.sub, email, +trusted, name || null, googleAvatar(p.picture))
           .first<number>("id")) ?? undefined;
     }
   }

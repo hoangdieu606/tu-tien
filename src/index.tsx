@@ -101,14 +101,20 @@ app.on("GET", ["/tu-tien/", "/tu-tien/:slug"], async (c) => {
     if (q || after) return render();
     // A new story, a changed cover or a new next page invalidates the library.
     key.search =
-      "?library=3&items=" +
+      "?library=4&items=" +
       page.items.map((s) => s.slug + "." + s.revision + "." + s.hearts).join(",") +
       "&next=" +
       !!page.next;
   } else {
     const guide = await getGuideRow(c.env.DB, slug);
     if (!guide) return oldLink(c, slug, "/");
-    key.search = "?timeline=8&guideVersion=" + guide.revision + "&hearts=" + guide.hearts;
+    key.search =
+      "?timeline=9&guideVersion=" +
+      guide.revision +
+      "&hearts=" +
+      guide.hearts +
+      "&comments=" +
+      guide.commentCount;
     render = () => html(<Overview g={parseGuide(guide)} />);
   }
   key.searchParams.set("images", settings.media);

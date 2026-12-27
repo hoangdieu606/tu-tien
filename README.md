@@ -14,7 +14,7 @@ Sau khi áp dụng migration `0006_guide_aliases.sql`, admin có thể mở **Bi
 
 - Bấm biểu tượng trái tim trên thẻ truyện hoặc cạnh tiêu đề biểu đồ. Mỗi tài khoản Google có thể thả một tim cho mỗi truyện, bấm lại để bỏ. Thư viện sắp theo số tim giảm dần, cùng điểm thì xếp theo đường dẫn. Ba vị trí đầu có màu vàng, bạc và đồng. Tìm kiếm đánh số trong tập kết quả.
 - Admin có thể đưa truyện vào thùng rác ở cuối tab **Truyện** rồi khôi phục từ **Thùng rác**. Truyện trong thùng rác không xuất hiện trong thư viện và API công khai. Đường dẫn được giữ chỗ, ảnh và lượt tim được giữ lại.
-- Bản cộng đồng cần migration 0008 và 0009. Xem [cách bật Turnstile trên Cloudflare](docs/cloudflare.md#cong-dong). Khi chưa có Google, dùng mã do `npm run admin:local` cấp trên localhost.
+- Bản cộng đồng cần migration 0008 đến 0010. Xem [cách bật Turnstile trên Cloudflare](docs/cloudflare.md#cong-dong). Khi chưa có Google, dùng mã do `npm run admin:local` cấp trên localhost.
 
 ## Nâng cấp hoặc chạy lần đầu
 
@@ -36,10 +36,10 @@ Mở [trang chủ](http://localhost:8787/tu-tien/) hoặc [Phàm Nhân Tu Tiên]
 
 ## Bình luận, kiểm duyệt và Tu vi
 
-1. Mở truyện, bấm **Bình luận** bên dưới biểu đồ để xem hoặc viết. Mỗi lần tải tối đa 10 bình luận. Có trả lời, che tình tiết, thích, bỏ thích, báo cáo và xóa. Chỉ tác giả và admin được xóa. Khi xóa bình luận gốc, câu trả lời còn lại vẫn đọc được.
+1. Dưới biểu đồ, **Chi tiết cảnh giới** mở mặc định. Chọn **Bình luận** để viết trực tiếp. Số đếm gồm cả trả lời chưa xóa, chỉ hiện từ 2 trở lên. Mỗi lần tải tối đa 10 bình luận. Có trả lời, thích, bỏ thích, báo cáo và xóa. Chỉ tác giả và admin được xóa. Khi xóa bình luận gốc, câu trả lời còn lại vẫn đọc được.
 2. Đăng nhập bằng mã editor cấp bởi `npm run admin:local` trong terminal thứ hai. Dùng một cửa sổ ẩn danh với mã admin để kiểm tra tài khoản khác. Mỗi mã chỉ dùng một lần. Local bỏ bước xác minh Turnstile.
-3. Với tài khoản mới, đăng nhập rồi viết một bình luận để đạt 15 điểm. Mở **Tu vi** bên dưới biểu đồ để xem đột phá, tiến độ, lịch sử và Top 10. Trong thư viện, mở **Tài khoản → Tu vi của tôi** để xem theo bộ ngưỡng mặc định.
-4. Thử **Đề xuất sửa** để gửi mô tả thay thế cho một đại cảnh giới. Từ **Biên tập → Kiểm duyệt bình luận và đề xuất**, admin có thể duyệt, từ chối và xử lý báo cáo. Nếu truyện đã đổi phiên bản, cần gửi lại đề xuất mới. Admin đặt ngưỡng tại **Ngưỡng Tu vi của truyện đang chọn**.
+3. Với tài khoản mới, đăng nhập rồi viết một bình luận để đạt 15 điểm. Mở **Tài khoản → Tu vi** để xem đột phá, tiến độ, lịch sử và Top 10. Trong thư viện, mở **Tài khoản → Tu vi** để xem theo bộ ngưỡng mặc định.
+4. Mở **Tài khoản → Đề xuất sửa**, chọn bài và mô tả điều cần sửa. Trên trang truyện, bài hiện tại được chọn sẵn. Từ **Biên tập → Kiểm duyệt bình luận và đề xuất**, admin có thể duyệt, từ chối và xử lý báo cáo. Admin chọn **Mở bài**, chỉnh và lưu nội dung rồi **Duyệt góp ý** để cộng 50 điểm. Mô tả góp ý không tự thay thế nội dung. Admin đặt ngưỡng tại **Ngưỡng Tu vi của truyện đang chọn**.
 
 ## Thử biên tập trên máy
 
@@ -54,7 +54,7 @@ npm run admin:local
 3. Chọn truyện. Trong **Truyện** bạn có thể sửa thông tin chung và ảnh bìa. Trong **Cảnh giới** chọn đại cảnh giới, sửa mô tả, các tiểu cảnh giới hoặc thêm cờ. Mỗi biểu đồ có tối đa 6 cờ, mỗi cờ có tối đa 4 nhân vật.
 4. Trong **Nhân vật**, bấm **+ Thêm nhân vật**, nhập tên, chọn cảnh giới trong nhóm tab phù hợp rồi bấm **Thêm nhân vật**. Có thể để trống **Thế lực** và **Mô tả** trong **Thông tin thêm**. Hai mục này thay đổi theo từng mốc và được ẩn trên hồ sơ khi để trống.
 5. Chọn một nhân vật để sửa tên, **Đổi ảnh** hoặc **Gỡ ảnh** cho mọi mốc trùng tên trong truyện. Dùng ảnh công khai JPEG, PNG hoặc WebP tối đa 12 MB và 32 megapixel mà bạn có quyền sử dụng. Trình duyệt tự thu nhỏ thành ảnh tĩnh, ưu tiên WebP, tối đa 2 MB sau khi nén. Khi chưa có ảnh hoặc ảnh lỗi, vòng tròn lấy từ cuối của tên, chẳng hạn Hàn Lập hiện **Lập**. Trên biểu đồ, bấm vòng tròn để xem hồ sơ.
-6. Bấm **Lưu và xuất bản** để ghi thay đổi. Khi chạy trên máy, dữ liệu được lưu ở D1 và R2 local. Bấm **Xem truyện** để kiểm tra. Mọi thay đổi đều thực hiện tại **Biên tập** trên thanh điều hướng đầu trang.
+6. Bấm **Lưu và xuất bản** để ghi thay đổi. Khi chạy trên máy, dữ liệu được lưu ở D1 và R2 local. Bấm **Xem truyện** để kiểm tra. Mọi thay đổi đều thực hiện tại **Tài khoản → Biên tập**. Sau khi đăng nhập lại bằng Google, ảnh đại diện thay biểu tượng tài khoản. Tên và ảnh hiển thị cả trong bình luận cũ và bảng xếp hạng.
 7. Nếu hai người sửa cùng phiên bản, người lưu sau sẽ được báo xung đột. Sao chép phần đang chỉnh rồi tải lại truyện trước khi thử lại.
 
 ## Thêm truyện bằng dữ liệu AI

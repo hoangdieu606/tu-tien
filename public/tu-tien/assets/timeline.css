@@ -810,7 +810,7 @@
 #scroll:has(.sky:not([hidden]) .stage:nth-of-type(7)) {
   max-width: 1360px;
 }
-@container chart (width < 1380px) {
+@container chart (width < 1400px) {
   #scroll .sky {
     --lane: calc(100cqw / var(--count));
     --rise: min(14cqw, calc(clamp(112px, 32cqw, 212px) / max(1, var(--count) - 1)));
@@ -1070,8 +1070,9 @@
     min-height: 36px;
   }
 }
-@container chart (640px <= width < 1380px) {
+@container chart (640px <= width < 1400px) {
   #chart .sky {
+    max-width: clamp(580px, calc(var(--count) * 208px + 140px), 1240px);
     --rise: min(8cqw, calc(18svh / max(1, var(--count) - 1)));
     --banner: clamp(58px, 9svh, 88px);
     --ring: 30px;
@@ -1079,6 +1080,8 @@
   #chart .sky .stage .cast {
     display: flex;
     flex-flow: row wrap;
+    width: min(100%, clamp(146px, 12cqw + 32px, 180px));
+    margin-inline: auto;
     justify-content: center;
     gap: 10px 0;
     padding-bottom: 24px;

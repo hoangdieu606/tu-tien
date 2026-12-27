@@ -1,10 +1,8 @@
 #community {
   width: min(94%, 840px);
   margin: 0 auto;
-  border-bottom: 1px solid var(--edge);
 }
 .community-tools,
-.comment-head,
 .comment-actions,
 .byline,
 .point-event {
@@ -37,28 +35,18 @@
   width: 17px;
   height: 17px;
 }
-.community-tools button[aria-expanded="true"],
-#storyPoints,
 .comment-actions [aria-pressed="true"] {
   color: var(--gold);
 }
 #discussion {
   padding: 16px 0 24px;
 }
-.comment-head,
 .point-event {
   justify-content: space-between;
 }
-.comment-head {
-  margin-bottom: 14px;
-}
-.comment-head h2,
 .community-modal h2 {
   font-size: 22px;
   color: var(--gold);
-}
-.comment-head .primary {
-  font-size: 13px;
 }
 .comment {
   padding: 15px 2px 0;
@@ -148,28 +136,9 @@
   resize: vertical;
   min-height: 126px;
 }
-#spoilerField {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-}
-#spoiler {
-  width: 19px;
-  height: 19px;
-  accent-color: #50dbad;
-}
 #sendError:empty,
 #challenge:empty {
   display: none;
-}
-#myPoints {
-  margin-top: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: 100%;
 }
 #accountDialog #readerLogout {
   background: none;
@@ -294,4 +263,237 @@
 .editing .review-error {
   color: #ffb6a2;
   margin-top: 10px;
+}
+
+/* The same identity is used in the header, account menu and discussions. */
+.reader-avatar {
+  --diameter: 34px;
+  width: var(--diameter);
+  height: var(--diameter);
+  flex: none;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #247860, #103b35);
+  color: #fff4d5;
+  font: 700 calc(var(--diameter) * 0.42)/1 var(--serif);
+  box-shadow: 0 0 0 1px #ecd29777;
+}
+.reader-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#account.has-profile svg {
+  display: none;
+}
+#account.has-profile:hover .reader-avatar {
+  box-shadow: 0 0 0 2px var(--gold);
+}
+#accountIdentity,
+.reader-id {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#accountIdentity {
+  margin-top: 16px;
+}
+#accountIdentity .reader-avatar {
+  --diameter: 50px;
+}
+#accountIdentity #accountInfo {
+  margin-top: 2px;
+  color: var(--mute);
+  font-size: 13px;
+}
+#accountName {
+  color: #fff3d7;
+  font-size: 17px;
+}
+#accountMenu {
+  margin-top: 22px;
+  border: 1px solid #b5e2d023;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #050f0d66;
+}
+#accountMenu > * {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  min-height: 54px;
+  padding: 10px 14px;
+  color: #eef5ee;
+  font-size: 15px;
+  font-weight: 500;
+}
+#accountMenu > * + * {
+  border-top: 1px solid var(--edge);
+}
+#accountMenu > *:is(:hover, :focus-visible) {
+  background: #87f2cb10;
+  outline-offset: -3px;
+}
+#accountMenu svg {
+  color: #95e3c4;
+}
+#accountMenu svg:last-child {
+  margin-left: auto;
+  width: 15px;
+  color: #89ad9f;
+}
+#accountMenu #myPoints svg:first-child {
+  color: var(--gold);
+}
+#accountDialog #readerLogout {
+  border: 0;
+  margin-top: 10px;
+  color: #ffbbaa;
+}
+#accountDialog {
+  padding: 24px 22px 12px;
+}
+.point-panel h3 {
+  margin-top: 16px;
+}
+.leaders .reader-avatar {
+  --diameter: 28px;
+}
+.story-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 6px 0 0;
+  border-bottom: 1px solid var(--edge);
+}
+.story-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 54px;
+  position: relative;
+  color: #a0b7ac;
+  font-size: clamp(13px, 3.6vw, 16px);
+  font-weight: 600;
+}
+.story-tabs button[aria-selected="true"] {
+  color: var(--gold);
+  background: linear-gradient(transparent, #f3cf7110);
+}
+.story-tabs button[aria-selected="true"]:after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #d6af5e 20%,
+    #fff1bc 50%,
+    #d6af5e 80%,
+    transparent
+  );
+}
+#commentCount {
+  border-radius: 20px;
+  font-size: 12px;
+  padding: 1px 7px;
+  background: #234139;
+  color: #b0edd6;
+  font-variant-numeric: tabular-nums;
+}
+#commentForm {
+  margin: 4px 0 22px;
+  border-radius: 15px;
+  border: 1px solid #79bba446;
+  background: linear-gradient(120deg, #10271f, #091e19);
+  padding: 14px;
+}
+#commentForm:focus-within {
+  border-color: #7ce6bb99;
+}
+#commentText {
+  display: block;
+  border: 0;
+  outline: none;
+  padding: 2px 0 8px;
+  resize: vertical;
+  line-height: 1.55;
+  background: none;
+  min-height: 90px;
+}
+#commentText::placeholder {
+  color: #a6bcb3;
+}
+.send-row,
+#replyBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.send-row {
+  padding-top: 12px;
+  border-top: 1px solid var(--edge);
+}
+.send-row small {
+  font-size: 12px;
+  color: var(--mute);
+}
+#postComment {
+  min-height: 42px;
+  padding-inline: 14px;
+  font-size: 13px;
+  background: linear-gradient(105deg, #8ce4bd, #d9eab0);
+  color: #102a21;
+}
+#replyBar {
+  color: var(--gold);
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+#cancelReply {
+  min-height: 36px;
+  flex: none;
+  color: #f5c2ae;
+}
+#commentError:not(:empty) {
+  color: #ffad9a;
+  margin: 8px 0;
+}
+#commentChallenge {
+  overflow: auto;
+}
+#commentFeed .byline strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#commentFeed .empty {
+  text-align: center;
+  padding: 16px;
+}
+@media (max-width: 380px) {
+  .story-tabs button {
+    gap: 5px;
+    font-size: 12px;
+  }
+  .story-tabs svg {
+    width: 16px;
+  }
+  #commentForm {
+    padding: 11px;
+  }
+  .send-row small {
+    font-size: 11px;
+  }
 }

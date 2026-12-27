@@ -1,3 +1,4 @@
+import { portrait, initialOf } from "./avatar.js";
 import { googleButton } from "./google.js";
 import { request } from "./editor-api.js";
 const el = (id) => document.getElementById(id);
@@ -52,7 +53,7 @@ function updateRanking(button) {
   button.focus({ preventScroll: true });
 }
 // One tab can reuse the library's visible heart states on a story page.
-// Store neither account details nor credentials. A new login has a different hint.
+// Reuse the public icon, never the email, full name, permissions or credentials.
 const storageKey = "tu-tien:hearts";
 const stories = buttons.map((b) => b.dataset.slug);
 const hint = () => document.cookie.match(/(?:^|; *)tt_signed_in=([^;]+)/)?.[1] || "";
@@ -99,9 +100,14 @@ function recordVote(slug, liked) {
   if (liked) view.liked.push(slug);
   remember(view);
 }
-function display(signedIn, liked) {
-  account.querySelector("span").textContent = signedIn ? "Tài khoản" : "Đăng nhập";
-  account.setAttribute("aria-label", account.textContent);
+function display(signedIn, liked, identity = {}) {
+  const title = signedIn ? "Tài khoản" : "Đăng nhập";
+  el("accountLabel").textContent = title;
+  account.setAttribute("aria-label", title);
+  account.classList.toggle("has-profile", signedIn);
+  account.querySelector(".reader-avatar")?.remove();
+  if (signedIn) account.prepend(portrait(identity));
+  document.dispatchEvent(new CustomEvent("reader-state", { detail: { signedIn } }));
   for (const b of buttons) {
     label(b, liked.includes(b.dataset.slug));
     b.disabled = false;
@@ -120,8 +126,19 @@ function refresh() {
     marker = start;
     restored = false;
     profile = data;
-    display(!!data.email, data.liked);
-    remember(data.email ? { marker, until: Date.now() + 60000, stories, liked: data.liked } : null);
+    display(!!data.email, data.liked, data);
+    remember(
+      data.email
+        ? {
+            marker,
+            until: Date.now() + 60000,
+            stories,
+            liked: data.liked,
+            avatar: data.avatar,
+            initial: initialOf(data.name),
+          }
+        : null,
+    );
   })().finally(() => {
     loading = null;
   });
@@ -132,6 +149,8 @@ function sync() {
   profile = undefined;
   restored = false;
   el("accountInfo").textContent = "";
+  el("accountName").textContent = "";
+  el("accountIdentity").querySelector(".reader-avatar")?.remove();
   if (!marker) {
     remember(null);
     display(false, []);
@@ -141,7 +160,7 @@ function sync() {
   const view = snapshot();
   if (view) {
     restored = true;
-    return display(true, view.liked);
+    return display(true, view.liked, view);
   }
   refresh().catch((e) => {
     display(false, []);
@@ -172,9 +191,12 @@ function showAccount(wanted) {
   el("accountInfo").textContent =
     profile.email ||
     (profile.client
-      ? "Mỗi tài khoản có thể thả một tim cho mỗi truyện."
+      ? "Tên và ảnh Google sẽ hiển thị trong bình luận và bảng xếp hạng."
       : "Chưa cấu hình đăng nhập Google.");
-  el("myPoints").hidden = !signedIn;
+  el("accountName").textContent = signedIn ? profile.name : "";
+  el("accountIdentity").querySelector(".reader-avatar")?.remove();
+  if (signedIn) el("accountIdentity").prepend(portrait(profile));
+  el("accountMenu").hidden = !signedIn;
   el("readerLogout").hidden = !signedIn;
   el("readerLocal").hidden = signedIn || !profile.local;
   el("readerGoogle").hidden = signedIn;

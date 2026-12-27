@@ -1,3 +1,4 @@
+import { portrait } from "./avatar.js";
 import { community } from "./community-api.js";
 const el = (id) => document.getElementById(id);
 const section = el("community");
@@ -75,7 +76,9 @@ async function showProfile() {
     box.replaceChildren();
     if (summary.breakthrough) node(box, "div", "✦ Đột phá · " + summary.name, "breakthrough");
     const panel = node(box, "div", "", "point-panel");
-    node(panel, "small", summary.author);
+    const who = node(panel, "div", "", "reader-id");
+    who.append(portrait(summary));
+    node(who, "small", summary.author);
     node(panel, "h3", summary.name);
     node(panel, "strong", summary.total + " điểm Tu vi");
     const progress = node(panel, "progress", "");
@@ -107,7 +110,9 @@ async function showProfile() {
         leaders.replaceChildren();
         items.forEach((reader, i) => {
           const row = node(leaders, "div", "", "point-event");
-          const name = node(row, "div", i + 1 + ". " + reader.name);
+          const who = node(row, "div", "", "reader-id");
+          who.append(portrait(reader));
+          const name = node(who, "div", i + 1 + ". " + reader.name);
           node(name, "small", reader.realm);
           node(row, "strong", reader.total + " điểm");
         });
@@ -126,17 +131,188 @@ document.addEventListener("account-change", () => {
   card.close();
   el("pointsBody").replaceChildren();
 });
+// Only text submissions need Turnstile. Each form owns its one-use token.
+let turnstileReady;
+function challenge(host, submit, error) {
+  let instance,
+    token = "",
+    generation = 0,
+    started = false;
+  function clear() {
+    generation++;
+    if (instance !== undefined) window.turnstile.remove(instance);
+    instance = undefined;
+    started = false;
+    token = "";
+    submit.disabled = false;
+  }
+  async function start() {
+    if (started || el("accountDialog").dataset.local === "yes") return;
+    const run = ++generation;
+    started = true;
+    submit.disabled = true;
+    const sitekey = el("compose").dataset.key;
+    try {
+      if (!sitekey) throw Error("Quản trị viên cần cấu hình Turnstile để nhận nội dung.");
+      if (!turnstileReady)
+        turnstileReady = new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+          script.onload = resolve;
+          script.onerror = () =>
+            reject(Error("Không tải được Turnstile. Hãy kiểm tra kết nối rồi tải lại trang."));
+          document.head.append(script);
+        });
+      await turnstileReady;
+      if (run !== generation) return;
+      instance = window.turnstile.render(host, {
+        sitekey,
+        action: "community",
+        theme: "dark",
+        size: "flexible",
+        callback: (value) => {
+          if (run === generation) {
+            token = value;
+            submit.disabled = false;
+            error.textContent = "";
+          }
+        },
+        "expired-callback": () => {
+          if (run === generation) {
+            token = "";
+            submit.disabled = true;
+            window.turnstile.reset(instance);
+          }
+        },
+        "error-callback": () => {
+          if (run === generation) {
+            error.textContent = "Không thể xác minh. Vui lòng thử lại.";
+            submit.disabled = true;
+          }
+        },
+      });
+    } catch (e) {
+      if (run === generation) error.textContent = e.message;
+    }
+  }
+  return {
+    get token() {
+      return token;
+    },
+    start,
+    clear,
+  };
+}
+
+const composer = el("compose"),
+  story = el("proposalStory"),
+  field = el("messageText"),
+  submit = el("submitMessage"),
+  problem = el("sendError");
+const gate = challenge(el("challenge"), submit, problem);
+let draft;
+composer.addEventListener("close", () => {
+  draft = null;
+  gate.clear();
+});
+document.addEventListener("account-change", () => composer.close());
+async function compose(kind, id) {
+  if (!signedIn()) return;
+  el("accountDialog").close();
+  const suggestion = kind === "suggestion";
+  const current = (draft = { kind, id, key: crypto.randomUUID() });
+  el("submitText").reset();
+  problem.textContent = "";
+  el("composeTitle").textContent = suggestion ? "Đề xuất sửa" : "Báo cáo bình luận";
+  el("storyField").hidden = !suggestion;
+  story.disabled = !suggestion;
+  field.maxLength = suggestion ? 1200 : 400;
+  el("textLabel").textContent = suggestion ? "Mô tả" : "Lý do báo cáo";
+  field.placeholder = suggestion
+    ? "Nêu nội dung cần sửa và thông tin đúng theo bạn…"
+    : "Vì sao bạn muốn báo cáo bình luận này?";
+  submit.textContent = suggestion ? "Gửi đề xuất" : "Gửi báo cáo";
+  submit.disabled = true;
+  story.replaceChildren(new Option("Đang tải…", ""));
+  composer.showModal();
+  if (suggestion) {
+    try {
+      const options = [new Option("Chọn truyện…", "")];
+      let after = "";
+      do {
+        const res = await fetch("/tu-tien/api/stories?after=" + encodeURIComponent(after));
+        if (!res.ok) throw Error("Không tải được danh sách truyện.");
+        const data = await res.json();
+        if (current !== draft) return;
+        for (const book of data.items) options.push(new Option(book.title, book.slug));
+        after = data.next;
+      } while (after);
+      story.replaceChildren(...options);
+      story.value = slug;
+      if (options.length === 1) throw Error("Thư viện chưa có truyện.");
+    } catch (e) {
+      if (current === draft) problem.textContent = e.message;
+      return;
+    }
+  }
+  if (current !== draft) return;
+  submit.disabled = false;
+  gate.start();
+  (suggestion && !slug ? story : field).focus();
+}
+el("suggest").onclick = () => compose("suggestion");
+el("submitText").onsubmit = async (e) => {
+  e.preventDefault();
+  if (submit.disabled || !draft) return;
+  const current = draft;
+  submit.disabled = true;
+  try {
+    const suggestion = current.kind === "suggestion";
+    const request = {
+      body: field.value,
+      key: current.key,
+      token: gate.token,
+      slug: suggestion ? story.value : slug,
+    };
+    if (suggestion) request.scope = "story";
+    else request.id = current.id;
+    await community("submit/" + current.kind, request);
+    if (draft !== current) return;
+    composer.close();
+    notify(suggestion ? "Đề xuất đang chờ duyệt." : "Đã gửi báo cáo.");
+  } catch (err) {
+    if (draft !== current) return;
+    problem.textContent = err.message;
+    gate.clear();
+    gate.start();
+  }
+};
+
 if (section) {
   const feed = el("commentFeed"),
     panel = el("discussion"),
-    composer = el("compose");
-  el("storyPoints").onclick = showProfile;
+    form = el("commentForm"),
+    input = el("commentText"),
+    send = el("postComment"),
+    error = el("commentError");
+  const check = challenge(el("commentChallenge"), send, error);
+  let parent = null,
+    commentKey = crypto.randomUUID();
+  function reply(item) {
+    parent = item?.id || null;
+    el("replyBar").hidden = !parent;
+    el("replyLabel").textContent = parent ? "Trả lời " + item.name : "";
+    if (item) form.scrollIntoView({ block: "center" });
+    input.focus();
+  }
+  el("cancelReply").onclick = () => reply(null);
   let feedVersion = 0;
   function renderComment(box, item, parent) {
     const row = node(box, "article", "", "comment");
     const head = node(row, "div", "", "byline");
     if (item.removed) node(head, "small", "Bình luận đã được xóa");
     else {
+      head.append(portrait(item));
       node(head, "strong", item.name);
       node(head, "span", item.realm, "badge");
       node(head, "small", date(item.created));
@@ -165,7 +341,7 @@ if (section) {
         });
         like.setAttribute("aria-pressed", String(!!item.likeId));
       } else node(tools, "span", item.likes + " lượt thích");
-      if (!parent) button(tools, "Trả lời", () => compose("comment", item.id));
+      if (!parent) button(tools, "Trả lời", () => reply(item));
       if (!item.mine) button(tools, "Báo cáo", () => compose("report", item.id));
       if (item.canDelete)
         button(
@@ -187,11 +363,15 @@ if (section) {
       });
     }
   }
-  async function list(target, parent = 0, before) {
+  async function list(target, parent = 0, before, version = feedVersion) {
     const query = new URLSearchParams();
     if (parent) query.set("parent", parent);
     if (before) query.set("before", before);
     const result = await community("comments/" + slug + "?" + query);
+    if (version !== feedVersion) return;
+    const count = el("commentCount");
+    count.hidden = result.count <= 1;
+    count.textContent = result.count > 1 ? result.count : "";
     for (const item of result.items) renderComment(target, item, parent);
     if (!result.items.length)
       node(
@@ -219,131 +399,83 @@ if (section) {
       if (version === feedVersion) feed.textContent = e.message;
     }
   }
-  el("toggleComments").onclick = () => {
-    panel.hidden = !panel.hidden;
-    el("toggleComments").setAttribute("aria-expanded", String(!panel.hidden));
-    if (!panel.hidden) reload();
-  };
+  const tabs = [el("toggleDetails"), el("toggleComments")];
+  function selectTab(index) {
+    for (const [i, tab] of tabs.entries()) {
+      tab.tabIndex = i === index ? 0 : -1;
+      tab.setAttribute("aria-selected", String(i === index));
+      el(tab.getAttribute("aria-controls")).hidden = i !== index;
+    }
+    if (index === 1) reload();
+    else check.clear();
+  }
+  tabs.forEach((tab, i) => {
+    tab.onclick = () => {
+      if (tab.tabIndex !== 0) selectTab(i);
+    };
+    tab.onkeydown = (e) => {
+      const next = { ArrowRight: 1 - i, ArrowLeft: 1 - i, Home: 0, End: 1 }[e.key];
+      if (next === undefined) return;
+      e.preventDefault();
+      selectTab(next);
+      tabs[next].focus();
+    };
+  });
+  function updateReader(isSigned) {
+    send.textContent = isSigned ? "Gửi bình luận" : "Đăng nhập để gửi";
+    el("commentAuthor").textContent = isSigned ? "Tên và ảnh Google sẽ hiển thị công khai." : "";
+  }
+  updateReader(el("account").classList.contains("has-profile"));
+  document.addEventListener("reader-state", (e) => updateReader(e.detail.signedIn));
   document.addEventListener("account-change", () => {
-    composer.close();
+    check.clear();
+    error.textContent = "";
     if (!panel.hidden) reload();
     else feed.replaceChildren();
+    if (!el("account").classList.contains("has-profile")) {
+      form.reset();
+      parent = null;
+      el("replyBar").hidden = true;
+    } else if (input.value) check.start();
   });
-  let kind, target, key, widget, token, turnstileReady;
-  composer.addEventListener("close", () => {
-    if (widget !== undefined) window.turnstile.remove(widget);
-    widget = undefined;
-  });
-  const field = el("messageText"),
-    submit = el("submitMessage"),
-    realm = el("proposalRealm");
-  realm.onchange = () =>
-    (field.value =
-      document.querySelectorAll("#details .detail p")[realm.selectedIndex].textContent);
-  async function verify() {
-    token = "";
-    if (section.dataset.local === "yes") return;
-    submit.disabled = true;
-    if (!section.dataset.key) throw Error("Quản trị viên cần cấu hình Turnstile để nhận nội dung.");
-    if (!turnstileReady)
-      turnstileReady = new Promise((resolve, reject) => {
-        const script = document.createElement("script");
-        script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-        script.onload = resolve;
-        script.onerror = () =>
-          reject(Error("Không tải được Turnstile. Kiểm tra kết nối rồi tải lại trang."));
-        document.head.append(script);
-      });
-    await turnstileReady;
-    if (!composer.open) return;
-    if (widget !== undefined) window.turnstile.remove(widget);
-    widget = window.turnstile.render(el("challenge"), {
-      sitekey: section.dataset.key,
-      action: "community",
-      theme: "dark",
-      size: "flexible",
-      callback: (value) => {
-        token = value;
-        submit.disabled = false;
-      },
-      "expired-callback": () => {
-        token = "";
-        submit.disabled = true;
-        window.turnstile.reset(widget);
-      },
-      "error-callback": () => {
-        el("sendError").textContent = "Không xác minh được. Hãy đóng và thử lại.";
-        submit.disabled = true;
-      },
-    });
-  }
-  function compose(type, id = null) {
-    if (!signedIn()) return;
-    kind = type;
-    target = id;
-    key = crypto.randomUUID();
-    el("submitText").reset();
-    el("sendError").textContent = "";
-    el("composeTitle").textContent =
-      kind === "report"
-        ? "Báo cáo bình luận"
-        : kind === "suggestion"
-          ? "Đề xuất sửa"
-          : id
-            ? "Trả lời"
-            : "Viết bình luận";
-    el("spoilerField").hidden = kind !== "comment";
-    el("realmField").hidden = kind !== "suggestion";
-    el("textLabel").textContent =
-      kind === "report"
-        ? "Lý do báo cáo"
-        : kind === "suggestion"
-          ? "Mô tả mới, chờ quản trị viên duyệt"
-          : "Nội dung";
-    field.maxLength = kind === "report" ? 400 : kind === "suggestion" ? 1200 : 1500;
-    if (kind === "suggestion") {
-      realm.selectedIndex = Number(document.querySelector(".sky:not([hidden])").dataset.index);
-      realm.onchange();
-    }
-    submit.disabled = false;
-    composer.showModal();
-    field.focus();
-    verify().catch((e) => (el("sendError").textContent = e.message));
-  }
-  el("postComment").onclick = () => compose("comment");
-  el("suggest").onclick = () => compose("suggestion");
-  el("submitText").onsubmit = async (e) => {
+  input.onfocus = () => {
+    if (el("account").classList.contains("has-profile")) check.start();
+  };
+  send.onclick = (e) => {
+    if (!signedIn()) e.preventDefault();
+  };
+  form.onsubmit = async (e) => {
     e.preventDefault();
-    if (submit.disabled) return;
-    submit.disabled = true;
+    if (send.disabled || !signedIn()) return;
+    await check.start();
+    if (send.disabled) return;
+    if (!input.value.trim()) {
+      error.textContent = "Hãy nhập nội dung bình luận.";
+      return;
+    }
+    send.disabled = true;
+    input.readOnly = true;
+    error.textContent = "";
     try {
-      const operation = key;
-      const request = { key, slug, body: field.value, token };
-      if (kind === "comment")
-        Object.assign(request, { parent: target, spoiler: el("spoiler").checked });
-      if (kind === "report") request.id = target;
-      if (kind === "suggestion")
-        Object.assign(request, {
-          revision: Number(section.dataset.revision),
-          position: realm.selectedIndex,
-        });
-      await community("submit/" + kind, request);
-      if (operation !== key) return;
-      composer.close();
-      notify(
-        kind === "comment"
-          ? target
-            ? "Đã gửi trả lời."
-            : "Đã đăng bình luận."
-          : kind === "report"
-            ? "Đã gửi báo cáo."
-            : "Đề xuất đang chờ duyệt.",
-      );
-      if (kind === "comment") await reload();
-    } catch (err) {
-      el("sendError").textContent = err.message;
-      if (widget !== undefined) window.turnstile.reset(widget);
-      else submit.disabled = false;
+      const replyTo = parent;
+      await community("submit/comment", {
+        slug,
+        body: input.value,
+        parent: replyTo,
+        key: commentKey,
+        token: check.token,
+      });
+      commentKey = crypto.randomUUID();
+      input.value = "";
+      parent = null;
+      el("replyBar").hidden = true;
+      notify(replyTo ? "Đã gửi trả lời." : "Đã đăng bình luận.");
+      await reload();
+    } catch (e) {
+      error.textContent = e.message;
+    } finally {
+      input.readOnly = false;
+      check.clear();
     }
   };
 }

@@ -26,18 +26,25 @@ export function validThresholds(values: unknown, count: number): values is numbe
 export async function ladder(db: D1Database, slug: string) {
   let names = defaults,
     thresholds: number[] | null = null,
-    revision = 0;
+    revision = 0,
+    commentCount = 0;
   if (slug) {
     const row = await db
       .prepare(
-        `SELECT revision,thresholds,(SELECT json_group_array(value->>'name') FROM json_each(realms)) AS names
+        `SELECT revision,thresholds,comment_count AS commentCount,(SELECT json_group_array(value->>'name') FROM json_each(realms)) AS names
  FROM guides WHERE slug=? AND deleted_at IS NULL`,
       )
       .bind(slug)
-      .first<{ revision: number; thresholds: string | null; names: string }>();
+      .first<{
+        revision: number;
+        commentCount: number;
+        thresholds: string | null;
+        names: string;
+      }>();
     if (!row) return null;
     names = JSON.parse(row.names);
     revision = row.revision;
+    commentCount = row.commentCount;
     if (row.thresholds) thresholds = JSON.parse(row.thresholds);
   }
   names = ["Phàm Nhân", ...names];
@@ -45,7 +52,7 @@ export async function ladder(db: D1Database, slug: string) {
     thresholds = [0, 15, 50, 120, 250, 500, 950, 1700, 2900, 4800].slice(0, names.length);
     while (thresholds.length < names.length) thresholds.push(Math.ceil(thresholds.at(-1)! * 1.5));
   }
-  return { names, thresholds, revision };
+  return { names, thresholds, revision, commentCount };
 }
 export type Ladder = NonNullable<Awaited<ReturnType<typeof ladder>>>;
 export function rank(levels: Ladder, total: number) {
@@ -81,7 +88,6 @@ export async function profile(db: D1Database, id: number, levels: Ladder, before
   };
   const current = rank(levels, total);
   return {
-    author: "Đạo hữu #" + id,
     total,
     ...current,
     breakthrough: first && from !== null && current.floor > from,

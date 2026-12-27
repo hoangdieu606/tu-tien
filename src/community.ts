@@ -49,7 +49,7 @@ community.get("/comments/:slug", async (c) => {
     .prepare(
       `SELECT c.id,c.author,c.created,c.spoiler,c.likes,c.deleted_at IS NOT NULL AS removed,
  CASE WHEN c.deleted_at IS NULL THEN c.body ELSE '' END AS body,
- e.total_points,
+ e.total_points,e.display_name,e.avatar,
  (SELECT count(*) FROM comments r WHERE r.parent=c.id AND r.deleted_at IS NULL) AS replies,
  (SELECT id FROM comment_likes WHERE comment_id=c.id AND actor=? AND removed_at IS NULL) AS likeId
  FROM comments c JOIN editors e ON c.author=e.id
@@ -58,31 +58,44 @@ community.get("/comments/:slug", async (c) => {
  ORDER BY c.id DESC LIMIT 11`,
     )
     .bind(uid, slug, parent || null, before)
-    .all<{ id: number; author: number; total_points: number; removed: number; replies: number }>();
-  const items = list.results.slice(0, 10).map(({ author, total_points, ...item }) =>
+    .all<{
+      id: number;
+      author: number;
+      display_name: string | null;
+      avatar: string | null;
+      total_points: number;
+      removed: number;
+      replies: number;
+    }>();
+  const items = list.results.slice(0, 10).map(({ author, display_name, total_points, ...item }) =>
     item.removed
       ? { id: item.id, removed: true, replies: item.replies }
       : {
           ...item,
-          name: "Đạo hữu #" + author,
+          name: display_name || "Đạo hữu #" + author,
           realm: rank(levels, total_points).name,
           mine: uid === author,
           canDelete: uid === author || c.get("admin"),
         },
   );
-  return c.json({ items, next: list.results.length > 10 ? items[9].id : null });
+  return c.json({
+    items,
+    count: levels.commentCount,
+    next: list.results.length > 10 ? items[9].id : null,
+  });
 });
 
 // Load only when a signed-in reader expands the board. Keep account details private.
 community.get("/leaders", async (c) => {
   if (!c.get("viewer")) return c.json({ error: "Hãy đăng nhập để xem bảng xếp hạng." }, 401);
   const top = await c.env.DB.prepare(
-    "SELECT id,total_points FROM editors WHERE total_points>0 ORDER BY total_points DESC,id LIMIT 10",
-  ).all<{ id: number; total_points: number }>();
+    "SELECT id,total_points,display_name,avatar FROM editors WHERE total_points>0 ORDER BY total_points DESC,id LIMIT 10",
+  ).all<{ id: number; display_name: string | null; avatar: string | null; total_points: number }>();
   const levels = await ladder(c.env.DB, "");
   return c.json({
-    items: top.results.map(({ id, total_points }) => ({
-      name: "Đạo hữu #" + id,
+    items: top.results.map(({ id, total_points, display_name, avatar }) => ({
+      name: display_name || "Đạo hữu #" + id,
+      avatar,
       realm: rank(levels!, total_points).name,
       total: total_points,
     })),
@@ -96,7 +109,12 @@ community.post("/profile", async (c) => {
     return c.json({ error: "Yêu cầu không hợp lệ." }, 400);
   const levels = await ladder(c.env.DB, data.slug);
   if (!levels) return c.json({ error: closed }, 404);
-  return c.json(await profile(c.env.DB, c.get("viewer")!.id, levels, before));
+  const viewer = c.get("viewer")!;
+  return c.json({
+    ...(await profile(c.env.DB, viewer.id, levels, before)),
+    author: viewer.display_name || "Đạo hữu #" + viewer.id,
+    avatar: viewer.avatar,
+  });
 });
 
 // Challenge only when submitting text. Reading and voting do not load Turnstile.
@@ -128,7 +146,7 @@ community.post("/submit/:kind", async (c) => {
   let write: D1PreparedStatement;
   if (
     kind === "comment" &&
-    typeof d.spoiler === "boolean" &&
+    (d.spoiler === undefined || typeof d.spoiler === "boolean") &&
     (d.parent == null || positive(d.parent))
   ) {
     write = db
@@ -143,7 +161,7 @@ community.post("/submit/:kind", async (c) => {
         uid,
         d.parent ?? null,
         body,
-        +d.spoiler,
+        d.spoiler ? 1 : 0,
         d.key,
         slug,
         d.parent ?? null,
@@ -161,6 +179,16 @@ community.post("/submit/:kind", async (c) => {
  ON CONFLICT(comment_id,author) DO NOTHING RETURNING id`,
       )
       .bind(uid, body, d.id, slug, uid, uid);
+  } else if (kind === "suggestion" && d.scope === "story") {
+    // Position is required by the old schema, but is never read for a story note.
+    write = db
+      .prepare(
+        `INSERT INTO suggestions(slug,author,revision,scope,position,summary,request_key)
+      SELECT slug,?,revision,'story',0,?,? FROM guides WHERE slug=? AND deleted_at IS NULL
+      AND (SELECT count(*) FROM suggestions WHERE author=? AND created>unixepoch()-60)<3
+      ON CONFLICT(author,request_key) DO NOTHING RETURNING id`,
+      )
+      .bind(uid, body, d.key, slug, uid);
   } else if (
     kind === "suggestion" &&
     typeof d.position === "number" &&
@@ -258,9 +286,9 @@ community.get("/queue", async (c) => {
   const [reports, suggestions] = await db.batch([
     db.prepare(`SELECT r.id,r.reason,c.body,g.title FROM reports r JOIN comments c ON c.id=r.comment_id JOIN guides g ON g.slug=c.slug
  WHERE r.status='pending' AND g.deleted_at IS NULL ORDER BY r.id LIMIT 20`),
-    db.prepare(`SELECT s.id,s.summary,g.title,g.revision<>s.revision AS stale,
- json_extract(g.realms,'$['||s.position||'].name') AS name,
- json_extract(g.realms,'$['||s.position||'].summary') AS original
+    db.prepare(`SELECT s.id,s.summary,s.scope,g.slug,g.title,s.scope='realm' AND g.revision<>s.revision AS stale,
+ CASE WHEN s.scope='realm' THEN json_extract(g.realms,'$['||s.position||'].name') END AS name,
+ CASE WHEN s.scope='realm' THEN json_extract(g.realms,'$['||s.position||'].summary') END AS original
  FROM suggestions s JOIN guides g ON s.slug=g.slug WHERE s.status='pending' AND g.deleted_at IS NULL ORDER BY s.id LIMIT 20`),
   ]);
   return c.json({ reports: reports.results, suggestions: suggestions.results });
@@ -291,7 +319,7 @@ community.post("/review", async (c) => {
     write = db
       .prepare(
         `UPDATE suggestions SET reviewer=?,reviewed_at=unixepoch(),status=? WHERE id=? AND status='pending'
- AND (?=0 OR (author<>? AND EXISTS(SELECT 1 FROM guides g WHERE g.slug=suggestions.slug AND g.deleted_at IS NULL AND g.revision=suggestions.revision)))`,
+ AND (?=0 OR (author<>? AND EXISTS(SELECT 1 FROM guides g WHERE g.slug=suggestions.slug AND g.deleted_at IS NULL AND (suggestions.scope='story' OR g.revision=suggestions.revision))))`,
       )
       .bind(uid, accept ? "approved" : "rejected", d.id, +accept, uid);
   } else return c.json({ error: "Yêu cầu không hợp lệ." }, 400);

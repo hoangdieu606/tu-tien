@@ -11,6 +11,8 @@ export type Account = {
   trusted_email: number;
   liked?: string;
   needs_login: number;
+  display_name: string | null;
+  avatar: string | null;
 };
 export const cookie = "tt_account";
 export const path = "/tu-tien";
@@ -30,7 +32,7 @@ export async function account<E extends { Bindings: Bindings }>(c: Context<E>, s
     WHERE account_id=e.id AND slug IN (SELECT value FROM json_each(?))) AS liked`
     : "";
   const user = await c.env.DB.prepare(
-    `SELECT e.id,e.subject,e.email,e.approved,e.requested,e.trusted_email,e.login_day IS NOT date('now','+7 hours') AS needs_login${likes} FROM editors e
+    `SELECT e.id,e.subject,e.email,e.display_name,e.avatar,e.approved,e.requested,e.trusted_email,e.login_day IS NOT date('now','+7 hours') AS needs_login${likes} FROM editors e
       JOIN editor_sessions s ON e.id=s.editor_id WHERE s.digest=? AND s.expires>unixepoch()`,
   )
     .bind(...(stories ? [JSON.stringify(stories)] : []), await digest(token))

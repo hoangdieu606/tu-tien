@@ -16,6 +16,8 @@ hearts.get("/me", async (c) => {
   const liked = JSON.parse(user?.liked || "[]");
   return c.json({
     email: user?.email || null,
+    name: user?.display_name || (user ? "Đạo hữu #" + user.id : null),
+    avatar: user?.avatar || null,
     liked,
     client: c.env.GOOGLE_CLIENT_ID || "",
     local: local(c),

@@ -378,7 +378,7 @@ test(
           assert.ok(header.height <= (await p.locator(".shelf").boundingBox()).y);
           assert.ok((await p.locator(".book").count()) >= 1);
           assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width);
-          assert.equal(await p.locator("header nav span:visible").count(), width <= 760 ? 3 : 4);
+          assert.equal(await p.locator("header nav span:visible").count(), 3);
           await p.click("#lookup");
           await p.fill("#searchBox input", "pham nhan");
           await p.click("#searchBox .primary");
@@ -478,6 +478,25 @@ test(
           await p.close();
         },
       );
+      await t.test("Các chân dung cùng cờ nằm gọn cạnh nhau trên màn hình trung bình", async () => {
+        const p = await browser.newPage({ reducedMotion: "reduce" });
+        await p.goto(base + guide.slug);
+        await p.click("#tab-0");
+        for (const width of [655, 768, 1024, 1300, 1395]) {
+          await p.setViewportSize({ width, height: 800 });
+          const faces = await p
+            .locator(".sky:visible .cast:has(.protagonist) .portrait")
+            .evaluateAll((items) => items.map((item) => item.getBoundingClientRect().toJSON()));
+          assert.equal(faces.length, 2);
+          const [left, right] = faces.sort((a, b) => a.x - b.x);
+          assert.ok(
+            left.right <= right.left && right.left - left.right <= 32,
+            JSON.stringify({ width, faces }),
+          );
+          assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width);
+        }
+        await p.close();
+      });
       await t.test("Điện thoại nhỏ thấy đủ cờ, tim trắng và không tràn khi đổi tab", async () => {
         const p = await browser.newPage({ reducedMotion: "reduce" });
         for (const [width, height] of [
@@ -528,7 +547,7 @@ test(
         await p.close();
       });
       await t.test(
-        "Bình luận trên điện thoại, spoil, đột phá, đề xuất và hàng chờ admin",
+        "Bình luận trực tiếp, ảnh tài khoản, đột phá, đề xuất và hàng chờ admin",
         async () => {
           const p = await browser.newPage({
             viewport: { width: 360, height: 780 },
@@ -542,23 +561,40 @@ test(
           }
           const slug = "thu-cong-dong";
           await seed(db, { ...guide, slug });
+          const reader = await issue("mobile-user", 0);
+          await db
+            .prepare("UPDATE editors SET display_name=?, avatar=? WHERE id=?")
+            .bind("Nguyễn Bảo An", "https://lh3.googleusercontent.com/mock", reader.id)
+            .run();
+          await p.route("https://lh3.googleusercontent.com/**", (r) =>
+            r.fulfill({ path: "public/tu-tien/assets/han-lap.webp" }),
+          );
           await p.goto(base + slug);
+          assert.ok(await p.isVisible("#realmDetails"));
+          assert.ok(await p.isHidden("#discussion"));
+          assert.equal(
+            await p.locator("#spoiler,#storyPoints,header a[href='/tu-tien/admin']").count(),
+            0,
+          );
           await p.click("#toggleComments");
+          assert.ok(await p.isVisible("#commentText"));
+          assert.ok(await p.isHidden("#realmDetails"));
+          assert.equal(await p.locator("dialog[open]").count(), 0);
           await p.click("#postComment");
-          await p.fill("#readerLocal input", (await issue("mobile-user", 0)).ticket);
+          await p.fill("#readerLocal input", reader.ticket);
           await p.click("#readerLocal button");
-          await p.locator("#readerLocal").waitFor({ state: "hidden" });
-          await p.locator('#account[aria-label="Tài khoản"]').waitFor();
+          await p.locator('#account[aria-label="Tài khoản"] img').waitFor();
+          await p.fill("#commentText", "<b>Điều bí mật</b>");
           await p.click("#postComment");
-          await p.fill("#messageText", "<b>Điều bí mật</b>");
-          await p.check("#spoiler");
-          await p.click("#submitMessage");
-          await p.locator(".reveal").waitFor();
-          assert.doesNotMatch(await p.innerText("#commentFeed"), /Điều bí mật/);
-          await p.click(".reveal");
+          await p.locator(".comment-text").waitFor();
+          assert.equal(await p.innerText(".byline strong"), "Nguyễn Bảo An");
+          await p.locator(".byline img").waitFor();
           assert.equal(await p.innerText(".comment-text"), "<b>Điều bí mật</b>");
           assert.equal(await p.locator(".comment-text b").count(), 0);
-          await p.click("#storyPoints");
+          assert.ok(await p.isHidden("#commentCount"));
+          await p.click("#account");
+          assert.equal(await p.innerText("#accountName"), "Nguyễn Bảo An");
+          await p.click("#myPoints");
           await p.locator(".breakthrough").waitFor();
           assert.equal(
             await p.locator(".breakthrough").evaluate((b) => b.getAnimations().length),
@@ -566,7 +602,22 @@ test(
           );
           assert.match(await p.innerText("#pointsBody"), /15 điểm Tu vi/);
           await p.keyboard.press("Escape");
+          await p.getByRole("button", { name: "Trả lời", exact: true }).click();
+          await p.fill("#commentText", "Thảo luận thêm");
+          await p.click("#postComment");
+          await p.locator("#commentCount").waitFor();
+          assert.equal(await p.innerText("#commentCount"), "2");
+          await p.click(".replies button");
+          await p.getByText("Thảo luận thêm").waitFor();
+          await p.click("#toggleDetails");
+          assert.ok(await p.isVisible("#realmDetails"));
+          assert.ok(await p.isHidden("#discussion"));
+          await p.click("#account");
           await p.click("#suggest");
+          await p.waitForFunction(
+            (s) => document.getElementById("proposalStory").value === s,
+            slug,
+          );
           await p.fill("#messageText", "Mô tả thử mới");
           await p.click("#submitMessage");
           await p.locator("#compose").waitFor({ state: "hidden" });
@@ -579,17 +630,26 @@ test(
           await a.click("#moderation summary");
           await a.locator("#queue blockquote").waitFor();
           a.on("dialog", (d) => d.accept());
-          await a.getByText("Duyệt và xuất bản", { exact: true }).click();
+          assert.equal(await a.innerText("#queue blockquote"), "Mô tả thử mới");
+          await a.getByText("Duyệt góp ý", { exact: true }).click();
           await a.getByText("Không có mục chờ duyệt.").waitFor();
           await a.click("#tuning summary");
           await a.locator(".thresholds input").first().waitFor();
           assert.equal(await a.locator(".thresholds input").count(), 10);
           assert.equal(await a.evaluate(() => document.documentElement.scrollWidth), 320);
           await p.reload();
-          assert.equal(await p.locator(".detail p").nth(3).innerText(), "Mô tả thử mới");
+          assert.equal(await p.locator(".detail p").nth(3).innerText(), guide.realms[3].summary);
+          assert.equal(await p.innerText("#commentCount"), "2");
+          await p.locator("#account img").waitFor();
           await p.click("#account");
           await p.click("#myPoints");
-          await p.getByText("65 điểm Tu vi").waitFor();
+          await p.getByText("70 điểm Tu vi").waitFor();
+          await p.goto(base);
+          await p.locator("#account img").waitFor();
+          await p.click("#account");
+          await p.click("#suggest");
+          await p.selectOption("#proposalStory", guide.slug);
+          assert.equal(await p.inputValue("#proposalStory"), guide.slug);
           assert.deepEqual(errors, []);
           await p.close();
           await a.close();
@@ -714,7 +774,8 @@ test(
         await p.click(".sky:visible .peak .flag");
         assert.equal(await p.innerText("#modalTitle"), "Nguyên Anh Hậu");
         await p.keyboard.press("Escape");
-        await p.click('header [aria-label="Biên tập"]');
+        await p.click("#account");
+        await p.click('#accountMenu a[href="/tu-tien/admin"]');
         await p.selectOption("#choose", "truyen-thu");
         await p.waitForFunction(
           () => document.querySelector("input[name=slug]")?.value === "truyen-thu",
@@ -1149,7 +1210,10 @@ test("Google mô phỏng xác minh token và tách người đọc khỏi danh s
     assert.equal(admin.isAdmin, true);
     assert.deepEqual(admin.people, []);
     await seed(await googleApp.getD1Database("DB"), guide);
-    const cookie = (await signin()).headers.get("set-cookie").split(";")[0];
+    const picture = "https://lh3.googleusercontent.com/photo";
+    const cookie = (await signin({ name: "Hà An", picture })).headers
+      .get("set-cookie")
+      .split(";")[0];
     const submit = (token) =>
       googleApp.dispatchFetch("https://iqviet.net/tu-tien/api/community/submit/comment", {
         method: "POST",
@@ -1166,6 +1230,25 @@ test("Google mô phỏng xác minh token và tách người đọc khỏi danh s
     assert.equal((await submit("bad")).status, 403);
     assert.equal((await submit("other")).status, 403);
     assert.equal((await submit("valid")).status, 201);
+    const identity = await (
+      await fetch(origin + "/tu-tien/api/me", { headers: { cookie } })
+    ).json();
+    assert.equal(identity.name, "Hà An");
+    assert.equal(identity.avatar, picture);
+    const comments = async () =>
+      (await (await fetch(origin + "/tu-tien/api/community/comments/" + guide.slug)).json())
+        .items[0];
+    const published = await comments();
+    assert.equal(published.name, "Hà An");
+    assert.equal(published.avatar, picture);
+    assert.doesNotMatch(JSON.stringify(published), /@example.invalid/);
+    await signin({
+      name: "admin@example.invalid",
+      picture: "https://lh3.googleusercontent.com.fake.invalid/a",
+    });
+    const updated = await comments();
+    assert.match(updated.name, /^Đạo hữu #/);
+    assert.equal(updated.avatar, null);
   } finally {
     await googleApp.dispose();
   }
@@ -1324,7 +1407,10 @@ test("Cộng đồng · phiên, phân trang, trả lời, kiểm duyệt và ho�
   assert.equal((await send(other, "Sai truyện", { parent: id, slug: "missing" })).status, 409);
   const page = await call("comments/" + guide.slug);
   assert.equal(page.headers.get("cache-control"), "private, no-store");
-  const item = (await page.json()).items[0];
+  const discussion = await page.json();
+  assert.equal(discussion.count, 2);
+  assert.match(await (await get(guide.slug)).text(), /id="commentCount">2<\/span>/);
+  const item = discussion.items[0];
   assert.equal(item.replies, 1);
   assert.equal(item.mine, false);
   assert.equal(item.spoiler, 1);
@@ -1355,7 +1441,10 @@ test("Cộng đồng · phiên, phân trang, trả lời, kiểm duyệt và ho�
   assert.equal((await resolve(owner)).status, 200);
   assert.equal((await resolve(owner)).status, 409);
   await balance(user, 10);
-  const removed = (await (await call("comments/" + guide.slug)).json()).items[0];
+  const afterRemoval = await (await call("comments/" + guide.slug)).json();
+  assert.equal(afterRemoval.count, 1);
+  assert.doesNotMatch(await (await get(guide.slug)).text(), /id="commentCount">2<\/span>/);
+  const removed = afterRemoval.items[0];
   assert.deepEqual(removed, { id, removed: true, replies: 1 });
   assert.equal(
     (await (await call("comments/" + guide.slug + "?parent=" + id)).json()).items[0].body,
