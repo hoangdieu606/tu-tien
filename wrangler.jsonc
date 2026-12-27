@@ -4,6 +4,7 @@
   "main": "src/index.tsx",
   "compatibility_date": "2026-06-01",
   "workers_dev": false,
+  "r2_buckets": [{ "binding": "IMAGES", "bucket_name": "tu-tien-images" }],
   "routes": [{ "pattern": "iqviet.net/tu-tien*", "zone_name": "iqviet.net" }],
   "assets": { "directory": "./public" },
   "d1_databases": [

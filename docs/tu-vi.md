@@ -1,5 +1,7 @@
 # Tu vi người dùng · Thiết kế D1
 
+> Bản lưu của kế hoạch ban đầu. Dự án đã chuyển sang toàn truyện. Khi bắt đầu Tu vi, thay liên kết tới chương bằng thứ tự mốc trong guides, bỏ reading_progress và quy tắc ẩn cảnh giới. Chưa triển khai tính điểm.
+
 Chưa triển khai. Giai đoạn 4 chuẩn bị chức năng thích và xóa mềm. Sau khi đăng nhập, bình luận và kiểm duyệt ổn định mới viết migration, mã tính điểm và giao diện Tu vi ở giai đoạn 5.
 
 ## Dữ liệu và chỉ mục

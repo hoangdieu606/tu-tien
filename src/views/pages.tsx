@@ -1,354 +1,345 @@
-import { raw } from "hono/html";
 import type { Child } from "hono/jsx";
-import type { Chapter, Story } from "../db/catalog";
-import type { Person } from "../services/chart";
-const root = "/tu-tien/";
-const assets = root + "assets/";
-const covers: Record<string, string> = { "pham-nhan-tu-tien": "pham-nhan-tu-tien.webp" };
-const icons = {
-  book: "M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21",
-  clock: "M3 11a9 9 0 1 1 2 7M3 4v7h6m3-4v6l3 2",
+import { raw } from "hono/html";
+import { type Story, type Realm, type getStories, mediaKey } from "../db/catalog";
+const base = "/tu-tien/";
+const paths = {
   search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6",
-  back: "M14 5l-7 7 7 7",
-  next: "M10 5l7 7-7 7",
-  down: "M6 9l6 6 6-6",
-  pen: "M3 21l4-1 13-13a2.8 2.8 0 0 0-4-4L3 16zM14 5l4 4M12 21h9",
-  close: "M6 6l12 12M6 18L18 6",
+  book: "M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21",
+  edit: "M3 21l4-1 13-13a2.8 2.8 0 0 0-4-4L3 16zM14 5l4 4M12 21h9",
+  mountain: "M1 20 10 4l6 10 2-4 5 10H1M7 10l3 2 2-3M12 20l4-6",
+  layers: "M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5",
+  user: "M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0Z",
   list: "M3 6h1m4 0h13M3 12h1m4 0h13M3 18h1m4 0h13",
-  layers: "M2 8l10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5",
-  eye: "M2 12Q12 -3 22 12Q12 27 2 12M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
-  users: "M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M2 20C2 13 16 13 16 20M17 5q6 3 0 7m1 3q4 1 4 5",
+  chart: "M2 4v16h20M5 15l5-6 4 3 7-8m-5 0h5v5",
+  next: "M9 5l7 7-7 7",
+  prev: "M15 5l-7 7 7 7",
+  close: "M6 6l12 12M6 18L18 6",
+  star: "M12 1Q12 12 23 12Q12 12 12 23Q12 12 1 12Q12 12 12 1Z",
 };
-function Icon({ i }: { i: keyof typeof icons }) {
+export function Icon({ i }: { i: keyof typeof paths }) {
   return (
     <svg
       aria-hidden="true"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      stroke-width="1.8"
+      stroke-width="1.65"
       stroke-linecap="round"
       stroke-linejoin="round"
     >
-      <path d={icons[i]} />
+      <path d={paths[i]} />
     </svg>
   );
 }
-function Layout({
+export function Layout({
   title,
-  description,
-  path = "",
-  noindex,
+  description = "",
+  slug,
   children,
+  admin = false,
 }: {
   title: string;
-  description: string;
-  path?: string;
-  noindex?: boolean;
+  description?: string;
+  slug?: string;
   children: Child;
+  admin?: boolean;
 }) {
   return (
     <>
-      {raw("<!doctype html>")}
+      {raw("<!DOCTYPE html>")}
       <html lang="vi">
         <head>
           <meta charset="utf-8" />
           <meta name="viewport" content="width=device-width,initial-scale=1" />
           <title>{title} · Tu Tiên</title>
           <meta name="description" content={description} />
-          <link rel="canonical" href={"https://iqviet.net" + root + path} />
-          {noindex && <meta name="robots" content="noindex" />}
-          <link rel="icon" href={assets + "mark.svg"} />
-          <link rel="stylesheet" href={assets + "fonts/fonts.css"} />
-          <link rel="stylesheet" href={assets + "site.css"} />
-          <script defer src={assets + "site.js"}></script>
+          {slug ? (
+            <link rel="canonical" href={"https://iqviet.net" + base + slug} />
+          ) : (
+            <meta name="robots" content="noindex" />
+          )}
+          <link rel="icon" href={base + "assets/mark.svg"} />
+          <link rel="stylesheet" href={base + "assets/fonts/fonts.css"} />
+          <link rel="stylesheet" href={base + "assets/site.css"} />
+          <script defer src={base + "assets/site.js"}></script>
+          {admin && <script defer src={base + "assets/admin.js"}></script>}
         </head>
         <body>
           <header>
             <div class="wrap bar">
-              <a href={root} class="brand">
+              <a href={base} class="brand">
                 <svg viewBox="0 0 48 42" aria-hidden="true" fill="currentColor">
                   <circle cx="31" cy="9" r="6" />
                   <path d="M1 34 20 5l6 12-3-2-3-4-4 12 4-3-8 11 8-5-2 5 13-15 15 19-13-8 3 5-6-3-7 7-7-2-14 4 8-10Z" />
                 </svg>
                 Tu Tiên
               </a>
-              <div class="links">
-                <a href={root} class={path ? "" : "active"}>
+              <nav>
+                <a href={base + "?q="}>
                   <Icon i="book" />
                   Thư viện
                 </a>
-                <button id="history">
-                  <Icon i="clock" />
-                  Lịch sử
+                <button id="lookup" aria-label="Tìm truyện">
+                  <Icon i="search" />
+                  <span>Tìm truyện</span>
                 </button>
-              </div>
+                <a href={base + "admin"} aria-label="Biên tập">
+                  <Icon i="edit" />
+                  <span>Biên tập</span>
+                </a>
+              </nav>
             </div>
           </header>
-          <main class="wrap">{children}</main>
-          <dialog id="historyBox" aria-labelledby="recent">
-            <Close />
-            <h2 id="recent">Lịch sử đọc</h2>
-            <div id="recentList"></div>
+          <main>{children}</main>
+          <dialog id="searchBox">
+            <form method="dialog">
+              <button class="close" aria-label="Đóng">
+                <Icon i="close" />
+              </button>
+            </form>
+            <h2>Tìm truyện</h2>
+            <Search q="" />
           </dialog>
         </body>
       </html>
     </>
   );
 }
-function Close() {
+function Search({ q }: { q: string }) {
   return (
-    <form method="dialog">
-      <button aria-label="Đóng">
-        <Icon i="close" />
-      </button>
+    <form role="search" action={base}>
+      <input
+        type="search"
+        name="q"
+        value={q}
+        maxlength={100}
+        placeholder="Nhập tên truyện…"
+        aria-label="Tên truyện"
+      />
+      <button class="primary">Tìm kiếm</button>
     </form>
   );
 }
-export function Home({
-  items,
-  q,
-  next,
-  filtered,
-}: {
-  items: Story[];
-  q: string;
-  next: string | null;
-  filtered: boolean;
-}) {
+function media(key: string) {
+  return base + (mediaKey.test(key) ? "media/" : "assets/") + key;
+}
+export function Library({ q, items, next }: { q: string } & Awaited<ReturnType<typeof getStories>>) {
   return (
-    <Layout
-      title="Thư viện truyện"
-      description="Tra cứu cảnh giới và nhân vật trong truyện tu tiên theo từng chương."
-      noindex={filtered || !items.length}
-    >
-      <section class="hero">
-        <div class="overline">Tàng thư các</div>
-        <h1>Tra cứu cảnh giới</h1>
-        <p>Xem nhân vật và cảnh giới theo từng chương, không lộ diễn biến về sau.</p>
-        <form role="search" action={root}>
-          <Icon i="search" />
-          <input
-            type="search"
-            name="q"
-            value={q}
-            maxlength={100}
-            aria-label="Tên truyện"
-            placeholder="Nhập tên truyện…"
-          />
-          <button class="primary">Tìm kiếm</button>
-        </form>
-      </section>
-      <div class="heading">
-        <h2>
-          <Icon i="book" />
-          {q ? "Kết quả tìm kiếm" : "Danh sách truyện"}
-        </h2>
-        {filtered && <a href={root}>Tất cả truyện</a>}
+    <Layout title="Thư viện">
+      <div class="wrap library">
+        <h1>Thư viện</h1>
+        <Search q={q} />
+        {items.map((s) => (
+          <a class="book" href={base + s.slug}>
+            <img src={media(s.cover)} alt="" />
+            <div>
+              <h2>{s.title}</h2>
+              <p>
+                {s.author} · {s.count} đại cảnh giới
+              </p>
+            </div>
+            <Icon i="next" />
+          </a>
+        ))}
+        {!items.length && (
+          <p>
+            Không tìm thấy truyện. <a href={base + "?q="}>Xem tất cả</a>
+          </p>
+        )}
+        {next && <a href={base + "?" + new URLSearchParams({ q, after: next })}>Xem thêm</a>}
       </div>
-      {!items.length && (
-        <p class="empty">Không tìm thấy truyện. Thử nhập những chữ đầu của tên truyện.</p>
-      )}
-      {items.map((s) => {
-        const start = root + s.slug + "/chuong/" + s.first;
-        return (
-          <article class="story" data-book={s.slug}>
-            <a class="cover" href={start} aria-label={"Mở " + s.title}>
-              <img alt="" src={assets + (covers[s.slug] ?? "van-hai.webp")} width="140" height="210" />
-            </a>
-            <div class="details">
-              <h3>
-                <a href={start}>{s.title}</a>
-              </h3>
-              <div class="meta">
-                <span>
-                  <Icon i="pen" />
-                  {s.author}
-                </span>
-                <span>
-                  <Icon i="list" />
-                  {s.total} chương
-                </span>
-              </div>
-              <p>{s.intro}</p>
-            </div>
-            <div class="actions">
-              <a class="primary" data-start href={start}>
-                <Icon i="book" />
-                Xem chương {s.first}
-              </a>
-              <a class="muted" data-first hidden href={start}>
-                Từ đầu
-              </a>
-            </div>
-          </article>
-        );
-      })}
-      {next && (
-        <a class="more" href={root + "?" + new URLSearchParams({ q, after: next })}>
-          Xem thêm
-        </a>
-      )}
     </Layout>
   );
 }
-function Group({
-  name,
-  people,
-  top,
-  low,
-}: {
-  name: string;
-  people: Person[];
-  top?: boolean;
-  low?: boolean;
-}) {
-  return (
-    <section
-      class={"group" + (top ? " top" : "") + (!people.length ? " blank" : "")}
-      data-low={low ? "yes" : undefined}
-      hidden={low}
-    >
-      <h3>
-        {name}
-        <small>{people.length ? people.length + " người" : "Không có nhân vật"}</small>
-      </h3>
-      {!!people.length && (
-        <div class="people">
-          {people.map((p) => (
-            <button class="person" data-summary={p.summary} data-name={p.name} data-level={name}>
-              <span class={"avatar tone" + (p.name.charCodeAt(0) % 5)}>
-                {p.name
-                  .split(" ")
-                  .map((w) => w[0]?.toUpperCase())
-                  .slice(0, 2)
-                  .join("")}
-              </span>
-              {p.name}
-              {!!p.main && <small>Nhân vật chính</small>}
-              {!!p.breakthrough && <small class="up">Vừa đột phá</small>}
-            </button>
-          ))}
-          {people.length > 4 && (
-            <button class="plus" aria-label="Xem thêm nhân vật" hidden>
-              +
-            </button>
-          )}
-        </div>
-      )}
-    </section>
+function Orb({ image }: { image: string }) {
+  return image.startsWith("orb-") ? (
+    <span class={"orb " + image} />
+  ) : (
+    <img alt="" class="orb" src={media(image)} />
   );
 }
-export function Reader({ chapter: c }: { chapter: Chapter }) {
-  const occupied = c.steps.filter((s) => s.people.length);
-  const cutoff = occupied.length > 5 ? c.steps.indexOf(occupied[4]) : c.steps.length;
-  const idx = c.nav.indexOf(c.number);
-  const prefix = c.slug + "/chuong/";
-  const url = (n: number) => root + prefix + n;
-  const label = "Chương " + c.number + " · " + c.name;
+function Info({ r, i, hero }: { r: Realm; i: number; hero: string }) {
+  return (
+    <article class="detail">
+      <div class="text">
+        <h3>
+          <span>{String(i + 1).padStart(2, "0")}</span>
+          {r.name}
+        </h3>
+        <p>{r.summary}</p>
+        {r.levels.length ? (
+          <ul>
+            {r.levels.map((l) => (
+              <li>{l}</li>
+            ))}
+          </ul>
+        ) : (
+          <small>Không chia tiểu cảnh giới</small>
+        )}
+      </div>
+      <div class="milestone">
+        <h4>
+          <Icon i="star" />
+          {hero} <span>Chương {r.chapter}</span>
+        </h4>
+        <p>{r.event}</p>
+        {r.source && (
+          <a href={r.source} target="_blank" rel="noopener noreferrer nofollow">
+            Nguồn đối chiếu ↗
+          </a>
+        )}
+      </div>
+    </article>
+  );
+}
+function Chart({ g }: { g: Story }) {
+  const n = g.majorCount;
+  const width = 116 * n;
+  // Vertical order represents the realm, horizontal spacing keeps every label legible.
+  const points = g.realms.map((_, i) => ({
+    x: 58 + 116 * i,
+    y: n === 1 ? 125 : 196 - 134 * (i / (n - 1)),
+  }));
+  const curve =
+    points.reduce((d, { x, y }, i) => {
+      const prev = points[i - 1];
+      return prev
+        ? d +
+            " C" +
+            (prev.x + 54) +
+            " " +
+            (prev.y + 4) +
+            " " +
+            (x - 48) +
+            " " +
+            (y - 8) +
+            " " +
+            x +
+            " " +
+            y
+        : "M0 " + (y + 6) + " L" + x + " " + y;
+    }, "") + " l58 -8";
+  return (
+    <div id="scroll">
+      <div class="sky" style={"min-width:" + width + "px"}>
+        <div class="caption">
+          <span>Hành trình đột phá</span>
+          <strong>{g.hero}</strong>
+          <small>Vuốt để xem các mốc →</small>
+        </div>
+        <svg
+          class="trail"
+          aria-hidden="true"
+          viewBox={"0 0 " + width + " 320"}
+          preserveAspectRatio="none"
+        >
+          <defs>
+            <linearGradient id="mist" x2="0" y2="1">
+              <stop stop-color="#ffc55e" stop-opacity=".25" />
+              <stop offset="1" stop-color="#ffc55e" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <path fill="url(#mist)" d={curve + " V320 H0Z"} />
+          <path class="glow" d={curve} />
+          <path class="thread" d={curve} />
+          {points.slice(1).map(({ x, y }) => (
+            <path fill="#fff7bf" d={"M" + (x - 58) + " " + (y + 6) + "l3 7 9 2-9 2-3 7-3-7-9-2 9-2Z"} />
+          ))}
+        </svg>
+        {g.realms.map((r, i) => (
+          <button
+            type="button"
+            class="node"
+            aria-controls="details"
+            aria-pressed={i === 0 ? "true" : "false"}
+            style={"left:" + (points[i].x / width) * 100 + "%;top:" + (points[i].y - 38) + "px"}
+          >
+            <Orb image={r.image} />
+            <b>{r.name}</b>
+            <span>Ch. {r.chapter}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+export function Overview({ g }: { g: Story }) {
   return (
     <Layout
-      title={c.title + " – " + label}
-      description={"Cảnh giới và nhân vật trong " + c.title + ", " + label}
-      path={prefix + c.number}
-      noindex={!c.count}
+      title={g.title + " – Cảnh giới và hành trình của " + g.hero}
+      description={g.intro}
+      slug={g.slug}
     >
-      <div id="reader" data-slug={c.slug} data-number={c.number} data-title={c.title}>
-        <section class="hero compact">
-          <a class="overline" href={root}>
-            <Icon i="back" />
-            Thư viện
-          </a>
-          <h1>{c.title}</h1>
-          <p>{label}</p>
-        </section>
-        <nav aria-label="Chọn chương">
-          {idx > 0 ? (
-            <a href={url(c.nav[idx - 1])}>
-              <Icon i="back" />
-              Trước
-            </a>
-          ) : (
-            <button disabled>
-              <Icon i="back" />
-              Trước
-            </button>
-          )}
-          <label>
-            <select id="chapter" aria-label="Chọn chương">
-              {c.nav.map((n) => (
-                <option value={url(n)} selected={n === c.number}>
-                  Chương {n}
-                </option>
-              ))}
-            </select>
-            <Icon i="down" />
-          </label>
-          {idx < c.nav.length - 1 ? (
-            <a href={url(c.nav[idx + 1])}>
-              Sau
-              <Icon i="next" />
-            </a>
-          ) : (
-            <button disabled>
-              Sau
-              <Icon i="next" />
-            </button>
-          )}
-        </nav>
-        <div class="heading">
+      <section class="hero">
+        <img class="scene" fetchpriority="high" alt="" src={media(g.cover)} />
+        <div class="wrap heroBody">
+          <div class="eyebrow">
+            <i />
+            {g.author}
+          </div>
+          <h1>{g.title}</h1>
+          <p>{g.intro}</p>
+          <div class="stats">
+            <div>
+              <Icon i="mountain" />
+              <strong>{g.majorCount}</strong>Đại cảnh giới
+            </div>
+            <div>
+              <Icon i="layers" />
+              <strong>{g.minorCount}</strong>Tiểu cảnh giới
+            </div>
+            <div>
+              <Icon i="user" />
+              <strong>{g.hero}</strong>Nhân vật chính
+            </div>
+          </div>
+        </div>
+      </section>
+      <div class="wrap content">
+        <div class="sectionTitle">
           <h2>
-            <Icon i="layers" />
-            Đại cảnh giới
+            <span class="diamond"></span>Hệ thống cảnh giới
           </h2>
-          <button id="reveal" aria-expanded="false">
-            <Icon i="eye" />
-            <span>Hiện tất cả</span>
+          <div class="switch">
+            <button id="graph" aria-pressed="true" aria-label="Biểu đồ">
+              <Icon i="chart" />
+              <span>Biểu đồ</span>
+            </button>
+            <button id="list" aria-pressed="false" aria-label="Danh sách">
+              <Icon i="list" />
+              <span>Danh sách</span>
+            </button>
+          </div>
+        </div>
+        <div id="chart">
+          <Chart g={g} />
+        </div>
+        <div class="pager">
+          <button id="prev" aria-label="Cảnh giới trước">
+            <Icon i="prev" />
+          </button>
+          <span id="counter" aria-live="polite"></span>
+          <button id="next" aria-label="Cảnh giới sau">
+            <Icon i="next" />
           </button>
         </div>
-        <ol id="path">
-          {c.path.map((m) => (
-            <li class={m.position === c.current ? "now" : m.name ? "done" : "future"}>
-              {m.position + 1}. <span>{m.name ?? "???"}</span>
-            </li>
+        <div id="details">
+          {g.realms.map((r, i) => (
+            <Info i={i} r={r} hero={g.hero} />
           ))}
-        </ol>
-        <div class="heading">
-          <h2>
-            <Icon i="users" />
-            Nhân vật trong chương
-          </h2>
-          <span class="badge">{c.count} người</span>
         </div>
-        {c.steps.map((step, i) => (
-          <Group top={i === 0} name={step.name} people={step.people} low={i > cutoff} />
-        ))}
-        {occupied.length > 5 && (
-          <button class="more" id="lower" aria-expanded="false">
-            Xem mốc thấp hơn
-          </button>
-        )}
-        {!!c.unknown.length && <Group name="Chưa xác định" people={c.unknown} />}
-        {!c.count && <p>Chưa có dữ liệu nhân vật.</p>}
-        <p class="note">
-          Chỉ tính nhân vật xuất hiện trong chương. Tầng tu luyện ghi theo thông tin đã biết đến đây. Võ
-          công không được quy đổi thành tu vi.
-        </p>
-        <dialog id="bio" aria-labelledby="personName">
-          <Close />
-          <h2 id="personName"></h2>
-          <strong id="level"></strong>
-          <p id="summary"></p>
-        </dialog>
+        {g.note && <aside>{g.note}</aside>}
       </div>
     </Layout>
   );
 }
 export function Missing() {
   return (
-    <Layout title="Không tìm thấy" description="Trang chưa có dữ liệu." noindex>
-      <h1>Không tìm thấy trang</h1>
-      <a href={root}>Về thư viện</a>
+    <Layout title="Không tìm thấy">
+      <div class="wrap library">
+        <h1>Không tìm thấy truyện</h1>
+        <a href={base}>Về trang chủ</a>
+      </div>
     </Layout>
   );
 }

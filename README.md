@@ -1,10 +1,10 @@
 # Tu Tiên
 
-Tra cứu cảnh giới và nhân vật theo chương. Giai đoạn 1 gồm thư viện, tìm kiếm theo đầu tên có hoặc không dấu, đọc tiếp trên thiết bị, biểu đồ và hộp thoại nhân vật. Giao diện tiếng Việt, kết xuất trên Cloudflare Workers bằng Hono và TypeScript. Không cần tài khoản Cloudflare để thử local.
+Tra cứu hệ thống cảnh giới và hành trình đột phá của nhân vật chính theo **từng bộ truyện**. Trang đầu mở ngay Phàm Nhân Tu Tiên. Thư viện cho phép tìm theo tên có hoặc không dấu và mở các bộ truyện khác.
 
-## Chạy trên máy
+## Nâng cấp hoặc chạy lần đầu
 
-Dùng Node.js 22.19 trở lên (khuyến nghị Node 24) và npm. Trong thư mục repo trên nhánh main, lần đầu chạy:
+Dùng Node.js 22.19 trở lên, khuyến nghị Node 24. Trong thư mục repo trên nhánh main:
 
 ```sh
 git pull --ff-only origin main
@@ -13,25 +13,46 @@ npm run setup:local
 npm run dev
 ```
 
-Mở [http://localhost:8787/tu-tien/](http://localhost:8787/tu-tien/). Nếu Wrangler chọn cổng khác, thay số cổng theo terminal và giữ phần `/tu-tien/`. Dừng bằng Ctrl+C. Khi không đổi dependency hoặc dữ liệu, lần sau chỉ cần `npm run dev`.
+Mở [trang chủ](http://localhost:8787/tu-tien/) hoặc [Phàm Nhân Tu Tiên](http://localhost:8787/tu-tien/pham-nhan-tu-tien). Nếu Wrangler chọn cổng khác, thay cổng theo terminal. Dừng bằng Ctrl+C. Các lần tiếp theo chỉ cần `npm run dev`.
 
-- `npm ci` cài theo lockfile và sao chép các bộ chữ phục vụ nội bộ.
-- `npm run setup:local` chạy lần lượt `npm run db:migrate:local` và `npm run db:seed:local`. D1 local lưu ở `.wrangler/state`. Nhập lại sẽ thay các bản ghi nhân vật theo chương của bộ mẫu. Không dùng lệnh này cho dữ liệu biên tập riêng.
-- `npm run build` kiểm tra kiểu và chạy Wrangler dry-run. `npm test` tự chạy build, tạo D1 tạm, kiểm tra API và cache. Bộ kiểm thử giao diện dùng Chromium ở `/usr/bin/chromium` hoặc biến `CHROMIUM_PATH` trỏ tới Chrome/Chromium. Nếu thiếu trình duyệt, phần giao diện sẽ báo bỏ qua.
+- Trên điện thoại vuốt ngang biểu đồ hoặc dùng hai nút chuyển bậc. Chạm vào một mốc để xem các tiểu cảnh giới, tóm tắt và sự kiện của Hàn Lập. Nút danh sách mở đồng thời toàn bộ thông tin.
+- `npm run setup:local` áp dụng migration vào D1 local, sau đó thêm truyện mẫu nếu chưa có. Không xóa dữ liệu 64 chương cũ. Không ghi đè chỉnh sửa trong bản đã nhập. Trang chương cũ chuyển hướng về trang truyện.
+- `npm run build` kiểm tra kiểu và đóng gói dry-run. `npm test` tự chạy build và thử Worker, D1, cache, phân quyền, R2 với dữ liệu cô lập. Kiểm thử giao diện cần Chromium ở /usr/bin/chromium hoặc biến CHROMIUM_PATH trỏ đến Chrome/Chromium. Nếu thiếu, bộ kiểm thử báo bỏ qua phần trình duyệt.
 
-## Thử nhanh
+## Thử biên tập trên máy
 
-1. Tìm “pham nhan”. Mở chương 1. Chương trước bị vô hiệu hóa và dải cảnh giới phía sau hiển thị “???”.
-2. Chọn chương 5. Nhấn “+4” trên điện thoại hoặc “+3” trên máy tính trong nhóm chưa xác định. Nhấn một nhân vật để xem ghi chú. Kiểm tra “Hiện tất cả” rồi ẩn lại.
-3. Mở chương 28 để xem dấu đột phá và chương 58 để so sánh hai tầng. Chương 64 là cuối phần đã nhập. Về thư viện và tải lại trang để thử “Đọc tiếp” và “Lịch sử”.
-4. API đọc tại `/tu-tien/api/stories?q=pham`, `/tu-tien/api/stories/pham-nhan-tu-tien/chapters/5` và `/tu-tien/api/stories/pham-nhan-tu-tien/major-realms`. API cuối chỉ lấy danh mục khi người đọc yêu cầu hiện tất cả.
+Sau khi thiết lập D1, mở terminal thứ hai tại thư mục dự án, chạy:
 
-## Phạm vi dữ liệu
+```sh
+npm run admin:local
+```
 
-Phàm Nhân Tu Tiên của Vong Ngữ, 64 chương mở đầu. [Bản tiếng Trung dùng để đối chiếu số chương](https://github.com/BreakFree003/fanrenxiuxianzhuan/tree/498ba35104d09bd423c94054a2567e9e63f134b7/data/chapters). Tiêu đề ngắn và ghi chú tiếng Việt do dự án biên soạn, không chứa nguyên văn truyện. Mỗi chương có source_ref. Thứ tự đại cảnh giới tham khảo chương 127. Phàm nhân là điểm xuất phát của biểu đồ. Bìa và phong cảnh là minh họa tạo riêng.
+1. Lệnh tạo hai mã ngẫu nhiên một lần, hết hạn sau 10 phút. Không chia sẻ mã. Mở [Biên tập](http://localhost:8787/tu-tien/admin) và nhập mã admin. Không cần tài khoản Google khi thử theo cách này.
+2. Dùng mã editor ở cửa sổ ẩn danh để kiểm tra trạng thái chờ. Admin phê duyệt hoặc thu hồi quyền tại mục Quyền biên tập. Tải lại cửa sổ ẩn danh sau khi thay đổi quyền. Server luôn kiểm tra quyền ở mỗi lần ghi. Chạy lại lệnh để cấp mã mới.
+3. Chọn truyện có sẵn hoặc “Thêm truyện mới”. Mở từng mốc để chỉnh nội dung và ảnh. Chọn ảnh JPEG, PNG hoặc WebP tối đa 2 MB. Ảnh được tải vào R2 ngay khi chọn, liên kết vào truyện khi lưu. Chỉ dùng ảnh có quyền sử dụng. Bấm “Lưu và xuất bản” rồi “Xem trang truyện”. Ở local, thao tác này chỉ ghi vào D1 local.
+4. Nếu hai người sửa cùng phiên bản, người lưu sau sẽ được báo xung đột. Sao chép phần đang chỉnh rồi tải lại truyện trước khi thử lại.
 
-Danh sách chọn lọc nhân vật có mặt trong các cảnh, có thể còn thiếu vai phụ hoặc khác cách phiên âm giữa các bản dịch. Tầng công pháp dùng làm mốc theo thông tin đã xác nhận đến chương đó. Không suy ra tu vi từ võ công. “Chưa xác định” nghĩa là chưa đủ căn cứ để xếp tầng. Dữ liệu hư cấu dùng kiểm tra biểu đồ đông người và nhiều mốc chỉ nằm trong tests/fixtures.
+## Dữ liệu Phàm Nhân Tu Tiên
 
-## Phạm vi triển khai
+Theo chính truyện của Vong Ngữ, không gồm Tiên Giới Thiên. [Mục lục bản đối chiếu](https://github.com/BreakFree003/fanrenxiuxianzhuan/blob/498ba35104d09bd423c94054a2567e9e63f134b7/data/chapters.json). Mỗi mốc có liên kết dẫn chiếu và ghi chú tiếng Việt biên soạn riêng. Số chương lấy theo **tiêu đề**, có thể khác tên tệp hoặc bản dịch. Các mốc biểu thị chương ghi nhận sự kiện, không suy đoán tuổi hay ngày cụ thể. Hình nền và biểu tượng được tạo riêng cho giao diện.
 
-Chưa triển khai lên iqviet.net. Cấu hình D1 đang dùng ID local-only. Cần cấu hình D1 thật, kiểm tra route chồng lấn và đo CPU trên Cloudflare trước khi triển khai. Không có thay đổi DNS hoặc cấu hình site gốc. Xem [AGENTS.md](AGENTS.md) và [thiết kế Tu vi](docs/tu-vi.md) cho các giai đoạn sau.
+| Mốc | Chương | Ghi chú |
+| --- | --- | --- |
+| Luyện Khí | 9 | Chương 7 đã có cảm giác khí, chương 9 xác nhận tầng một |
+| Trúc Cơ | 215 | Chương 216 kể lại quá trình |
+| Kết Đan | 386 | Đảo Tiểu Hoàn |
+| Nguyên Anh | 636 | Lạc Vân Tông |
+| Hóa Thần | 1253 | Nguyên Từ Thần Quang |
+| Luyện Hư | 1523 | Chương 1524 xác nhận kết quả |
+| Hợp Thể | 1757 | Kết thúc lần tiến giai |
+| Đại Thừa | 2186 | Vượt tâm ma |
+| Độ Kiếp | 2446 | Vượt kiếp và phi thăng |
+
+[Chương 127](https://github.com/BreakFree003/fanrenxiuxianzhuan/blob/498ba35104d09bd423c94054a2567e9e63f134b7/data/chapters/0127.json) phân chia 5 bậc hạ, 3 bậc trung và cửa ải Độ Kiếp. [Chương 216](https://github.com/BreakFree003/fanrenxiuxianzhuan/blob/498ba35104d09bd423c94054a2567e9e63f134b7/data/chapters/0216.json) xác nhận Luyện Khí có 13 tầng. Quy ước giao diện tính 31 tiểu cảnh giới gồm 13 tầng và 3 kỳ mỗi bậc từ Trúc Cơ tới Hợp Thể. Đỉnh phong không tính riêng. Đại Thừa và Độ Kiếp không tách kỳ trong bảng này.
+
+## Kiến trúc và môi trường thật
+
+- Hono + TypeScript, HTML bằng hono/jsx, JS/CSS thuần, Workers Static Assets. API công khai tại `/tu-tien/api/stories?q=...&after=...` và `/tu-tien/api/stories/:slug`. D1 lưu một bản tổng quan trong guides cho mỗi slug. Mảng realms có thứ tự, kèm các tầng và mốc. Một truy vấn lấy bản hướng dẫn, Cache API theo URL và phiên bản, TTL 5 phút. HTML công khai không chứa thông tin tài khoản.
+- Chưa triển khai trên iqviet.net. Trước khi triển khai phải cấu hình đúng D1 (thay local-only), R2 IMAGES, chạy migration trên môi trường đích sau khi được phép, kiểm tra xung đột route và đo CPU. Dữ liệu local không tự đồng bộ lên Cloudflare.
+- Đăng nhập thật dùng Google Identity Services. Tạo OAuth Web Client với JavaScript origin https://iqviet.net. Đặt GOOGLE_CLIENT_ID là client ID công khai và dùng `wrangler secret put ADMIN_EMAIL` cho email quản trị đã xác minh. Worker xác thực chữ ký Google, audience, issuer, thời hạn, sub và email Gmail hoặc Workspace. Phiên 8 giờ bằng cookie HttpOnly. Chỉ admin có quyền duyệt biên tập viên. Mã local chỉ nhận trên máy loopback, không dùng cho production.
+- Xem [AGENTS.md](AGENTS.md) trước khi thay đổi phạm vi. Kế hoạch Tu vi đang tạm hoãn.
