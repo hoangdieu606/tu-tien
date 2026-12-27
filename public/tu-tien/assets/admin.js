@@ -24,6 +24,42 @@ el("logout").onclick = () =>
   request("logout", {})
     .then(() => location.reload())
     .catch(fail);
+function application(profile) {
+  const form = el("application");
+  const pending = () => {
+    form.hidden = true;
+    message(
+      "Đã gửi đơn xin quyền biên tập. Bạn có thể xem kết quả tại đây sau khi quản trị viên duyệt.",
+    );
+  };
+  if (profile.hasApplication) return pending();
+  if (profile.requested)
+    el("applicationIntro").textContent =
+      "Tài khoản chưa được phê duyệt. Bạn có thể bổ sung thông tin cho yêu cầu trước đây.";
+  form.hidden = false;
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const submit = el("requestAccess");
+    if (submit.disabled) return;
+    const data = new FormData(form);
+    submit.disabled = true;
+    el("applicationError").textContent = "";
+    try {
+      await request("request", {
+        fullName: data.get("fullName"),
+        age: Number(data.get("age")),
+        gender: data.get("gender"),
+        reason: data.get("reason"),
+      });
+      form.reset();
+      pending();
+    } catch (error) {
+      el("applicationError").textContent = error.message;
+    } finally {
+      submit.disabled = false;
+    }
+  };
+}
 function accounts(people) {
   el("accounts").hidden = false;
   el("people").replaceChildren();
@@ -44,7 +80,15 @@ function accounts(people) {
         btn.disabled = false;
       }
     };
-    row.append(person.email, btn);
+    const info = element(row, "div", "applicant");
+    if (person.fullName) {
+      element(info, "strong", "", person.fullName);
+      element(info, "span", "", person.age + " tuổi · " + person.gender);
+    }
+    element(info, "span", "", person.email);
+    if (person.reason) element(info, "p", "", person.reason);
+    else element(info, "small", "", "Tài khoản cũ chưa có hồ sơ");
+    row.append(btn);
     el("people").append(row);
   }
 }
@@ -722,17 +766,7 @@ async function start() {
     accounts(profile.people);
     enableTrash();
   }
-  if (!profile.canEdit && !profile.requested) {
-    el("requestAccess").hidden = false;
-    el("requestAccess").onclick = () =>
-      request("request", {})
-        .then(() => location.reload())
-        .catch(fail);
-    return message(
-      "Tài khoản của bạn có thể thả tim. Bạn có thể xin quyền nếu muốn biên tập truyện.",
-    );
-  }
-  if (!profile.canEdit) return message("Tài khoản chưa được phê duyệt.");
+  if (!profile.canEdit) return application(profile);
   const select = el("choose");
   let after = "";
   do {

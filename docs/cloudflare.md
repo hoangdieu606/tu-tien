@@ -10,7 +10,7 @@ npm run db:migrate:local
 npm run dev
 ```
 
-Nếu Wrangler hỏi xác nhận, kiểm tra `Resource location: local` rồi nhập Y. Migration `0006_guide_aliases.sql` giữ liên kết cũ khi admin đổi đường dẫn và chuyển các lượt tim theo truyện. Không cần nhập lại dữ liệu cũ. Với máy mới, dùng Node.js 24, chạy `npm ci` và `npm run setup:local` trước `npm run dev`. Wrangler đi kèm dự án.
+Nếu Wrangler hỏi xác nhận, kiểm tra `Resource location: local` rồi nhập Y. Migration `0007_editor_applications.sql` bổ sung bảng đơn xin biên tập, giữ các tài khoản và quyền cũ. Không cần nhập lại dữ liệu cũ. Với máy mới, dùng Node.js 24, chạy `npm ci` và `npm run setup:local` trước `npm run dev`. Wrangler đi kèm dự án.
 
 Mở [thư viện](http://localhost:8787/tu-tien/). Để thử khi chưa có Google, mở terminal thứ hai, chạy `npm run admin:local`, bấm tim rồi dùng mã editor. Thử bỏ tim trên trang truyện. Dùng mã admin trong cửa sổ riêng để thử **Biên tập → Truyện → Xóa truyện**, sau đó **Thùng rác → Khôi phục**. Mã chỉ dùng một lần trên localhost và hết hạn sau 10 phút.
 
@@ -111,7 +111,7 @@ npx wrangler deploy --config wrangler.production.jsonc
 npm run cloudflare:transfer
 ```
 
-- Kiểm tra D1 đích là `tu-tien` và migration mới là `0006_guide_aliases.sql`. Lệnh deploy ở đây cập nhật Worker đã có hai secret. Lần triển khai đầu tiên dùng mục 4.
+- Kiểm tra D1 đích là `tu-tien` và xem danh sách migration trước khi xác nhận. Lệnh deploy ở đây cập nhật Worker đã có hai secret. Lần triển khai đầu tiên dùng mục 4.
 - Lệnh cuối dùng phiên đăng nhập Wrangler trên máy để xem trước. Xem lại tên, đường dẫn từng truyện và số ảnh mới. Nếu thiếu cấu hình production, chạy `npm run cloudflare:prepare` trước. Không cần API key riêng.
 - Khi danh sách đúng, chạy lệnh sau để ghi lên Cloudflare.
 
@@ -136,3 +136,32 @@ node --input-type=module -e "import {guide} from './data/pham-nhan-tu-tien.mjs';
 - Dán nội dung tệp vào **Biên tập → + Thêm truyện mới → Nhập từ AI**. Kiểm tra các tab, đặt ảnh bìa và bấm **Lưu và xuất bản**. Mẫu này lấy dữ liệu repo, chưa gồm các chỉnh sửa riêng của bạn trong D1 local. Trình nhập chỉ lấy nội dung biên tập, bỏ qua ảnh, nguồn nội bộ, số chương và metadata. Không sao chép phiên đăng nhập hay mã thử local lên production.
 - Kiểm tra trang chính iqviet.net, thư viện `/tu-tien/`, trang truyện, đăng nhập ở hai tài khoản khác nhau, một tim mỗi tài khoản và phân quyền admin. Không được thấy ô nhập mã local trên host thật.
 - Đo CPU và theo dõi lỗi tại Workers & Pages sau triển khai. Kiểm thử local và build thử không xác nhận mức CPU 10 ms khi chạy trên Cloudflare.
+
+## 7. Vận hành sau khi đã triển khai
+
+- **Nội dung**. Đăng nhập trên [trang Biên tập](https://iqviet.net/tu-tien/admin), thêm hoặc sửa truyện và ảnh, bấm **Lưu và xuất bản**. Worker ghi vào D1 và R2 production. Không cần Git, lệnh chuyển thư viện hay deploy. Bản local là dữ liệu độc lập.
+- **Quyền biên tập**. Đăng nhập Google không gửi đơn. Tài khoản mới phải chủ động điền và gửi đơn. Mỗi tài khoản có một đơn. Chỉ admin xem thông tin ở **Biên tập → Quyền biên tập**. Các yêu cầu cũ chưa có hồ sơ vẫn hiển thị và người đăng ký có thể bổ sung. Không chia sẻ bảng editor_applications hoặc bản sao D1 có chứa thông tin riêng.
+- **Giao diện và code**. Sau khi kéo code về, chạy `npm test` (có build), thử bằng `npm run dev` rồi chạy `npx wrangler deploy --config wrangler.production.jsonc`. Khi chỉ đổi CSS, JavaScript hoặc mẫu HTML thì không cần thay đổi D1. Nếu cập nhật các gói phụ thuộc, chạy `npm ci` trước khi kiểm thử.
+- **Nếu có migration**. Chạy `npm run db:migrate:local` trước khi thử local. Với bản cập nhật này, sao lưu dữ liệu nếu đã có truyện thật, áp dụng migration đến `0007_editor_applications.sql` trước khi deploy Worker. Không nhập lại truyện.
+
+```powershell
+npx wrangler d1 migrations list DB --remote --config wrangler.production.jsonc
+npx wrangler d1 migrations apply DB --remote --config wrangler.production.jsonc
+npx wrangler deploy --config wrangler.production.jsonc
+```
+
+## 8. Vị trí và hạn mức Cloudflare
+
+Chạy truy vấn chỉ đọc này trong PowerShell để xem `meta.served_by_region` và `meta.served_by_primary`.
+
+```powershell
+npx wrangler d1 execute DB --remote --config wrangler.production.jsonc --command "SELECT 1" --json
+```
+
+Nếu máy chủ chính ở APAC thì nên giữ nguyên cho độc giả Việt Nam. D1 mặc định chọn gần nơi gửi yêu cầu tạo, trừ khi đã chỉ định khác. [Gợi ý vị trí](https://developers.cloudflare.com/d1/configuration/data-location/) `--location=apac` dùng khi tạo mới và không bảo đảm thành phố. Nếu vùng xa, đo thời gian thực trước khi cân nhắc [bản sao đọc](https://developers.cloudflare.com/d1/best-practices/read-replication/). Bản hiện tại truy vấn D1 trực tiếp, chưa dùng Sessions API cần thiết để đọc từ bản sao.
+
+- [Workers Free](https://developers.cloudflare.com/workers/platform/limits/) có 100.000 lượt gọi Worker mỗi ngày trên tài khoản, đặt lại lúc 07 giờ Việt Nam. Giới hạn CPU là 10 ms mỗi yêu cầu. Theo dõi Requests, CPU time và Errors trong Workers & Pages → iqviet-tu-tien → Metrics, nhất là khi truyện dài và cache chưa có HTML. Thời gian khởi động lúc deploy không phải CPU khi xử lý trang.
+- [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) phục vụ trực tiếp CSS, JS, phông chữ và ảnh có sẵn. Ảnh tự tải qua `/tu-tien/media/` gọi Worker khi trình duyệt cần tải. Cache ở máy chủ giảm lượt đọc R2 nhưng vẫn tính lượt gọi Worker.
+- Mỗi trang công khai thường dùng một lượt HTML và một truy vấn D1 để biết phiên bản hiện tại. Khi đã đăng nhập, thêm một lượt API riêng cho trạng thái tim mỗi trang. Khách chưa đăng nhập chỉ gọi API này khi tương tác với tim hoặc đăng nhập. Đổi tab và mở hồ sơ nhân vật dùng dữ liệu đã có, đôi khi tải thêm ảnh.
+- Ví dụ dành 80.000 lượt Worker/ngày cho khách đọc, dự phòng 20.000 cho bot, quản trị, tương tác và Worker khác. Chia 80.000 cho số lượt Worker trung bình mỗi phiên. Nếu một người quay lại nhiều lần, số người dùng duy nhất sẽ thấp hơn số phiên.
+- [D1 Free](https://developers.cloudflare.com/d1/platform/pricing/) giới hạn 5 triệu hàng đọc và 100.000 hàng ghi mỗi ngày. Xem số hàng thực tế bằng `npx wrangler d1 info tu-tien --config wrangler.production.jsonc`. Tìm kiếm theo một phần tên có thể phải quét nhiều hàng khi thư viện lớn.

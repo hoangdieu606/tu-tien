@@ -550,3 +550,60 @@ header {
   flex-wrap: wrap;
   gap: 8px;
 }
+
+#application {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 540px;
+  margin: 0 auto;
+  padding: clamp(17px, 5vw, 30px);
+  background: linear-gradient(130deg, #102923, #0a1a16);
+}
+#application p {
+  font-size: 14px;
+  margin: -8px 0 0;
+}
+.personalInfo {
+  display: grid;
+  grid-template-columns: minmax(78px, 1fr) minmax(0, 2fr);
+  gap: 12px;
+}
+#application textarea {
+  min-height: 120px;
+}
+#applicationError {
+  color: #ffb5a0;
+  font-size: 14px;
+}
+#applicationError:empty {
+  display: none;
+}
+#people > div {
+  align-items: start;
+}
+.applicant {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+.applicant strong {
+  color: var(--gold);
+  font-size: 16px;
+}
+.applicant span {
+  color: var(--mute);
+  font-size: 13px;
+}
+.applicant p {
+  margin-top: 6px;
+  white-space: pre-wrap;
+}
+@media (max-width: 480px) {
+  #people > div {
+    flex-direction: column;
+  }
+  #people button {
+    width: 100%;
+  }
+}

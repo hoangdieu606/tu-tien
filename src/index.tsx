@@ -1,5 +1,13 @@
 import { Hono, type Context } from "hono";
-import { aliasTarget, getGuide, getStories, mediaKey, type Bindings } from "./db/catalog";
+import {
+  aliasTarget,
+  getGuide,
+  getGuideRow,
+  parseGuide,
+  getStories,
+  mediaKey,
+  type Bindings,
+} from "./db/catalog";
 import { Overview, Missing, Library } from "./views/pages";
 import { hearts } from "./hearts";
 import { admin } from "./admin";
@@ -42,15 +50,22 @@ site.get("/api/stories/:slug", async (c) => {
 site.get("/media/:key", async (c) => {
   const key = c.req.param("key");
   if (!mediaKey.test(key)) return c.notFound();
+  // Media keys are immutable. A shared hit avoids an R2 read, but still invokes the Worker.
+  const url = new URL(base + "/media/" + key, c.req.url).href;
+  const cache = caches.default;
+  const hit = await cache.match(url);
+  if (hit) return hit;
   const image = await c.env.IMAGES.get(key);
   if (!image) return c.notFound();
-  return new Response(image.body, {
+  const response = new Response(image.body, {
     headers: {
       "Content-Type": image.httpMetadata?.contentType || "application/octet-stream",
       "Cache-Control": "public, max-age=31536000, immutable",
       "X-Content-Type-Options": "nosniff",
     },
   });
+  c.executionCtx.waitUntil(cache.put(url, response.clone()));
+  return response;
 });
 site.get("/:slug/chuong/:number", (c) =>
   /^[a-z0-9-]+$/.test(c.req.param("slug"))
@@ -74,10 +89,10 @@ app.on("GET", ["/tu-tien/", "/tu-tien/:slug"], async (c) => {
       "&next=" +
       !!page.next;
   } else {
-    const guide = await getGuide(c.env.DB, slug);
+    const guide = await getGuideRow(c.env.DB, slug);
     if (!guide) return oldLink(c, slug, "/");
     key.search = "?timeline=7&guideVersion=" + guide.revision + "&hearts=" + guide.hearts;
-    render = () => c.html(<Overview g={guide} />);
+    render = () => c.html(<Overview g={parseGuide(guide)} />);
   }
   const cache = caches.default;
   const hit = await cache.match(key.href);

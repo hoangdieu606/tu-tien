@@ -9,6 +9,7 @@ import { Layout, Icon } from "./views/pages";
 import { type Account, account, local, cookie, path, digest } from "./session";
 type Env = { Bindings: Bindings; Variables: { account: Account; isAdmin: boolean } };
 export const admin = new Hono<Env>();
+const genders = ["Nam", "Nữ", "Khác", "Không muốn chia sẻ"];
 const googleKeys = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
 admin.use("*", async (c, next) => {
   c.header("Cache-Control", "private, no-store");
@@ -32,9 +33,57 @@ admin.get("/", (c) =>
           </div>
         </div>
         <p id="status" role="status"></p>
-        <button id="requestAccess" hidden>
-          Yêu cầu quyền biên tập
-        </button>
+        <form class="panel" id="application" hidden>
+          <h2>Xin quyền biên tập</h2>
+          <p id="applicationIntro">
+            Quản trị viên sẽ xem đơn trước khi cấp quyền sửa nội dung và hình ảnh.
+          </p>
+          <label>
+            Họ và tên
+            <input name="fullName" required maxlength={100} autocomplete="name" />
+          </label>
+          <div class="personalInfo">
+            <label>
+              Tuổi
+              <input
+                type="number"
+                name="age"
+                inputmode="numeric"
+                required
+                min={1}
+                max={120}
+                step={1}
+              />
+            </label>
+            <label>
+              Giới tính
+              <select name="gender" required>
+                <option value="">Chọn giới tính</option>
+                {genders.map((value) => (
+                  <option value={value}>{value}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <label>
+            Tại sao bạn muốn biên tập nội dung?
+            <textarea
+              name="reason"
+              rows={4}
+              maxlength={1000}
+              required
+              placeholder="Bạn muốn đóng góp cho truyện nào và có thể giúp gì?"
+            ></textarea>
+          </label>
+          <small>
+            Chỉ quản trị viên xem được đơn và email của bạn. Vui lòng không ghi số điện thoại hay
+            địa chỉ.
+          </small>
+          <div id="applicationError" role="alert"></div>
+          <button id="requestAccess" class="primary" type="submit">
+            Gửi đơn xin quyền
+          </button>
+        </form>
         <section class="panel" id="signIn" hidden>
           <h2>Đăng nhập</h2>
           <p>Quản trị viên phê duyệt tài khoản trước khi bạn có thể sửa truyện và ảnh.</p>
@@ -180,9 +229,7 @@ admin.get("/", (c) =>
 );
 admin.post("/login", bodyLimit({ maxSize: 8192 }), async (c) => {
   const db = c.env.DB;
-  const data = await c.req
-    .json<{ ticket?: string; credential?: string; reader?: boolean }>()
-    .catch(() => null);
+  const data = await c.req.json<{ ticket?: string; credential?: string }>().catch(() => null);
   let id: number | undefined;
 
   if (local(c) && typeof data?.ticket === "string") {
@@ -208,11 +255,11 @@ admin.post("/login", bodyLimit({ maxSize: 8192 }), async (c) => {
       id =
         (await db
           .prepare(
-            `INSERT INTO editors(subject,email,trusted_email,requested) VALUES(?,?,?,?)
-             ON CONFLICT(subject) DO UPDATE SET email=excluded.email,trusted_email=excluded.trusted_email,
-             requested=MAX(editors.requested,excluded.requested) RETURNING id`,
+            `INSERT INTO editors(subject,email,trusted_email,requested) VALUES(?,?,?,0)
+             ON CONFLICT(subject) DO UPDATE SET email=excluded.email,trusted_email=excluded.trusted_email
+             RETURNING id`,
           )
-          .bind("google:" + p.sub, email, +trusted, data.reader === true ? 0 : 1)
+          .bind("google:" + p.sub, email, +trusted)
           .first<number>("id")) ?? undefined;
     }
   }
@@ -225,13 +272,10 @@ admin.post("/login", bodyLimit({ maxSize: 8192 }), async (c) => {
       .prepare("INSERT INTO editor_sessions(digest,editor_id,expires) VALUES(?,?,unixepoch()+?)")
       .bind(await digest(token), id, ttl),
   ]);
-  setCookie(c, cookie, token, {
-    httpOnly: true,
-    secure: !local(c),
-    sameSite: "Strict",
-    path,
-    maxAge: ttl,
-  });
+  const options = { secure: !local(c), sameSite: "Strict" as const, path, maxAge: ttl };
+  setCookie(c, cookie, token, { ...options, httpOnly: true });
+  // Just a hint for the public UI. Authentication always uses the HttpOnly token.
+  setCookie(c, "tt_signed_in", "1", options);
   return c.json({ ok: true });
 });
 admin.post("/logout", async (c) => {
@@ -241,6 +285,7 @@ admin.post("/logout", async (c) => {
       .bind(await digest(token))
       .run();
   deleteCookie(c, cookie, { path });
+  deleteCookie(c, "tt_signed_in", { path });
   return c.json({ ok: true });
 });
 admin.use("*", async (c, next) => {
@@ -263,13 +308,24 @@ admin.get("/me", async (c) => {
   const people = isAdmin
     ? (
         await c.env.DB.prepare(
-          "SELECT id,email,approved FROM editors WHERE requested=1 AND id<>? AND subject<>'local:admin' ORDER BY approved,id DESC LIMIT 200",
+          `SELECT e.id,e.email,e.approved,a.full_name AS fullName,a.age,a.gender,a.reason
+           FROM editors e LEFT JOIN editor_applications a ON a.editor_id=e.id
+           WHERE e.requested=1 AND e.id<>? AND e.subject<>'local:admin'
+           ORDER BY e.approved,e.id DESC LIMIT 200`,
         )
           .bind(u.id)
           .all()
       ).results
     : [];
+  const hasApplication =
+    !isAdmin &&
+    !u.approved &&
+    !!u.requested &&
+    !!(await c.env.DB.prepare("SELECT 1 FROM editor_applications WHERE editor_id=?")
+      .bind(u.id)
+      .first());
   return c.json({
+    hasApplication,
     email: u.email,
     isAdmin,
     canEdit: isAdmin || !!u.approved,
@@ -277,12 +333,38 @@ admin.get("/me", async (c) => {
     people,
   });
 });
-admin.post("/request", async (c) => {
-  await c.env.DB.prepare("UPDATE editors SET requested=1 WHERE id=?")
-    .bind(c.get("account").id)
-    .run();
-  return c.json({ ok: true });
-});
+admin.post(
+  "/request",
+  bodyLimit({ maxSize: 8192, onError: (c) => c.json({ error: "Đơn quá dài." }, 413) }),
+  async (c) => {
+    const user = c.get("account");
+    if (c.get("isAdmin") || user.approved)
+      return c.json({ error: "Bạn đã có quyền biên tập." }, 409);
+    const data = await c.req.json<Record<string, unknown>>().catch(() => null);
+    const fullName = typeof data?.fullName === "string" ? data.fullName.trim() : "";
+    const reason = typeof data?.reason === "string" ? data.reason.trim() : "";
+    const age = data?.age,
+      gender = data?.gender;
+    if (!fullName || fullName.length > 100 || /[\u0000-\u001f]/.test(fullName))
+      return c.json({ error: "Hãy nhập họ và tên, tối đa 100 ký tự." }, 400);
+    if (typeof age !== "number" || !Number.isInteger(age) || age < 1 || age > 120)
+      return c.json({ error: "Tuổi phải là số nguyên từ 1 đến 120." }, 400);
+    if (typeof gender !== "string" || !genders.includes(gender))
+      return c.json({ error: "Hãy chọn một mục giới tính." }, 400);
+    if (!reason || reason.length > 1000 || reason.includes("\0"))
+      return c.json({ error: "Hãy nhập lý do xin quyền, tối đa 1.000 ký tự." }, 400);
+    const result = await c.env.DB.prepare(
+      `INSERT INTO editor_applications(editor_id,full_name,age,gender,reason)
+     SELECT id,?,?,?,? FROM editors WHERE id=? AND approved=0
+     ON CONFLICT(editor_id) DO NOTHING`,
+    )
+      .bind(fullName, age, gender, reason, user.id)
+      .run();
+    if (!result.meta.changes)
+      return c.json({ error: "Đã có đơn hoặc quyền biên tập. Hãy tải lại trang." }, 409);
+    return c.json({ ok: true });
+  },
+);
 admin.get("/trash", async (c) => {
   if (!c.get("isAdmin")) return c.json({ error: "Chỉ quản trị viên được xem thùng rác." }, 403);
   const { results } = await c.env.DB.prepare(
@@ -329,7 +411,7 @@ admin.post("/approve", bodyLimit({ maxSize: 1024 }), async (c) => {
   )
     return c.json({ error: "Tài khoản không hợp lệ." }, 400);
   const result = await c.env.DB.prepare(
-    "UPDATE editors SET approved=?,reviewed_by=?,reviewed_at=unixepoch() WHERE id=? AND subject<>'local:admin'",
+    "UPDATE editors SET approved=?,reviewed_by=?,reviewed_at=unixepoch() WHERE id=? AND requested=1 AND subject<>'local:admin'",
   )
     .bind(+data.approved, id, data.id)
     .run();

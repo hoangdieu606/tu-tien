@@ -41,7 +41,7 @@ npm run admin:local
 ```
 
 1. Lệnh tạo hai mã ngẫu nhiên một lần, hết hạn sau 10 phút. Không chia sẻ mã. Mở [Biên tập](http://localhost:8787/tu-tien/admin) và nhập mã admin. Không cần tài khoản Google khi thử theo cách này.
-2. Dùng mã editor ở cửa sổ ẩn danh để kiểm tra trạng thái chờ. Admin phê duyệt hoặc thu hồi quyền tại mục Quyền biên tập. Tải lại cửa sổ ẩn danh sau khi thay đổi quyền. Server luôn kiểm tra quyền ở mỗi lần ghi. Chạy lại lệnh để cấp mã mới.
+2. Dùng mã editor ở cửa sổ ẩn danh. Tài khoản mới cần vào **Biên tập**, điền họ tên, tuổi, giới tính và lý do rồi bấm **Gửi đơn xin quyền**. Có thể chọn **Không muốn chia sẻ** ở mục giới tính. Đăng nhập không tự gửi đơn. Tải lại trang admin, mở **Quyền biên tập** để xem hồ sơ và phê duyệt. Tải lại cửa sổ ẩn danh để kiểm tra. Người đã được duyệt vẫn giữ quyền. Chạy lại lệnh để cấp mã mới.
 3. Chọn truyện. Trong **Truyện** bạn có thể sửa thông tin chung và ảnh bìa. Trong **Cảnh giới** chọn đại cảnh giới, sửa mô tả, các tiểu cảnh giới hoặc thêm cờ. Mỗi biểu đồ có tối đa 10 cờ, mỗi cờ có tối đa 4 nhân vật.
 4. Trong **Nhân vật**, bấm **+ Thêm nhân vật**, nhập tên, chọn cảnh giới trong nhóm tab phù hợp rồi bấm **Thêm nhân vật**. Có thể để trống **Thế lực** và **Mô tả** trong **Thông tin thêm**. Hai mục này thay đổi theo từng mốc và được ẩn trên hồ sơ khi để trống.
 5. Chọn một nhân vật để sửa tên, **Đổi ảnh** hoặc **Gỡ ảnh** cho mọi mốc trùng tên trong truyện. Dùng ảnh JPEG, PNG hoặc WebP tối đa 2 MB mà bạn có quyền sử dụng. Khi chưa có ảnh hoặc ảnh lỗi, vòng tròn lấy từ cuối của tên, chẳng hạn Hàn Lập hiện **Lập**. Trên biểu đồ, bấm vòng tròn để xem hồ sơ.

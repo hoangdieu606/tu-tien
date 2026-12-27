@@ -61,13 +61,13 @@ const post = (route, data, cookie = "", origin = new URL(base).origin) =>
     },
     body: Buffer.isBuffer(data) ? data : JSON.stringify(data),
   });
-async function issue(role) {
+async function issue(role, requested = 1) {
   const subject = "local:" + role;
   const ticket = randomBytes(24).toString("hex");
   const hash = createHash("sha256").update(ticket).digest("hex");
   await db
-    .prepare("INSERT OR IGNORE INTO editors(subject,email) VALUES (?,?)")
-    .bind(subject, role + "@test.invalid")
+    .prepare("INSERT OR IGNORE INTO editors(subject,email,requested) VALUES (?,?,?)")
+    .bind(subject, role + "@test.invalid", requested)
     .run();
   const id = (await db.prepare("SELECT id FROM editors WHERE subject=?").bind(subject).first()).id;
   await db
@@ -213,6 +213,9 @@ test("R2 phục vụ đúng ảnh và từ chối định dạng không hợp l�
   const media = await get("media/" + key);
   assert.equal(media.headers.get("content-type"), "image/webp");
   assert.deepEqual(Buffer.from(await media.arrayBuffer()), image);
+  const cached = await get("media/" + key + "?version=1");
+  assert.equal(cached.headers.get("cf-cache-status"), "HIT");
+  assert.deepEqual(Buffer.from(await cached.arrayBuffer()), image);
   assert.equal((await post("image", Buffer.from("<svg></svg>"), cookie)).status, 415);
   // Stream the oversized file so the server tests the actual byte limit.
   // A fixed length allows early rejection while Node is still sending data.
@@ -300,6 +303,52 @@ test("Xóa, khôi phục chỉ dành cho admin và kiểm tra đúng phiên bả
   await setHeart(slug, reader.cookie, false);
 });
 
+test("Đơn biên tập gắn với phiên, kiểm tra dữ liệu và chỉ admin đọc được", async () => {
+  const admin = await login("admin"),
+    user = await login("applicant");
+  const data = {
+    fullName: "  Trần Minh An ",
+    age: 25,
+    gender: "Không muốn chia sẻ",
+    reason: "  Tôi muốn đối chiếu các mốc.  ",
+  };
+  const me = async (cookie) => (await get("admin/me", { headers: { cookie } })).json();
+  assert.equal((await post("request", data)).status, 401);
+  assert.equal((await post("request", data, user.cookie, "https://elsewhere.invalid")).status, 403);
+  assert.equal((await post("request", data, admin.cookie)).status, 409);
+  for (const bad of [
+    { fullName: " " },
+    { age: "25" },
+    { age: 0 },
+    { age: 121 },
+    { age: 2.5 },
+    { gender: "" },
+    { gender: "x" },
+    { reason: " " },
+    { reason: "a".repeat(1001) },
+  ])
+    assert.equal((await post("request", { ...data, ...bad }, user.cookie)).status, 400);
+  assert.equal((await me(user.cookie)).hasApplication, false);
+  const results = await Promise.all(
+    [1, 2].map(() => post("request", { ...data, id: admin.id, approved: true }, user.cookie)),
+  );
+  assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
+  const pending = await me(user.cookie);
+  assert.equal(pending.canEdit, false);
+  assert.equal(pending.hasApplication, true);
+  assert.deepEqual(pending.people, []);
+  const row = (await me(admin.cookie)).people.find((r) => r.id === user.id);
+  assert.equal(row.fullName, "Trần Minh An");
+  assert.equal(row.reason, data.reason.trim());
+  assert.equal(row.age, 25);
+  assert.equal(row.gender, data.gender);
+  assert.equal(row.approved, 0);
+  for (const path of ["api/me", "admin/me", "admin", "api/stories", ""]) {
+    const res = await get(path, { headers: { cookie: user.cookie } });
+    assert.doesNotMatch(await res.text(), /Trần Minh An|Tôi muốn đối chiếu/);
+  }
+  assert.equal((await post("guide", guide, user.cookie)).status, 403);
+});
 const executablePath = process.env.CHROMIUM_PATH || "/usr/bin/chromium";
 test(
   "Trình duyệt",
@@ -396,6 +445,73 @@ test(
           assert.deepEqual(errors, []);
           await p.close();
         });
+      await t.test(
+        "Đọc thư viện và một truyện không cần API tài khoản khi chưa đăng nhập",
+        async () => {
+          const p = await browser.newPage({ viewport: { width: 390, height: 820 } });
+          const requests = [];
+          p.on("request", (r) => {
+            if (r.url().startsWith(base) && !r.url().startsWith(base + "assets/"))
+              requests.push(r.url().slice(base.length));
+          });
+          await p.goto(base);
+          await p.locator(".book[href$='pham-nhan-tu-tien']").click();
+          await p.locator("#next").click();
+          await p.locator(".sky:visible .char-node").first().click();
+          await p.locator("#infoModal").waitFor();
+          assert.deepEqual(requests, ["", guide.slug]);
+          await p.close();
+        },
+      );
+      await t.test("Người đọc gửi đơn và admin xem hồ sơ, duyệt trên điện thoại", async () => {
+        const reader = await browser.newPage({ viewport: { width: 360, height: 820 } });
+        const owner = await browser.newPage({ viewport: { width: 320, height: 820 } });
+        for (const p of [reader, owner]) p.setDefaultTimeout(5000);
+        const user = await issue("newreader", 0);
+        const admin = await issue("admin", 0);
+        for (const [p, ticket] of [
+          [reader, user.ticket],
+          [owner, admin.ticket],
+        ]) {
+          await p.goto(base + "admin");
+          await p.fill("input[name=ticket]", ticket);
+          await p.click("#local button");
+          await p.locator("#profile").waitFor();
+        }
+        await reader.locator("#application").waitFor();
+        assert.equal(await reader.isVisible("#workspace"), false);
+        await owner.click("#accounts summary");
+        assert.doesNotMatch(await owner.innerText("#people"), /newreader/);
+        await reader.fill("#application [name=fullName]", "Nguyễn An");
+        await reader.fill("#application [name=age]", "22");
+        await reader.selectOption("#application [name=gender]", "Nữ");
+        await reader.fill(
+          "#application [name=reason]",
+          "Tôi muốn sửa các mốc cho đúng với nguyên tác. <b>Thử</b>",
+        );
+        assert.equal(await reader.evaluate(() => document.documentElement.scrollWidth), 360);
+        await reader.click("#requestAccess");
+        await reader.getByText("Đã gửi đơn", { exact: false }).waitFor();
+        await reader.reload();
+        await reader.getByText("Đã gửi đơn", { exact: false }).waitFor();
+        assert.equal(await reader.isVisible("#application"), false);
+        await owner.reload();
+        await owner.locator("#accounts").waitFor();
+        if (!(await owner.locator("#accounts").evaluate((el) => el.open)))
+          await owner.click("#accounts summary");
+        const row = owner.locator("#people > div").filter({ hasText: "newreader@test.invalid" });
+        assert.match(await row.innerText(), /Nguyễn An.*22 tuổi · Nữ.*<b>Thử<\/b>/s);
+        assert.equal(await row.locator("b").count(), 0);
+        assert.equal(await owner.evaluate(() => document.documentElement.scrollWidth), 320);
+        await row.getByText("Phê duyệt").click();
+        await row.getByText("Thu hồi").waitFor();
+        await reader.reload();
+        await reader.locator("#workspace").waitFor();
+        assert.equal(await reader.isVisible("#accounts"), false);
+        assert.equal(await reader.isVisible("#application"), false);
+        await reader.close();
+        await owner.close();
+      });
       await t.test("Đom đóm bay lên, dừng khi giảm chuyển động hoặc cuộn qua biểu đồ", async () => {
         const p = await browser.newPage({
           viewport: { width: 390, height: 844 },
@@ -593,12 +709,16 @@ test(
         await p.goto(base);
         const vote = p.locator('.heart[data-slug="truyen-thu"]');
         await vote.click();
+        await p.locator("#accountDialog[open]").waitFor();
         assert.equal(await p.innerText("#accountTitle"), "Đăng nhập để thả tim");
         const { ticket } = await issue("reader");
         await p.fill("#readerLocal input", ticket);
         await p.click("#readerLocal button");
         await p.locator('.rankRow[data-rank="1"] .heart[aria-pressed=true]').waitFor();
         assert.equal(await vote.innerText(), "1");
+        const hints = await p.evaluate(() => document.cookie);
+        assert.match(hints, /tt_signed_in=1/);
+        assert.doesNotMatch(hints, /tt_account/);
         await p.reload();
         await p.locator('.rankRow[data-rank="1"] .heart[aria-pressed=true]').waitFor();
         await p.locator(".book").first().click();
@@ -611,6 +731,7 @@ test(
         await p.click("#account");
         await p.click("#readerLogout");
         await p.locator('#account[aria-label="Đăng nhập"]').waitFor();
+        assert.doesNotMatch(await p.evaluate(() => document.cookie), /tt_signed_in/);
         await p.close();
       });
       await t.test("Tạo truyện từ prompt, duyệt bản nháp và cập nhật thư viện", async () => {
@@ -798,7 +919,7 @@ test("Google mô phỏng xác minh token và tách người đọc khỏi danh s
       return fetch(origin + "/tu-tien/admin/login", {
         method: "POST",
         headers: { origin, "Content-Type": "application/json" },
-        body: JSON.stringify({ credential, reader: true }),
+        body: JSON.stringify({ credential }),
       });
     }
     assert.equal((await signin({ aud: "wrong.invalid" })).status, 401);

@@ -82,14 +82,20 @@ function projectCharacters(realms: Realm[]) {
     }
   return realms;
 }
-export async function getGuide(db: D1Database, slug: string) {
-  const row = await db
+type GuideRow = Omit<Guide, "realms"> & { realms: string; hearts: number };
+export function getGuideRow(db: D1Database, slug: string) {
+  return db
     .prepare(
       "SELECT slug,title,hero,author,cover,intro,hearts,revision,realms FROM guides WHERE slug=? AND deleted_at IS NULL",
     )
     .bind(slug)
-    .first<Omit<Guide, "realms"> & { realms: string; hearts: number }>();
-  if (!row) return null;
+    .first<GuideRow>();
+}
+export async function getGuide(db: D1Database, slug: string) {
+  const row = await getGuideRow(db, slug);
+  return row ? parseGuide(row) : null;
+}
+export function parseGuide(row: GuideRow) {
   const realms = projectCharacters(JSON.parse(row.realms));
   return {
     ...row,

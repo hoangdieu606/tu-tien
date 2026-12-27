@@ -69,7 +69,7 @@ function fail(e) {
   el("accountError").textContent = e.message;
 }
 async function login(data) {
-  await request("login", { ...data, reader: true });
+  await request("login", data);
   const wanted = pending;
   dialog.close();
   el("readerLocal").reset();
@@ -100,9 +100,11 @@ function showAccount(wanted) {
   }
 }
 async function vote(button) {
-  if (!profile.email) return showAccount(button);
   button.disabled = true;
   try {
+    if (!profile) await refresh();
+    if (!profile.email) return showAccount(button);
+    button.disabled = true;
     const liked = button.getAttribute("aria-pressed") !== "true";
     const r = await fetch(root + "stories/" + button.dataset.slug + "/heart", {
       method: "POST",
@@ -146,8 +148,21 @@ account.onclick = async () => {
     notify(e.message);
   }
 };
-for (const button of buttons) button.onclick = () => vote(button);
-refresh().catch((e) => notify(e.message));
+// Reading as a guest needs no private API request. Check on first interaction
+// or immediately when a login hint is present, always leaving auth to the server.
+for (const button of buttons) {
+  button.onclick = () => vote(button);
+  label(button, false);
+}
+function enableHearts() {
+  for (const button of buttons) button.disabled = false;
+}
+if (document.cookie.split(";").some((c) => c.trim() === "tt_signed_in=1"))
+  refresh().catch((e) => {
+    enableHearts();
+    notify(e.message);
+  });
+else enableHearts();
 window.addEventListener("pageshow", (e) => {
   if (e.persisted) location.reload();
 });

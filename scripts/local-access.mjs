@@ -11,7 +11,7 @@ try {
     const ticket = randomBytes(24).toString("hex");
     const subject = "local:" + name;
     await DB.batch([
-      DB.prepare("INSERT OR IGNORE INTO editors(subject,email) VALUES (?,?)").bind(
+      DB.prepare("INSERT OR IGNORE INTO editors(subject,email,requested) VALUES (?,?,0)").bind(
         subject,
         name + "@local.invalid",
       ),
