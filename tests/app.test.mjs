@@ -81,6 +81,7 @@ async function login(role) {
   const r = await post("login", { ticket });
   assert.equal(r.status, 200);
   assert.equal((await post("login", { ticket })).status, 401);
+  for (const cookie of r.headers.getSetCookie()) assert.match(cookie, /Max-Age=2592000/i);
   return { cookie: r.headers.get("set-cookie").split(";")[0], id };
 }
 test("Nâng cấp, tìm truyện và chuyển URL cũ", async () => {
@@ -138,6 +139,7 @@ test("Cả chín mốc và 31 tiểu cảnh giới hiển thị công khai", asy
     assert.ok(html.includes(r.name) && html.includes(r.summary) && !html.includes(r.event));
     assert.ok(r.source.startsWith("https://"));
   }
+  assert.match(html, /<dt>Hàn Lập · Trúc Cơ<\/dt><dd>Sống sót qua Huyết Sắc Cấm Địa/);
   assert.ok(!html.includes("???"));
   assert.ok(html.includes('<h2 id="realmTitle">Cảnh giới trong Phàm Nhân Tu Tiên</h2>'));
   assert.doesNotMatch(html, /quickEdit|inline-edit|pencil/);
@@ -596,7 +598,21 @@ test(
           assert.ok(await p.isHidden("#commentCount"));
           await p.click("#account");
           assert.equal(await p.innerText("#accountName"), "Nguyễn Bảo An");
+          await p.locator("#accountPoints:not(:empty)").waitFor();
+          let release;
+          const hold = new Promise((resolve) => (release = resolve));
+          await p.route(
+            "**/api/community/profile",
+            async (route) => {
+              await hold;
+              await route.continue();
+            },
+            { times: 1 },
+          );
           await p.click("#myPoints");
+          assert.ok(await p.isVisible("#accountDialog"));
+          assert.ok(await p.isHidden("#cultivation"));
+          release();
           await p.locator(".breakthrough").waitFor();
           assert.equal(
             await p.locator(".breakthrough").evaluate((b) => b.getAnimations().length),

@@ -1,6 +1,7 @@
-export async function community(route, data) {
+export async function community(route, data, signal) {
   const res = await fetch("/tu-tien/api/community/" + route, {
     cache: "no-store",
+    signal,
     ...(data
       ? {
           method: "POST",

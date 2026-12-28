@@ -291,7 +291,10 @@ export function Library({
     </Layout>
   );
 }
-function Info({ r, i }: { r: Realm; i: number }) {
+function Info({ r, i, hero }: { r: Realm; i: number; hero: string }) {
+  const milestone = r.stages?.find((stage) =>
+    stage.characters.some((person) => person.name === hero),
+  );
   return (
     <article class="detail">
       <div class="text">
@@ -305,6 +308,14 @@ function Info({ r, i }: { r: Realm; i: number }) {
           {r.name}
         </h3>
         <p>{r.summary}</p>
+        {milestone?.info?.trim() && milestone.info.trim() !== r.summary.trim() && (
+          <dl class="hero-stage">
+            <dt>
+              {hero} · {milestone.name}
+            </dt>
+            <dd>{milestone.info}</dd>
+          </dl>
+        )}
         {r.levels.length ? (
           <ul aria-label="Tiểu cảnh giới">
             {r.levels.map((l) => (
@@ -424,7 +435,7 @@ export function Overview({ g }: { g: Story }) {
         </div>
         <div id="details">
           {g.realms.map((r, i) => (
-            <Info r={r} i={i} />
+            <Info r={r} i={i} hero={g.hero} />
           ))}
         </div>
       </section>

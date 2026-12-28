@@ -815,3 +815,14 @@ details .meter {
   color: #08251c;
   min-height: 46px;
 }
+#myPoints[aria-busy] #accountPoints {
+  display: none;
+}
+#myPoints[aria-busy]::after {
+  content: "Đang tải…";
+  color: var(--mute);
+  font-size: 12px;
+}
+#myPoints[aria-busy] svg:last-child {
+  visibility: hidden;
+}

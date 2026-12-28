@@ -303,7 +303,7 @@ admin.post("/login", bodyLimit({ maxSize: 8192 }), async (c) => {
   }
   if (!id) return c.json({ error: "Đăng nhập không hợp lệ hoặc mã đã hết hạn." }, 401);
   const token = crypto.randomUUID() + crypto.randomUUID();
-  const ttl = 8 * 3600;
+  const ttl = 30 * 24 * 3600;
   await db.batch([
     db.prepare("DELETE FROM editor_sessions WHERE expires<=unixepoch()"),
     db

@@ -89,13 +89,18 @@ function historyItems(box, data) {
 }
 async function showProfile() {
   if (!signedIn()) return;
-  el("accountDialog").close();
+  const menu = el("accountDialog"),
+    trigger = el("myPoints");
+  if (trigger.disabled) return;
+  trigger.disabled = true;
+  trigger.setAttribute("aria-busy", "true");
+  const pending = new AbortController();
+  const cancel = () => pending.abort();
+  menu.addEventListener("close", cancel, { once: true });
   const box = el("pointsBody");
-  box.textContent = "Đang tải…";
-  card.showModal();
   try {
-    const summary = await community("profile", { slug });
-    if (!card.open) return;
+    const summary = await community("profile", { slug }, pending.signal);
+    if (!menu.open || pending.signal.aborted) return;
     box.replaceChildren();
     if (summary.breakthrough) node(box, "div", "✦ Đột phá · " + summary.name, "breakthrough");
     const panel = node(box, "div", "", "point-panel");
@@ -158,8 +163,15 @@ async function showProfile() {
     };
     node(box, "h3", "Lịch sử điểm");
     historyItems(box, summary);
+    menu.close();
+    card.showModal();
+    card.scrollTop = 0;
   } catch (e) {
-    box.textContent = e.message;
+    if (!pending.signal.aborted) el("accountError").textContent = e.message;
+  } finally {
+    menu.removeEventListener("close", cancel);
+    trigger.disabled = false;
+    trigger.removeAttribute("aria-busy");
   }
 }
 el("myPoints").onclick = showProfile;

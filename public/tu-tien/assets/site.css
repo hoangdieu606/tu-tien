@@ -234,22 +234,36 @@ dialog,
   padding: 36px 0 80px;
 }
 .shelf {
-  min-height: calc(100svh - 68px);
-  background: #050f0e;
+  min-height: calc(100svh - 61px);
+  --gold: #ffdf91;
+  --mute: #b1c6bd;
+  background: #030807;
 }
 .shelfHero {
   text-align: center;
-  padding: clamp(42px, 7vw, 100px) 5% clamp(48px, 7vw, 100px);
+  padding: clamp(34px, 5vw, 72px) 5% clamp(38px, 5vw, 72px);
   background:
-    linear-gradient(#04151350, #04151388 65%, #050f0e),
-    url(van-hai.webp) center 48% / cover;
+    radial-gradient(ellipse 58% 94% at 12% 30%, #10b98135, transparent 75%),
+    radial-gradient(ellipse 52% 88% at 90% 36%, #f59e0b20, transparent 78%),
+    linear-gradient(#020605, #071b16 60%, #030807);
+}
+.shelfHero:before {
+  content: "";
+  display: block;
+  width: 136px;
+  height: 14px;
+  margin: 0 auto 14px;
+  background:
+    radial-gradient(circle, #fff5b2 0 2px, #ffce4c66 3px, transparent 7px),
+    linear-gradient(90deg, transparent, #ffdc85, transparent) center/100% 1px no-repeat;
 }
 .shelfHero h1 {
   font:
     700 clamp(26px, 4.6vw, 54px)/1.25 "Playfair Display",
     var(--serif);
-  color: #fff1c9;
-  text-shadow: 0 2px 15px #000;
+  color: transparent;
+  background: linear-gradient(100deg, #d1fae5 20%, #fef08a, #a7f3d0 80%);
+  background-clip: text;
   text-wrap: balance;
   letter-spacing: -0.025em;
   margin: 0 0 10px;
@@ -262,7 +276,7 @@ dialog,
 .shelfHero [role="search"] {
   max-width: 560px;
   background: #041412f0;
-  border: 1px solid #fae0a36e;
+  border: 1px solid #10b98166;
   border-radius: 14px;
   padding: 5px;
   margin: 25px auto 0;
@@ -277,7 +291,8 @@ dialog,
   color: #b3c7c1;
 }
 .shelfHero .primary {
-  background: #ffdf99;
+  background: linear-gradient(105deg, #34d399, #facc15);
+  color: #07150e;
 }
 .catalog {
   max-width: 850px;
@@ -306,6 +321,7 @@ dialog,
   border-color: #e9c87b9c;
 }
 .book h3 {
+  color: var(--gold);
   font-size: clamp(17px, 3vw, 24px);
 }
 .book p {
@@ -479,7 +495,7 @@ textarea {
 }
 .rankRow .book {
   border-left: 3px solid var(--medal, #214036);
-  background: linear-gradient(105deg, var(--shade, #102a23), #0c221d 66%, #091a17);
+  background: linear-gradient(120deg, #0c231c, #071412);
 }
 .heart {
   display: inline-flex;

@@ -1222,3 +1222,21 @@
   background: linear-gradient(to right, #d97706, #eab308);
   color: #0c0a09;
 }
+
+.hero-stage {
+  margin: 16px 0;
+  padding: 10px 14px;
+  border-left: 2px solid var(--chart-light, #34d399);
+  background: linear-gradient(105deg, var(--chart-accent-41, #10b98129), transparent);
+  border-radius: 0 10px 10px 0;
+}
+.hero-stage dt {
+  color: var(--gold);
+  font-weight: 600;
+  font-size: 14px;
+}
+.hero-stage dd {
+  margin: 5px 0 0;
+  line-height: 1.65;
+  color: var(--chart-ink, #d1fae5);
+}
