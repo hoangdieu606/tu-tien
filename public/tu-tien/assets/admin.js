@@ -790,14 +790,17 @@ async function start() {
   if (resp.status === 401) return signIn();
   const profile = await resp.json();
   el("profile").hidden = false;
-  el("email").textContent = profile.email;
   isAdmin = profile.isAdmin;
   if (isAdmin) {
     const settings = el("appearanceSettings");
-    settings.hidden = false;
-    settings.ontoggle = async () => {
-      if (!settings.open) return;
-      settings.ontoggle = null;
+    const toggle = el("toggleAppearance");
+    toggle.hidden = false;
+    let initialized = false;
+    toggle.onclick = async () => {
+      settings.hidden = !settings.hidden;
+      toggle.setAttribute("aria-expanded", String(!settings.hidden));
+      if (initialized) return;
+      initialized = true;
       try {
         const { setupBanners } = await import("./banners.js");
         await setupBanners(config.media);

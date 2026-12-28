@@ -43,7 +43,7 @@ Mở [trang chủ](http://localhost:8787/tu-tien/) hoặc [Phàm Nhân Tu Tiên]
 
 ## Ảnh nền trang chủ
 
-Sau migration `0012_library_banner.sql`, đăng nhập admin và mở **Tài khoản → Biên tập → Cài đặt giao diện**. Chọn ảnh điện thoại (đến 760 px, gợi ý 960 × 640) và máy tính (gợi ý 1920 × 480). Nếu chỉ có một ảnh, cả hai dùng chung ảnh đó. Chọn JPEG, PNG hoặc WebP tối đa 12 MB và 32 megapixel. Trình duyệt thu nhỏ và ưu tiên WebP trước khi tải lên R2, mỗi tệp sau xử lý tối đa 2 MB.
+Sau migration `0012_library_banner.sql`, đăng nhập admin và mở **Tài khoản → Biên tập** và bấm biểu tượng bánh răng bên cạnh nút đăng xuất. Chọn ảnh điện thoại (đến 760 px, gợi ý 960 × 640) và máy tính (gợi ý 1920 × 480). Nếu chỉ có một ảnh, cả hai dùng chung ảnh đó. Chọn JPEG, PNG hoặc WebP tối đa 12 MB và 32 megapixel. Trình duyệt thu nhỏ và ưu tiên WebP trước khi tải lên R2, mỗi tệp sau xử lý tối đa 2 MB.
 
 Chỉnh độ tối và vị trí cho từng ảnh, kiểm tra bản xem trước rồi bấm **Lưu giao diện**. Vị trí ngang hoặc dọc chỉ có tác dụng khi ảnh bị cắt theo chiều tương ứng. Bản xem trước mang tính minh họa vì khung thực tế phụ thuộc kích thước màn hình. **Khôi phục mặc định** rồi **Lưu giao diện** sẽ trả về nền chuyển sắc. Ảnh đã lưu vẫn còn trên R2. Sau lần triển khai đầu tiên, không cần deploy khi đổi ảnh.
 

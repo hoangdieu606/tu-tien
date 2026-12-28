@@ -6,6 +6,9 @@ import { raw } from "hono/html";
 import { type Story, type Realm, type getStories } from "../db/catalog";
 const base = "/tu-tien/";
 const paths = {
+  logout: "M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5M9 12h12m-5-5 5 5-5 5",
+  settings:
+    "M10 2h4l.6 2.5 2.1 1.2 2.5-.7 2 3.5-1.8 1.8v3.4l1.8 1.8-2 3.5-2.5-.7-2.1 1.2L14 22h-4l-.6-2.5-2.1-1.2-2.5.7-2-3.5 1.8-1.8v-3.4L2.8 8.5l2-3.5 2.5.7 2.1-1.2ZM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0",
   edit: "M15 5l4 4M4 20l4-1L21 6l-4-4L4 15Z",
   chat: "M21 11a9 8 0 0 1-9 8H5l-3 2 1.5-6A9 8 0 1 1 21 11ZM8 10h8M8 13h4",
   star: "M12 2c1 7 3 9 10 10-7 1-9 3-10 10-1-7-3-9-10-10 7-1 9-3 10-10Z",
@@ -337,14 +340,6 @@ function Info({ r, i, hero }: { r: Realm; i: number; hero: string }) {
           {r.name}
         </h3>
         <p>{r.summary}</p>
-        {milestone?.info?.trim() && milestone.info.trim() !== r.summary.trim() && (
-          <dl class="hero-stage">
-            <dt>
-              {hero} · {milestone.name}
-            </dt>
-            <dd>{milestone.info}</dd>
-          </dl>
-        )}
         {r.levels.length ? (
           <ul aria-label="Tiểu cảnh giới">
             {r.levels.map((l) => (
@@ -353,6 +348,14 @@ function Info({ r, i, hero }: { r: Realm; i: number; hero: string }) {
           </ul>
         ) : (
           <small>Không chia tiểu cảnh giới</small>
+        )}
+        {milestone?.info?.trim() && milestone.info.trim() !== r.summary.trim() && (
+          <details class="hero-stage">
+            <summary>
+              {hero} Đột Phá {r.name}
+            </summary>
+            <div>{milestone.info}</div>
+          </details>
         )}
       </div>
     </article>

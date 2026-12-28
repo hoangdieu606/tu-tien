@@ -49,11 +49,6 @@ body {
   color: var(--mute);
   min-width: 0;
 }
-#email {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .editing button,
 .fileButton,
 #view {
@@ -83,7 +78,7 @@ body {
   background: linear-gradient(105deg, #86e0b6, #b7eccb);
   color: #062f21;
 }
-#logout,
+#profile #logout,
 .editing button.remove {
   background: transparent;
   border: none;
@@ -611,10 +606,19 @@ body {
   background: #091b17;
   border: 1px solid var(--edge);
 }
-#appearanceSettings summary {
-  color: var(--gold);
-  font-weight: 600;
-  cursor: pointer;
+#profile button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+}
+#profile svg {
+  width: 21px;
+  height: 21px;
+}
+#profile #toggleAppearance[aria-expanded="true"] {
+  border-color: var(--jade);
+  color: var(--jade);
 }
 #bannerForm h2 {
   margin: 18px 0 6px;

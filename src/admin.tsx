@@ -40,8 +40,19 @@ admin.get("/", (c) =>
           <div class="editorHead">
             <h1>Biên tập</h1>
             <div id="profile" hidden>
-              <span id="email"></span>
-              <button id="logout">Đăng xuất</button>
+              <button
+                hidden
+                id="toggleAppearance"
+                aria-controls="appearanceSettings"
+                aria-expanded="false"
+                aria-label="Cài đặt giao diện"
+                title="Cài đặt giao diện"
+              >
+                <Icon i="settings" />
+              </button>
+              <button id="logout" aria-label="Đăng xuất" title="Đăng xuất">
+                <Icon i="logout" />
+              </button>
             </div>
           </div>
           <p id="status" role="status"></p>
@@ -112,8 +123,7 @@ admin.get("/", (c) =>
             {!c.env.GOOGLE_CLIENT_ID && !local(c) && <p>Chưa cấu hình đăng nhập Google.</p>}
           </section>
           <section id="workspace" hidden>
-            <details hidden id="appearanceSettings">
-              <summary>Cài đặt giao diện</summary>
+            <section hidden id="appearanceSettings">
               <form id="bannerForm">
                 <h2>Ảnh nền trang chủ</h2>
                 <p>
@@ -131,7 +141,7 @@ admin.get("/", (c) =>
                   </button>
                 </div>
               </form>
-            </details>
+            </section>
             <div class="bookPicker">
               <select id="choose" aria-label="Chọn truyện"></select>
               <button id="importStory" type="button" hidden>

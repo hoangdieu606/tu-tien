@@ -139,7 +139,10 @@ test("Cả chín mốc và 31 tiểu cảnh giới hiển thị công khai", asy
     assert.ok(html.includes(r.name) && html.includes(r.summary) && !html.includes(r.event));
     assert.ok(r.source.startsWith("https://"));
   }
-  assert.match(html, /<dt>Hàn Lập · Trúc Cơ<\/dt><dd>Sống sót qua Huyết Sắc Cấm Địa/);
+  assert.match(
+    html,
+    /<summary>Hàn Lập Đột Phá Trúc Cơ<\/summary><div>Sống sót qua Huyết Sắc Cấm Địa/,
+  );
   assert.ok(!html.includes("???"));
   assert.ok(html.includes('<h2 id="realmTitle">Cảnh giới trong Phàm Nhân Tu Tiên</h2>'));
   assert.doesNotMatch(html, /quickEdit|inline-edit|pencil/);
@@ -423,6 +426,14 @@ test(
             guide.realms.map((r) => r.summary),
           );
           assert.equal(await p.locator(".detail").nth(3).locator("li").count(), 3);
+          if (width === 360) {
+            const item = p.locator(".detail").nth(1).locator("ul + details.hero-stage");
+            assert.ok(await item.locator("div").isHidden());
+            await item.locator("summary").click();
+            assert.match(await item.locator("div").innerText(), /Huyết Sắc/);
+            await item.locator("summary").click();
+            await p.evaluate(() => window.scrollTo(0, 0));
+          }
           const sky = p.locator(".sky:visible");
           assert.equal(await sky.locator(".stage").count(), 6);
           assert.equal(await sky.locator(".peak .stage-name").innerText(), "Nguyên Anh Hậu");
@@ -505,7 +516,8 @@ test(
         await p.goto(base + "admin");
         await p.fill("#local input", (await issue("admin")).ticket);
         await p.click("#local button");
-        await p.click("#appearanceSettings summary");
+        assert.equal(await p.locator("#profile #email").count(), 0);
+        await p.getByRole("button", { name: "Cài đặt giao diện" }).click();
         for (const device of ["mobile", "desktop"]) {
           const box = p.locator(".bannerEditor." + device);
           await box.locator("input[type=file]").setInputFiles("public/tu-tien/assets/van-hai.webp");
@@ -789,6 +801,8 @@ test(
         await row.getByText("Thu hồi").waitFor();
         await reader.reload();
         await reader.locator("#workspace").waitFor();
+        assert.equal(await reader.isVisible("#toggleAppearance"), false);
+        assert.ok(await reader.isVisible("#logout svg"));
         assert.equal(await reader.isVisible("#accounts"), false);
         assert.equal(await reader.isVisible("#application"), false);
         await reader.close();
