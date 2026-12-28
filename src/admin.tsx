@@ -48,7 +48,7 @@ admin.get("/", (c) =>
                 aria-label="Cài đặt giao diện"
                 title="Cài đặt giao diện"
               >
-                <Icon i="settings" />
+                <Icon i="landscape" />
               </button>
               <button id="logout" aria-label="Đăng xuất" title="Đăng xuất">
                 <Icon i="logout" />
