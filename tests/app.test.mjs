@@ -240,6 +240,22 @@ test("R2 phục vụ đúng ảnh và từ chối định dạng không hợp l�
   });
   assert.equal(tooLarge.status, 413);
 });
+test("Ảnh nền chỉ admin được lưu, kiểm tra R2 và phiên bản", async () => {
+  const user = await login("banner-editor"),
+    owner = await login("admin");
+  await db.prepare("UPDATE editors SET approved=1 WHERE id=?").bind(user.id).run();
+  const empty = { mobile: null, desktop: null, revision: 0 };
+  assert.equal((await post("backgrounds", empty)).status, 401);
+  assert.equal((await post("backgrounds", empty, user.cookie)).status, 403);
+  assert.equal((await get("admin/backgrounds", { headers: { cookie: user.cookie } })).status, 403);
+  const mobile = { key: crypto.randomUUID() + ".webp", dark: 50, x: 50, y: 50 };
+  const put = (data) => post("backgrounds", { ...empty, ...data }, owner.cookie);
+  assert.equal((await put({ mobile })).status, 400);
+  assert.equal((await put({ mobile: { ...mobile, key: "url(evil)" } })).status, 400);
+  assert.equal((await put({ mobile: { ...mobile, x: 101 } })).status, 400);
+  assert.equal((await put({})).status, 200);
+  assert.equal((await put({})).status, 409);
+});
 const setHeart = (slug, cookie, liked, origin = new URL(base).origin) =>
   get("api/stories/" + slug + "/heart", {
     method: "POST",
@@ -482,6 +498,59 @@ test(
           await p.close();
         },
       );
+      await t.test("Ảnh nền riêng từng thiết bị, xem trước, xuất bản và khôi phục", async () => {
+        const p = await browser.newPage({ viewport: { width: 360, height: 780 } });
+        p.setDefaultTimeout(5000);
+        p.on("pageerror", (e) => console.error(e.message));
+        await p.goto(base + "admin");
+        await p.fill("#local input", (await issue("admin")).ticket);
+        await p.click("#local button");
+        await p.click("#appearanceSettings summary");
+        for (const device of ["mobile", "desktop"]) {
+          const box = p.locator(".bannerEditor." + device);
+          await box.locator("input[type=file]").setInputFiles("public/tu-tien/assets/van-hai.webp");
+          await box.locator(".adjustments:visible").waitFor();
+          await box.locator("[name=dark]").fill(device === "mobile" ? "55" : "38");
+        }
+        assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 360);
+        assert.doesNotMatch(await (await get("")).text(), /--mobile-image/);
+        await p.click("#saveBanners");
+        await p.getByText("Đã cập nhật ảnh nền trang chủ.").waitFor();
+        const config = await p.evaluate(() =>
+          fetch("/tu-tien/admin/backgrounds").then((r) => r.json()),
+        );
+        assert.equal(config.mobile.dark, 55);
+        assert.equal(config.desktop.dark, 38);
+        assert.notEqual(config.desktop.key, config.mobile.key);
+        for (const [width, device] of [
+          [360, "mobile"],
+          [1280, "desktop"],
+        ]) {
+          const home = await browser.newPage({ viewport: { width, height: 780 } });
+          const images = [];
+          home.on("request", (r) => {
+            if (r.url().includes("/media/")) images.push(r.url());
+          });
+          await home.goto(base);
+          assert.ok(
+            (
+              await home.locator(".shelfHero").evaluate((b) => getComputedStyle(b).backgroundImage)
+            ).includes(config[device].key),
+          );
+          assert.deepEqual(
+            images.filter((url) =>
+              [config.mobile.key, config.desktop.key].some((k) => url.endsWith(k)),
+            ),
+            [base + "media/" + config[device].key],
+          );
+          await home.close();
+        }
+        await p.click("#resetBanners");
+        await p.click("#saveBanners");
+        await p.getByText("Đã cập nhật ảnh nền trang chủ.").waitFor();
+        assert.doesNotMatch(await (await get("")).text(), /--mobile-image/);
+        await p.close();
+      });
       await t.test("Các chân dung cùng cờ nằm gọn cạnh nhau trên màn hình trung bình", async () => {
         const p = await browser.newPage({ reducedMotion: "reduce" });
         await p.goto(base + guide.slug);

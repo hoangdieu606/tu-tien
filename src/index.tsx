@@ -1,3 +1,4 @@
+import { backgrounds } from "./db/banner";
 import type { Child } from "hono/jsx";
 import { Hono, type Context } from "hono";
 import {
@@ -96,12 +97,17 @@ app.on("GET", ["/tu-tien/", "/tu-tien/:slug"], async (c) => {
   if (!slug) {
     const q = (c.req.query("q") || "").slice(0, 100);
     const after = (c.req.query("after") || "").slice(0, 80);
-    const page = await getStories(c.env.DB, q, after);
-    render = () => html(<Library q={q} after={after} {...page} />);
+    const [page, banners] = await Promise.all([
+      getStories(c.env.DB, q, after),
+      backgrounds(c.env.DB),
+    ]);
+    render = () => html(<Library banners={banners} q={q} after={after} {...page} />);
     if (q || after) return render();
     // A new story, a changed cover or a new next page invalidates the library.
     key.search =
-      "?library=6&items=" +
+      "?library=7&banner=" +
+      banners.revision +
+      "&items=" +
       page.items.map((s) => s.slug + "." + s.revision + "." + s.hearts).join(",") +
       "&next=" +
       !!page.next;

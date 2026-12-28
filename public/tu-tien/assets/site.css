@@ -644,3 +644,24 @@ html {
   background-repeat: no-repeat;
   background-position: right 14px center;
 }
+
+.shelfHero[style] {
+  --photo: var(--desktop-image);
+  --position: var(--desktop-position);
+  --shade: var(--desktop-dark);
+}
+@media (max-width: 760px) {
+  .shelfHero[style] {
+    --photo: var(--mobile-image);
+    --position: var(--mobile-position);
+    --shade: var(--mobile-dark);
+  }
+}
+.shelfHero[style],
+.bannerPreview.customBanner {
+  background:
+    linear-gradient(transparent 50%, #030807 100%),
+    linear-gradient(rgb(0 0 0 / var(--shade)), rgb(0 0 0 / var(--shade))),
+    var(--photo) var(--position) / cover no-repeat,
+    #030807;
+}

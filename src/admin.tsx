@@ -1,3 +1,4 @@
+import { backgrounds, validBanner, type Backgrounds } from "./db/banner";
 import { imageBase, imageCache, imageKind } from "./images";
 import { Hono } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
@@ -111,6 +112,26 @@ admin.get("/", (c) =>
             {!c.env.GOOGLE_CLIENT_ID && !local(c) && <p>Chưa cấu hình đăng nhập Google.</p>}
           </section>
           <section id="workspace" hidden>
+            <details hidden id="appearanceSettings">
+              <summary>Cài đặt giao diện</summary>
+              <form id="bannerForm">
+                <h2>Ảnh nền trang chủ</h2>
+                <p>
+                  Ảnh chỉ phủ tiêu đề và ô tìm kiếm. Nếu chỉ có một ảnh, cả hai màn hình sẽ dùng ảnh
+                  đó.
+                </p>
+                <div id="bannerEditors"></div>
+                <div role="status" id="bannerNotice"></div>
+                <div class="bannerActions">
+                  <button type="button" id="resetBanners">
+                    Khôi phục mặc định
+                  </button>
+                  <button class="primary" id="saveBanners" disabled>
+                    Lưu giao diện
+                  </button>
+                </div>
+              </form>
+            </details>
             <div class="bookPicker">
               <select id="choose" aria-label="Chọn truyện"></select>
               <button id="importStory" type="button" hidden>
@@ -399,6 +420,36 @@ admin.post(
     return c.json({ ok: true });
   },
 );
+admin.use("/backgrounds", async (c, next) => {
+  if (!c.get("isAdmin")) return c.json({ error: "Chỉ quản trị viên được cài đặt giao diện." }, 403);
+  await next();
+});
+admin.get("/backgrounds", async (c) => c.json(await backgrounds(c.env.DB)));
+admin.post("/backgrounds", bodyLimit({ maxSize: 2048 }), async (c) => {
+  const data = await c.req.json<Backgrounds>().catch(() => null);
+  if (
+    !data ||
+    !Number.isSafeInteger(data.revision) ||
+    !validBanner(data.mobile) ||
+    !validBanner(data.desktop)
+  )
+    return c.json({ error: "Cấu hình ảnh nền không hợp lệ." }, 400);
+  const images = [data.mobile, data.desktop];
+  const keys = [...new Set(images.flatMap((b) => (b ? [b.key] : [])))];
+  const exists = await Promise.all(keys.map((k) => c.env.IMAGES.head(k)));
+  if (exists.some((image) => !image))
+    return c.json({ error: "Không tìm thấy ảnh trong kho." }, 400);
+  const settings = images.map((b) =>
+    b ? JSON.stringify({ key: b.key, dark: b.dark, x: b.x, y: b.y }) : null,
+  );
+  const saved = await c.env.DB.prepare(
+    "UPDATE library_banner SET mobile=?,desktop=?,revision=revision+1 WHERE id=1 AND revision=? RETURNING revision",
+  )
+    .bind(...settings, data.revision)
+    .first();
+  if (!saved) return c.json({ error: "Giao diện đã thay đổi. Hãy tải lại trang." }, 409);
+  return c.json(saved);
+});
 admin.get("/trash", async (c) => {
   if (!c.get("isAdmin")) return c.json({ error: "Chỉ quản trị viên được xem thùng rác." }, 403);
   const { results } = await c.env.DB.prepare(

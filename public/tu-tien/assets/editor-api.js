@@ -27,7 +27,7 @@ export async function optimizeImage(file, kind) {
   try {
     const { width, height } = bitmap;
     if (width * height > 32000000) throw Error("Ảnh quá lớn. Hãy chọn ảnh dưới 32 megapixel.");
-    const edge = { cover: 960, avatar: 320, realm: 256 }[kind];
+    const edge = { mobile: 960, desktop: 1920, cover: 960, avatar: 320, realm: 256 }[kind];
     const scale = Math.min(1, edge / Math.max(width, height));
     canvas.width = Math.max(1, Math.round(width * scale));
     canvas.height = Math.max(1, Math.round(height * scale));

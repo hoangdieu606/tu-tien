@@ -603,3 +603,102 @@ body {
     width: 100%;
   }
 }
+
+#appearanceSettings {
+  margin-bottom: 20px;
+  padding: 14px;
+  border-radius: 16px;
+  background: #091b17;
+  border: 1px solid var(--edge);
+}
+#appearanceSettings summary {
+  color: var(--gold);
+  font-weight: 600;
+  cursor: pointer;
+}
+#bannerForm h2 {
+  margin: 18px 0 6px;
+}
+#bannerForm p,
+#bannerForm small {
+  color: var(--mute);
+  font-size: 13px;
+}
+.bannerEditor {
+  border-top: 1px solid var(--edge);
+  margin-top: 20px;
+  padding-top: 16px;
+}
+.bannerPreview {
+  aspect-ratio: 4/1;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 5px;
+  border-radius: 14px;
+  background: radial-gradient(ellipse at 15% 30%, #10392f, transparent 74%), #030807;
+  margin: 12px auto;
+  font-size: clamp(10px, 2vw, 13px);
+  text-align: center;
+  padding: 14px;
+  text-wrap: balance;
+}
+.mobile .bannerPreview {
+  aspect-ratio: 1.5;
+  max-width: 360px;
+}
+.bannerPreview strong {
+  font: 700 clamp(17px, 3vw, 24px) var(--serif);
+  color: #fef08a;
+}
+.bannerPreview > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(96%, 330px);
+  border-radius: 10px;
+  padding: 4px 4px 4px 10px;
+  background: #041412ed;
+  border: 1px solid #10b98166;
+  color: #b3c7c1;
+  margin-top: 8px;
+}
+.bannerPreview b {
+  padding: 6px;
+  border-radius: 7px;
+  background: linear-gradient(105deg, #34d399, #facc15);
+  color: #061612;
+}
+.bannerActions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+#bannerForm .adjustments label {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 90px 1fr 48px;
+  gap: 8px;
+  font-size: 13px;
+}
+#bannerForm input[type="range"] {
+  margin: 0;
+  height: 42px;
+  accent-color: #7de7b3;
+  padding: 0;
+  cursor: pointer;
+}
+#bannerForm output {
+  text-align: right;
+}
+#bannerNotice {
+  margin: 16px 0;
+  color: #ffe59f;
+  font-size: 14px;
+}
+#bannerForm > .bannerActions {
+  padding-top: 16px;
+  border-top: 1px solid var(--edge);
+}

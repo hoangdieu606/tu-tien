@@ -41,6 +41,12 @@ Mở [trang chủ](http://localhost:8787/tu-tien/) hoặc [Phàm Nhân Tu Tiên]
 3. Với tài khoản mới, đăng nhập rồi viết một bình luận để đạt 15 điểm. Mở **Tài khoản → Tu vi** để xem đột phá, tiến độ, lịch sử và Top 10. Trong thư viện, mở **Tài khoản → Tu vi** để xem theo bộ ngưỡng mặc định.
 4. Mở **Tài khoản → Đề xuất sửa**, chọn bài và mô tả điều cần sửa. Trên trang truyện, bài hiện tại được chọn sẵn. Từ **Biên tập → Kiểm duyệt bình luận và đề xuất**, admin có thể duyệt, từ chối và xử lý báo cáo. Admin chọn **Mở bài**, chỉnh và lưu nội dung rồi **Duyệt góp ý** để cộng 50 điểm. Mô tả góp ý không tự thay thế nội dung. Admin đặt ngưỡng tại **Ngưỡng Tu vi của truyện đang chọn**.
 
+## Ảnh nền trang chủ
+
+Sau migration `0012_library_banner.sql`, đăng nhập admin và mở **Tài khoản → Biên tập → Cài đặt giao diện**. Chọn ảnh điện thoại (đến 760 px, gợi ý 960 × 640) và máy tính (gợi ý 1920 × 480). Nếu chỉ có một ảnh, cả hai dùng chung ảnh đó. Chọn JPEG, PNG hoặc WebP tối đa 12 MB và 32 megapixel. Trình duyệt thu nhỏ và ưu tiên WebP trước khi tải lên R2, mỗi tệp sau xử lý tối đa 2 MB.
+
+Chỉnh độ tối và vị trí cho từng ảnh, kiểm tra bản xem trước rồi bấm **Lưu giao diện**. Vị trí ngang hoặc dọc chỉ có tác dụng khi ảnh bị cắt theo chiều tương ứng. Bản xem trước mang tính minh họa vì khung thực tế phụ thuộc kích thước màn hình. **Khôi phục mặc định** rồi **Lưu giao diện** sẽ trả về nền chuyển sắc. Ảnh đã lưu vẫn còn trên R2. Sau lần triển khai đầu tiên, không cần deploy khi đổi ảnh.
+
 ## Thử biên tập trên máy
 
 Để chọn màu riêng cho từng truyện, áp dụng migration `0011_story_theme.sql`, mở **Biên tập → Truyện → Chủ đề màu**, chọn **Xanh ngọc bích** hoặc **Vàng kim / Đồng cổ** rồi **Lưu và xuất bản**. Truyện cũ và mới mặc định dùng xanh ngọc bích. Các lần đổi màu sau không cần deploy.

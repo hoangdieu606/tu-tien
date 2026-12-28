@@ -793,6 +793,18 @@ async function start() {
   el("email").textContent = profile.email;
   isAdmin = profile.isAdmin;
   if (isAdmin) {
+    const settings = el("appearanceSettings");
+    settings.hidden = false;
+    settings.ontoggle = async () => {
+      if (!settings.open) return;
+      settings.ontoggle = null;
+      try {
+        const { setupBanners } = await import("./banners.js");
+        await setupBanners(config.media);
+      } catch (e) {
+        el("bannerNotice").textContent = e.message + " Hãy tải lại trang.";
+      }
+    };
     accounts(profile.people);
     enableTrash();
     communityTools(community);

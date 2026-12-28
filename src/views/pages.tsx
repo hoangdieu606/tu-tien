@@ -1,3 +1,4 @@
+import type { Backgrounds, Banner } from "../db/banner";
 import { StoryImage, PublicSettings } from "./image";
 import { Timeline } from "./timeline";
 import { type Child, useContext } from "hono/jsx";
@@ -241,12 +242,40 @@ function Heart({ slug, hearts, title }: { slug: string; hearts: number; title: s
     </button>
   );
 }
+function bannerStyle(media: string, device: string, image: Banner | null) {
+  if (!image) return "";
+  return (
+    "--" +
+    device +
+    "-image:url(" +
+    media +
+    image.key +
+    ");--" +
+    device +
+    "-position:" +
+    image.x +
+    "% " +
+    image.y +
+    "%;--" +
+    device +
+    "-dark:" +
+    image.dark / 100 +
+    ";"
+  );
+}
 export function Library({
+  banners,
   q,
   after,
   items,
   next,
-}: { q: string; after: string } & Awaited<ReturnType<typeof getStories>>) {
+}: { q: string; after: string; banners: Backgrounds } & Awaited<ReturnType<typeof getStories>>) {
+  const { media } = useContext(PublicSettings);
+  const custom = banners.mobile || banners.desktop;
+  const style = custom
+    ? bannerStyle(media, "mobile", banners.mobile || custom) +
+      bannerStyle(media, "desktop", banners.desktop || custom)
+    : undefined;
   return (
     <Layout
       title="Thư viện truyện tu tiên"
@@ -254,7 +283,7 @@ export function Library({
       home={!q && !after && items.length > 0}
     >
       <section class="shelf">
-        <div class="shelfHero">
+        <div class="shelfHero" style={style}>
           <h1>Thư viện truyện tu tiên</h1>
           <p>Tra cứu cảnh giới và hành trình đột phá của nhân vật.</p>
           <Search q={q} />
